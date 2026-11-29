@@ -79,7 +79,7 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to с.
+        ///   Looks up a localized string similar to Customer account is inactive..
         /// </summary>
         public static string BonusCustomerInactive {
             get {

@@ -565,7 +565,7 @@
     <value>External transaction is invalid or has no active connection.</value>
   </data>
   <data name="BonusCustomerInactive" xml:space="preserve">
-    <value>с</value>
+    <value>Customer account is inactive.</value>
   </data>
   <data name="BonusCardInactive" xml:space="preserve">
     <value>Loyalty card is inactive.</value>
