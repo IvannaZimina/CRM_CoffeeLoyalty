@@ -565,7 +565,7 @@
     <value>External transaction is invalid or has no active connection.</value>
   </data>
   <data name="BonusCustomerInactive" xml:space="preserve">
-    <value>Customer account is inactive.</value>
+    <value>с</value>
   </data>
   <data name="BonusCardInactive" xml:space="preserve">
     <value>Loyalty card is inactive.</value>
@@ -778,7 +778,7 @@
     <value>JSON import was cancelled before commit.</value>
   </data>
   <data name="LogJsonImportCompleted" xml:space="preserve">
-    <value>Imported {0} records from &apos;{1}&apos; (Drinks: {2}, Customers: {3}, Cards: {4}).</value>
+    <value>Imported {0} records from '{1}' (Drinks: {2}, Customers: {3}, Cards: {4}).</value>
   </data>
   <data name="ErrorJsonImportAuditFailed" xml:space="preserve">
     <value>The JSON import audit event could not be saved.</value>

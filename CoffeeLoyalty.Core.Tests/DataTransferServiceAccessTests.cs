@@ -1,4 +1,15 @@
-﻿using CoffeeLoyalty.Core.DTOs;
+﻿// Overview of what is checked in this file:
+// 1. Denying unauthenticated export, validation, and import.
+// 2. Denying export for non-Manager roles.
+// 3. Exporting all sections to JSON as Manager.
+// 4. Validating payload with ignored history and returning warnings.
+// 5. Rejecting invalid import data (duplicate drink, negative price, unknown customer).
+// 6. Importing valid data and remapping customer IDs to cards.
+
+// command for this file:
+// dotnet test CoffeeLoyalty.Core.Tests/CoffeeLoyalty.Core.Tests.csproj --filter "FullyQualifiedName~CoffeeLoyalty.Core.Tests.DataTransferServiceAccessTests" --logger "console;verbosity=detailed"
+
+using CoffeeLoyalty.Core.DTOs;
 using CoffeeLoyalty.Core.Data;
 using CoffeeLoyalty.Core.Enums;
 using CoffeeLoyalty.Core.interfaces.services;
@@ -6,7 +17,6 @@ using CoffeeLoyalty.Core.Interfaces.Repositories;
 using CoffeeLoyalty.Core.Interfaces.Services;
 using CoffeeLoyalty.Core.Models;
 using CoffeeLoyalty.Core.Services;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Xunit;
@@ -14,41 +24,19 @@ using Xunit.Abstractions;
 
 namespace CoffeeLoyalty.Core.Tests;
 
-// Verifies Manager role enforcement, JSON export, import validation, and import persistence in DataTransferService.
+// Unit tests for DataTransferService (with fake repositories): Manager-only access,
+// JSON export, import validation, and import execution.
 public class DataTransferServiceAccessTests(ITestOutputHelper output)
 {
+    // Prints test tables into console output.
     private readonly ITestOutputHelper _output = output;
 
-    // Formats a clean ASCII table for test console output so checked items are easy to read.
-    private static string BuildReportTable(string title, IEnumerable<(string Check, string Value, string Status)> rows)
-    {
-        List<(string Check, string Value, string Status)> list = rows.ToList();
-        int col1 = Math.Max("Check".Length, list.Count == 0 ? 0 : list.Max(r => r.Check.Length));
-        int col2 = Math.Max("Value".Length, list.Count == 0 ? 0 : list.Max(r => r.Value.Length));
-        int col3 = Math.Max("Status".Length, list.Count == 0 ? 0 : list.Max(r => r.Status.Length));
-
-        string border = $"+-{new string('-', col1)}-+-{new string('-', col2)}-+-{new string('-', col3)}-+";
-        StringBuilder sb = new();
-        sb.AppendLine();
-        sb.AppendLine($"=== {title} ===");
-        sb.AppendLine(border);
-        sb.AppendLine($"| {"Check".PadRight(col1)} | {"Value".PadRight(col2)} | {"Status".PadRight(col3)} |");
-        sb.AppendLine(border);
-
-        foreach ((string check, string value, string status) in list)
-        {
-            sb.AppendLine($"| {check.PadRight(col1)} | {value.PadRight(col2)} | {status.PadRight(col3)} |");
-        }
-
-        sb.AppendLine(border);
-        return sb.ToString();
-    }
-
-    // Step 3a: checks that unauthenticated calls are denied, logged, and do not touch repositories or files.
+    // Calls export, validation, and import without authentication.
+    // All three fail with ACCESS_DENIED and log ErrorAccessDenied; no file is created and no repository is called.
     [Fact]
     public async Task Methods_WhenUnauthenticated_DenyAccessAndLogError()
     {
-        // Arrange: create a fake auth service with no active session.
+        // Set up unauthenticated auth service and fake dependencies.
         FakeAuthService authService = new()
         {
             IsAuthenticated = false,
@@ -64,25 +52,19 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         FakeLogRepository logRepo = new();
 
         DataTransferService service = new(
-            drinkRepo,
-            customerRepo,
-            cardRepo,
-            purchaseRepo,
-            logRepo,
-            authService,
-            logService,
-            new SqliteConnectionFactory(":memory:"));
+            drinkRepo, customerRepo, cardRepo, purchaseRepo, logRepo,
+            authService, logService, new SqliteConnectionFactory(":memory:"));
 
         string tempFile = Path.Combine(Path.GetTempPath(), $"denied_{Guid.NewGuid():N}.json");
 
         try
         {
-            // Act: invoke all three operations without authentication.
+            // Invoke export, validation, and import while logged out.
             OperationResult<int> exportResult = await service.ExportToJsonAsync(tempFile);
             OperationResult<IReadOnlyList<string>> validateResult = await service.ValidateImportAsync(tempFile);
             OperationResult<int> importResult = await service.ImportFromJsonAsync(tempFile);
 
-            // Assert: all operations fail with ACCESS_DENIED.
+            // Check ACCESS_DENIED errors, error logs, missing file, and untouched repositories.
             Assert.False(exportResult.IsSuccess);
             Assert.Equal("ACCESS_DENIED", exportResult.ErrorCode);
 
@@ -92,7 +74,6 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
             Assert.False(importResult.IsSuccess);
             Assert.Equal("ACCESS_DENIED", importResult.ErrorCode);
 
-            // Assert: error was logged via ILogService and no files or repositories were touched.
             Assert.Equal(3, logService.ErrorEntries.Count);
             Assert.All(logService.ErrorEntries, entry => Assert.Equal("ErrorAccessDenied", entry.ActionType));
             Assert.False(File.Exists(tempFile));
@@ -102,20 +83,20 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
             Assert.False(purchaseRepo.GetAllCalled);
             Assert.False(logRepo.GetAllCalled);
 
-            // Print readable summary table to test output.
-            _output.WriteLine(BuildReportTable("Unauthenticated Access Check",
+            // Print summary table for this test.
+            _output.WriteLine(TestReportTableBuilder.Build("Unauthenticated user: export, validation, and import are blocked and ErrorAccessDenied is logged",
             [
-                ("Auth state", "IsAuthenticated = false", "OK"),
-                ("ExportToJsonAsync", exportResult.ErrorCode ?? "none", "DENIED AS EXPECTED"),
-                ("ValidateImportAsync", validateResult.ErrorCode ?? "none", "DENIED AS EXPECTED"),
-                ("ImportFromJsonAsync", importResult.ErrorCode ?? "none", "DENIED AS EXPECTED"),
-                ("ErrorAccessDenied logs", logService.ErrorEntries.Count.ToString(), "LOGGED OK"),
-                ("Repositories touched", "none", "SKIPPED OK")
+                ("Whether user is authenticated", authService.IsAuthenticated.ToString(), "False (logged out)"),
+                ("Result code when calling ExportToJsonAsync", exportResult.ErrorCode ?? "none", "ACCESS_DENIED"),
+                ("Result code when calling ValidateImportAsync", validateResult.ErrorCode ?? "none", "ACCESS_DENIED"),
+                ("Result code when calling ImportFromJsonAsync", importResult.ErrorCode ?? "none", "ACCESS_DENIED"),
+                ("How many ErrorAccessDenied entries were logged", logService.ErrorEntries.Count.ToString(), "3 (one per blocked call)"),
+                ("Whether any repository was queried", (drinkRepo.GetAllCalled || customerRepo.GetAllCalled || cardRepo.GetAllCalled || purchaseRepo.GetAllCalled || logRepo.GetAllCalled).ToString(), "False (no data read)")
             ]));
         }
         finally
         {
-            // Clean up temporary file if it was somehow created.
+            // Delete temporary file if present.
             if (File.Exists(tempFile))
             {
                 File.Delete(tempFile);
@@ -123,11 +104,12 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         }
     }
 
-    // Step 3b: checks that a non-Manager role (for example Cashier) is denied access.
+    // Calls export as an authenticated Cashier (not a Manager).
+    // Access is denied with ACCESS_DENIED, ErrorAccessDenied is logged, and drink repository is not called.
     [Fact]
     public async Task Methods_WhenRoleIsNotManager_DenyAccessAndLogError()
     {
-        // Arrange: simulate an authenticated Cashier session.
+        // Set up authenticated Cashier session.
         FakeAuthService authService = new()
         {
             IsAuthenticated = true,
@@ -137,48 +119,41 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
 
         FakeLogService logService = new();
         FakeDrinkRepository drinkRepo = new();
-        FakeCustomerRepository customerRepo = new();
-        FakeCardRepository cardRepo = new();
-        FakePurchaseRepository purchaseRepo = new();
-        FakeLogRepository logRepo = new();
 
         DataTransferService service = new(
-            drinkRepo,
-            customerRepo,
-            cardRepo,
-            purchaseRepo,
-            logRepo,
-            authService,
-            logService,
-            new SqliteConnectionFactory(":memory:"));
+            drinkRepo, new FakeCustomerRepository(), new FakeCardRepository(),
+            new FakePurchaseRepository(), new FakeLogRepository(),
+            authService, logService, new SqliteConnectionFactory(":memory:"));
 
         string dummyPath = Path.Combine(Path.GetTempPath(), $"cashier_{Guid.NewGuid():N}.json");
 
-        // Act: call ExportToJsonAsync with Cashier role.
+        // Attempt export as Cashier.
         OperationResult<int> exportResult = await service.ExportToJsonAsync(dummyPath);
 
-        // Assert: access is denied and logged.
+        // Check denial, error log entry, and that GetAllAsync was not called.
         Assert.False(exportResult.IsSuccess);
         Assert.Equal("ACCESS_DENIED", exportResult.ErrorCode);
         Assert.Single(logService.ErrorEntries);
         Assert.Equal("ErrorAccessDenied", logService.ErrorEntries[0].ActionType);
         Assert.False(drinkRepo.GetAllCalled);
 
-        // Print readable summary table to test output.
-        _output.WriteLine(BuildReportTable("Non-Manager Role Check",
+        // Print summary table for this test.
+        _output.WriteLine(TestReportTableBuilder.Build("Cashier role attempting export: access denied, ErrorAccessDenied logged, drinks not read",
         [
-            ("Role", UserRole.Cashier.ToString(), "NOT MANAGER"),
-            ("ExportToJsonAsync", exportResult.ErrorCode ?? "none", "DENIED AS EXPECTED"),
-            ("ErrorAccessDenied log", logService.ErrorEntries[0].ActionType, "LOGGED OK"),
-            ("DrinkRepository.GetAll", drinkRepo.GetAllCalled.ToString(), "NOT CALLED OK")
+            ("Current user role attempting export", authService.CurrentRole?.ToString() ?? "none", "Cashier (Manager required)"),
+            ("Result code when Cashier calls ExportToJsonAsync", exportResult.ErrorCode ?? "none", "ACCESS_DENIED"),
+            ("Audit log recorded for denied export", logService.ErrorEntries[0].ActionType, "ErrorAccessDenied"),
+            ("Whether DrinkRepository.GetAllAsync was called", drinkRepo.GetAllCalled.ToString(), "False (blocked early)")
         ]));
     }
 
-    // Step 4: verifies that an authenticated Manager exports all datasets to JSON and logs LogExportJson.
+    // Exports sample data (1 drink, 1 customer, 1 card, 1 purchase, 1 log) to JSON as Manager and reads it back.
+    // Result equals total record count (5); file has all 5 sections with expected values;
+    // log EmployeeId and ObjectId are preserved; LogExportJson is recorded.
     [Fact]
     public async Task ExportToJsonAsync_WhenManagerAuthenticated_ExportsAllSectionsAndLogsInfo()
     {
-        // Arrange: authenticate as Manager and seed sample domain records in repositories.
+        // Authenticate as Manager and seed sample records across all 5 repositories.
         FakeAuthService authService = new()
         {
             IsAuthenticated = true,
@@ -189,89 +164,53 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         FakeLogService logService = new();
 
         Drink drink1 = new(
-            drinkName: "Latte",
-            drinkPrice: 3.50m,
-            drinkType: "Coffee",
-            isActive: true,
-            drinkImageLink: null)
-        {
-            Id = 1
-        };
+            drinkName: "Latte", drinkPrice: 3.50m, drinkType: "Coffee",
+            isActive: true, drinkImageLink: null)
+        { Id = 1 };
 
         Customer customer1 = new(
-            categoryId: 1,
-            customerName: "Anna",
-            bonusBalance: 25,
-            birthDate: null,
-            isActive: true,
+            categoryId: 1, customerName: "Anna", bonusBalance: 25, birthDate: null, isActive: true,
             timeStamp: new DateTime(2026, 1, 10, 10, 0, 0, DateTimeKind.Utc))
-        {
-            Id = 10
-        };
+        { Id = 10 };
 
-        LoyaltyCard card1 = new(
-            customerId: 10,
-            isActive: true)
-        {
-            Id = 100
-        };
+        LoyaltyCard card1 = new(customerId: 10, isActive: true) { Id = 100 };
 
         Purchase purchase1 = new(
-            cardId: 100,
-            employeeId: 1,
-            totalAmount: 3.50m,
-            bonusesSpent: 0,
-            bonusesEarned: 1,
+            cardId: 100, employeeId: 1, totalAmount: 3.50m, bonusesSpent: 0, bonusesEarned: 1,
             timeStamp: new DateTime(2026, 1, 10, 10, 5, 0, DateTimeKind.Utc))
-        {
-            Id = 200
-        };
+        { Id = 200 };
 
         LogEntry logEntry1 = new(
-            objectId: 15,
-            objectType: "Auth",
-            actionType: "LogLogin",
+            objectId: 15, objectType: "Auth", actionType: "LogLogin",
             description: "Manager signed in.",
             timeStamp: new DateTime(2026, 1, 10, 9, 55, 0, DateTimeKind.Utc),
             employeeId: 2)
-        {
-            Id = 300
-        };
-
-        FakeDrinkRepository drinkRepo = new([drink1]);
-        FakeCustomerRepository customerRepo = new([customer1]);
-        FakeCardRepository cardRepo = new([card1]);
-        FakePurchaseRepository purchaseRepo = new([purchase1]);
-        FakeLogRepository logRepo = new([logEntry1]);
+        { Id = 300 };
 
         DataTransferService service = new(
-            drinkRepo,
-            customerRepo,
-            cardRepo,
-            purchaseRepo,
-            logRepo,
-            authService,
-            logService,
-            new SqliteConnectionFactory(":memory:"));
+            new FakeDrinkRepository([drink1]),
+            new FakeCustomerRepository([customer1]),
+            new FakeCardRepository([card1]),
+            new FakePurchaseRepository([purchase1]),
+            new FakeLogRepository([logEntry1]),
+            authService, logService, new SqliteConnectionFactory(":memory:"));
 
         string tempFile = Path.Combine(Path.GetTempPath(), $"export_step4_{Guid.NewGuid():N}.json");
 
         try
         {
-            // Act: export all datasets to the temporary JSON file.
+            // Export data to JSON and deserialize it back for inspection.
             OperationResult<int> result = await service.ExportToJsonAsync(tempFile);
 
-            // Assert: result succeeds and equals total exported record count across all 5 sections.
             Assert.True(result.IsSuccess);
             Assert.Equal(5, result.Value);
             Assert.True(File.Exists(tempFile));
 
-            // Assert: JSON file deserializes into DataTransferPayloadDto with expected items.
             string json = await File.ReadAllTextAsync(tempFile);
             DataTransferPayloadDto? payload = JsonSerializer.Deserialize<DataTransferPayloadDto>(
-                json,
-                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
 
+            // Check all 5 exported sections, log IDs, JSON text, and LogExportJson entry.
             Assert.NotNull(payload);
             Assert.Single(payload!.Drinks);
             Assert.Equal("Latte", payload.Drinks[0].DrinkName);
@@ -287,25 +226,24 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
             Assert.Equal(15, payload.Logs[0].ObjectId);
             Assert.Contains("\"EmployeeId\": 2", json);
 
-            // Assert: info log entry with actionType LogExportJson was recorded.
             Assert.Single(logService.InfoEntries);
             Assert.Equal("LogExportJson", logService.InfoEntries[0].ActionType);
 
             // Print exported dataset summary table.
-            _output.WriteLine(BuildReportTable("JSON Export Check (Manager)",
+            _output.WriteLine(TestReportTableBuilder.Build("Manager export to JSON: all 5 sections exported with expected data and LogExportJson written",
             [
-                ("Drinks", $"{payload.Drinks.Count} (Latte, 3.50)", "EXPORTED OK"),
-                ("Customers", $"{payload.Customers.Count} (Anna, bonus 25)", "EXPORTED OK"),
-                ("Cards", $"{payload.Cards.Count} (customerId 10)", "EXPORTED OK"),
-                ("Purchases", $"{payload.Purchases.Count} (total 3.50)", "EXPORTED OK"),
-                ("Logs", $"{payload.Logs.Count} (LogLogin)", "EXPORTED OK"),
-                ("Total records", result.Value.ToString(), "MATCHED OK"),
-                ("Info log", logService.InfoEntries[0].ActionType, "LOGGED OK")
+                ("Exported drinks section content", $"{payload.Drinks.Count}: {payload.Drinks[0].DrinkName} ({payload.Drinks[0].DrinkPrice})", "1 drink (Latte, 3.50)"),
+                ("Exported customers section content", $"{payload.Customers.Count}: {payload.Customers[0].CustomerName} (bonus {payload.Customers[0].BonusBalance})", "1 customer (Anna, bonus 25)"),
+                ("Exported cards section content", $"{payload.Cards.Count}: customerId={payload.Cards[0].CustomerId}", "1 card (customerId=10)"),
+                ("Exported purchases section content", $"{payload.Purchases.Count}: total={payload.Purchases[0].TotalAmount}", "1 purchase (total=3.50)"),
+                ("Exported logs section & IDs preserved", $"{payload.Logs[0].ActionType} (emp={payload.Logs[0].EmployeeId}, obj={payload.Logs[0].ObjectId})", "LogLogin (emp=2, obj=15)"),
+                ("Total records reported by export", result.Value.ToString(), "5 (1 per section)"),
+                ("Info log written after export", logService.InfoEntries[0].ActionType, "LogExportJson")
             ]));
         }
         finally
         {
-            // Clean up temporary export file after test completes.
+            // Delete temporary export file.
             if (File.Exists(tempFile))
             {
                 File.Delete(tempFile);
@@ -313,11 +251,13 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         }
     }
 
-    // Step 5a: verifies that ValidateImportAsync succeeds with a warning when Purchases or Logs are present.
+    // Validates a valid import file containing Purchases and Logs (legacy format without EmployeeId).
+    // Validation succeeds and returns a warning that purchases and logs are ignored on import;
+    // no validation errors are logged.
     [Fact]
     public async Task ValidateImportAsync_WhenValidPayloadWithIgnoredHistory_ReturnsSuccessWithWarning()
     {
-        // Arrange: authenticate as Manager and prepare a valid import payload containing Purchases and Logs.
+        // Authenticate as Manager and build payload with Purchases and Logs.
         FakeAuthService authService = new()
         {
             IsAuthenticated = true,
@@ -326,53 +266,26 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         };
 
         FakeLogService logService = new();
-        FakeDrinkRepository drinkRepo = new();
-        FakeCustomerRepository customerRepo = new();
-        FakeCardRepository cardRepo = new();
-        FakePurchaseRepository purchaseRepo = new();
-        FakeLogRepository logRepo = new();
 
         DataTransferService service = new(
-            drinkRepo,
-            customerRepo,
-            cardRepo,
-            purchaseRepo,
-            logRepo,
-            authService,
-            logService,
-            new SqliteConnectionFactory(":memory:"));
+            new FakeDrinkRepository(), new FakeCustomerRepository(), new FakeCardRepository(),
+            new FakePurchaseRepository(), new FakeLogRepository(),
+            authService, logService, new SqliteConnectionFactory(":memory:"));
 
         DataTransferPayloadDto payload = new()
         {
             Version = "1.0",
             Drinks =
             [
-                new DrinkTransferDto
-                {
-                    DrinkName = "Cappuccino",
-                    DrinkPrice = 4.00m,
-                    DrinkType = "Coffee",
-                    IsActive = true
-                }
+                new DrinkTransferDto { DrinkName = "Cappuccino", DrinkPrice = 4.00m, DrinkType = "Coffee", IsActive = true }
             ],
             Customers =
             [
-                new CustomerTransferDto
-                {
-                    Id = 50,
-                    CategoryId = 1,
-                    CustomerName = "Mark",
-                    BonusBalance = 10,
-                    IsActive = true
-                }
+                new CustomerTransferDto { Id = 50, CategoryId = 1, CustomerName = "Mark", BonusBalance = 10, IsActive = true }
             ],
             Cards =
             [
-                new CardTransferDto
-                {
-                    CustomerId = 50,
-                    IsActive = true
-                }
+                new CardTransferDto { CustomerId = 50, IsActive = true }
             ],
             Purchases =
             [
@@ -391,27 +304,28 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
 
         try
         {
-            // Act: validate the import file.
+            // Validate payload from temporary JSON file.
             OperationResult<IReadOnlyList<string>> result = await service.ValidateImportAsync(tempFile);
 
-            // Assert: validation succeeds and returns a warning about ignored Purchases/Logs.
+            // Check success, non-empty warnings, and zero validation errors logged.
             Assert.True(result.IsSuccess);
             Assert.NotNull(result.Value);
             Assert.NotEmpty(result.Value!);
             Assert.Empty(logService.ErrorEntries);
 
             // Print validation result table.
-            _output.WriteLine(BuildReportTable("Import Validation (Valid + History Warning)",
+            _output.WriteLine(TestReportTableBuilder.Build("Valid legacy payload with history: validation passes, warns about ignored history, and logs no errors",
             [
-                ("Drink item", "Cappuccino (4.00)", "VALID OK"),
-                ("Customer item", "Mark (id=50)", "VALID OK"),
-                ("Card item", "customerId=50", "VALID OK"),
-                ("Warnings count", result.Value!.Count.ToString(), "WARNING RETURNED"),
-                ("Validation errors", logService.ErrorEntries.Count.ToString(), "NONE OK")
+                ("Drink item validated", $"{payload.Drinks[0].DrinkName} ({payload.Drinks[0].DrinkPrice})", "Cappuccino (4.00)"),
+                ("Customer item validated", $"{payload.Customers[0].CustomerName} (id={payload.Customers[0].Id})", "Mark (id=50)"),
+                ("Card item validated", $"customerId={payload.Cards[0].CustomerId}", "customerId=50"),
+                ("Number of warnings returned for ignored history", result.Value!.Count.ToString(), ">= 1 warning returned"),
+                ("Number of validation errors logged", logService.ErrorEntries.Count.ToString(), "0 (no validation errors)")
             ]));
         }
         finally
         {
+            // Delete temporary validation file.
             if (File.Exists(tempFile))
             {
                 File.Delete(tempFile);
@@ -419,11 +333,12 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         }
     }
 
-    // Step 5b: verifies that ValidateImportAsync rejects invalid data (duplicate drink name and missing customer reference).
+    // Validates an import file with a duplicate drink name, negative price, and a card for a missing customer.
+    // Validation is rejected with VALIDATION_FAILED and ErrorImportValidation is logged.
     [Fact]
     public async Task ValidateImportAsync_WhenInvalidData_ReturnsFailureAndLogsError()
     {
-        // Arrange: seed an existing drink "Espresso" and prepare invalid import items.
+        // Seed existing drink "Espresso" and prepare invalid import items.
         FakeAuthService authService = new()
         {
             IsAuthenticated = true,
@@ -433,42 +348,23 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
 
         FakeLogService logService = new();
         Drink existingDrink = new("Espresso", 2.50m, "Coffee", true, null) { Id = 1 };
-        FakeDrinkRepository drinkRepo = new([existingDrink]);
-        FakeCustomerRepository customerRepo = new();
-        FakeCardRepository cardRepo = new();
-        FakePurchaseRepository purchaseRepo = new();
-        FakeLogRepository logRepo = new();
 
         DataTransferService service = new(
-            drinkRepo,
-            customerRepo,
-            cardRepo,
-            purchaseRepo,
-            logRepo,
-            authService,
-            logService,
-            new SqliteConnectionFactory(":memory:"));
+            new FakeDrinkRepository([existingDrink]), new FakeCustomerRepository(), new FakeCardRepository(),
+            new FakePurchaseRepository(), new FakeLogRepository(),
+            authService, logService, new SqliteConnectionFactory(":memory:"));
 
         DataTransferPayloadDto invalidPayload = new()
         {
             Version = "1.0",
             Drinks =
             [
-                new DrinkTransferDto
-                {
-                    DrinkName = "Espresso",
-                    DrinkPrice = -1m,
-                    DrinkType = "Coffee"
-                }
+                new DrinkTransferDto { DrinkName = "Espresso", DrinkPrice = -1m, DrinkType = "Coffee" }
             ],
             Customers = [],
             Cards =
             [
-                new CardTransferDto
-                {
-                    CustomerId = 999,
-                    IsActive = true
-                }
+                new CardTransferDto { CustomerId = 999, IsActive = true }
             ]
         };
 
@@ -477,27 +373,28 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
 
         try
         {
-            // Act: validate invalid payload.
+            // Validate invalid payload.
             OperationResult<IReadOnlyList<string>> result = await service.ValidateImportAsync(tempFile);
 
-            // Assert: validation fails with VALIDATION_FAILED and logs ErrorImportValidation.
+            // Check VALIDATION_FAILED code and ErrorImportValidation log entry.
             Assert.False(result.IsSuccess);
             Assert.Equal("VALIDATION_FAILED", result.ErrorCode);
             Assert.Single(logService.ErrorEntries);
             Assert.Equal("ErrorImportValidation", logService.ErrorEntries[0].ActionType);
 
             // Print rejected items table.
-            _output.WriteLine(BuildReportTable("Import Validation (Invalid Data)",
+            _output.WriteLine(TestReportTableBuilder.Build("Invalid import data (duplicate drink, negative price, unknown card owner): rejected with VALIDATION_FAILED",
             [
-                ("Duplicate drink", "Espresso", "REJECTED OK"),
-                ("Negative price", "-1", "REJECTED OK"),
-                ("Missing customer", "customerId=999", "REJECTED OK"),
-                ("Result code", result.ErrorCode ?? "none", "FAILED AS EXPECTED"),
-                ("Error log", logService.ErrorEntries[0].ActionType, "LOGGED OK")
+                ("Duplicate drink name checked", invalidPayload.Drinks[0].DrinkName, "Espresso already exists"),
+                ("Negative drink price checked", invalidPayload.Drinks[0].DrinkPrice.ToString(), "-1 (< 0 invalid)"),
+                ("Card referencing unknown customer checked", $"customerId={invalidPayload.Cards[0].CustomerId}", "customerId=999 not found"),
+                ("Error code returned by validation", result.ErrorCode ?? "none", "VALIDATION_FAILED"),
+                ("Error log recorded for failed validation", logService.ErrorEntries[0].ActionType, "ErrorImportValidation")
             ]));
         }
         finally
         {
+            // Delete temporary validation file.
             if (File.Exists(tempFile))
             {
                 File.Delete(tempFile);
@@ -505,11 +402,13 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         }
     }
 
-    // Step 6: verifies that ImportFromJsonAsync imports drinks, customers, and remapped cards, then logs LogImportJson.
+    // Imports a valid payload (drink, customer with source ID 77, and card for that customer) as Manager.
+    // 3 records are imported; card is linked to the NEW database customer ID (500), not source ID 77;
+    // LogImportJson is recorded.
     [Fact]
     public async Task ImportFromJsonAsync_WhenValidPayload_ImportsEntitiesAndMapsCustomerIds()
     {
-        // Arrange: authenticate as Manager and prepare a valid import payload with source Customer Id = 77.
+        // Authenticate as Manager and configure customer repository to assign ID 500.
         FakeAuthService authService = new()
         {
             IsAuthenticated = true,
@@ -521,50 +420,25 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         FakeDrinkRepository drinkRepo = new();
         FakeCustomerRepository customerRepo = new([], nextId: 500);
         FakeCardRepository cardRepo = new();
-        FakePurchaseRepository purchaseRepo = new();
-        FakeLogRepository logRepo = new();
 
         DataTransferService service = new(
-            drinkRepo,
-            customerRepo,
-            cardRepo,
-            purchaseRepo,
-            logRepo,
-            authService,
-            logService,
-            new SqliteConnectionFactory(":memory:"));
+            drinkRepo, customerRepo, cardRepo, new FakePurchaseRepository(), new FakeLogRepository(),
+            authService, logService, new SqliteConnectionFactory(":memory:"));
 
         DataTransferPayloadDto payload = new()
         {
             Version = "1.0",
             Drinks =
             [
-                new DrinkTransferDto
-                {
-                    DrinkName = "Americano",
-                    DrinkPrice = 3.00m,
-                    DrinkType = "Coffee",
-                    IsActive = true
-                }
+                new DrinkTransferDto { DrinkName = "Americano", DrinkPrice = 3.00m, DrinkType = "Coffee", IsActive = true }
             ],
             Customers =
             [
-                new CustomerTransferDto
-                {
-                    Id = 77,
-                    CategoryId = 1,
-                    CustomerName = "Elena",
-                    BonusBalance = 15,
-                    IsActive = true
-                }
+                new CustomerTransferDto { Id = 77, CategoryId = 1, CustomerName = "Elena", BonusBalance = 15, IsActive = true }
             ],
             Cards =
             [
-                new CardTransferDto
-                {
-                    CustomerId = 77,
-                    IsActive = true
-                }
+                new CardTransferDto { CustomerId = 77, IsActive = true }
             ]
         };
 
@@ -573,10 +447,10 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
 
         try
         {
-            // Act: execute import into repositories.
+            // Run import from JSON file.
             OperationResult<int> result = await service.ImportFromJsonAsync(tempFile);
 
-            // Assert: 3 records imported (1 drink, 1 customer, 1 card) and mapped to new customer ID 500.
+            // Check total imported count (3), added entities, remapped card CustomerId (500), and LogImportJson.
             Assert.True(result.IsSuccess);
             Assert.Equal(3, result.Value);
             Assert.Single(drinkRepo.AddedDrinks);
@@ -587,17 +461,18 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
             Assert.Equal("LogImportJson", logService.InfoEntries[0].ActionType);
 
             // Print imported items and ID mapping table.
-            _output.WriteLine(BuildReportTable("JSON Import & ID Mapping Check",
+            _output.WriteLine(TestReportTableBuilder.Build("Valid import execution: 3 records added, customer ID remapped from 77 to 500, card linked to 500",
             [
-                ("Imported drink", "Americano (3.00)", "IMPORTED OK"),
-                ("Imported customer", "Elena (src Id 77 -> db Id 500)", "IMPORTED OK"),
-                ("Imported card", "linked to customerId = 500", "REMAPPED OK"),
-                ("Total imported", result.Value.ToString(), "MATCHED OK"),
-                ("Info log", logService.InfoEntries[0].ActionType, "LOGGED OK")
+                ("Drink added to repository", $"{drinkRepo.AddedDrinks[0].DrinkName} ({drinkRepo.AddedDrinks[0].DrinkPrice})", "Americano (3.00)"),
+                ("Customer added & ID remapped from 77", $"{customerRepo.AddedCustomers[0].CustomerName}: 77 -> {customerRepo.AddedCustomers[0].Id}", "Elena: 77 -> 500"),
+                ("Card linked to remapped customer ID", $"customerId={cardRepo.AddedCards[0].CustomerId}", "customerId=500 (not 77)"),
+                ("Total records reported as imported", result.Value.ToString(), "3 (1 drink + 1 customer + 1 card)"),
+                ("Info log written after import", logService.InfoEntries[0].ActionType, "LogImportJson")
             ]));
         }
         finally
         {
+            // Delete temporary import file.
             if (File.Exists(tempFile))
             {
                 File.Delete(tempFile);
@@ -605,7 +480,7 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         }
     }
 
-    // Lightweight fake IAuthService matching the exact IAuthService contract.
+    // Fake IAuthService with manually configured authentication and role state.
     private sealed class FakeAuthService : IAuthService
     {
         public bool IsAuthenticated { get; set; }
@@ -613,6 +488,7 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         public Employee? CurrentEmployee { get; set; }
         public string? CurrentSessionId => IsAuthenticated ? "session-1" : null;
 
+        // Fake login method not used in these tests.
         public Task<OperationResult> LoginAsync(
             string employeeName,
             UserRole role,
@@ -620,19 +496,22 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
             CancellationToken cancellationToken = default) =>
             Task.FromResult(OperationResult.Failure("Not used in test."));
 
+        // Fake logout method returning success.
         public Task<OperationResult> LogoutAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(OperationResult.Success());
 
+        // Checks whether current role matches the required role while authenticated.
         public bool HasPermission(UserRole requiredRole) =>
             IsAuthenticated && CurrentRole == requiredRole;
     }
 
-    // Lightweight fake ILogService matching the exact ILogService contract.
+    // Fake ILogService storing info and error events in memory.
     private sealed class FakeLogService : ILogService
     {
         public List<(string ObjectType, string ActionType, string Description, int? ObjectId)> InfoEntries { get; } = [];
         public List<(string ObjectType, string ActionType, string Description, int? ObjectId)> ErrorEntries { get; } = [];
 
+        // Records an informational log entry in memory.
         public Task<OperationResult> LogInfoAsync(
             string objectType,
             string actionType,
@@ -644,6 +523,7 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
             return Task.FromResult(OperationResult.Success());
         }
 
+        // Records an error log entry in memory.
         public Task<OperationResult> LogErrorAsync(
             string objectType,
             string actionType,
@@ -655,47 +535,55 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
             return Task.FromResult(OperationResult.Success());
         }
 
+        // Returns an empty log list for fake service queries.
         public Task<OperationResult<IReadOnlyList<LogEntry>>> GetAllAsync(
             CancellationToken cancellationToken = default) =>
             Task.FromResult(OperationResult<IReadOnlyList<LogEntry>>.Success([]));
 
+        // Returns an empty log list for date-range queries.
         public Task<OperationResult<IReadOnlyList<LogEntry>>> GetByDateRangeAsync(
             DateTime startDate,
             DateTime endDate,
             CancellationToken cancellationToken = default) =>
             Task.FromResult(OperationResult<IReadOnlyList<LogEntry>>.Success([]));
 
+        // Returns an empty log list for action-type queries.
         public Task<OperationResult<IReadOnlyList<LogEntry>>> GetByActionTypeAsync(
             string actionType,
             CancellationToken cancellationToken = default) =>
             Task.FromResult(OperationResult<IReadOnlyList<LogEntry>>.Success([]));
     }
 
-    // Fake IDrinkRepository supporting both export reads and import writes.
+    // Fake IDrinkRepository supporting reads for export and writes for import.
     private sealed class FakeDrinkRepository(IReadOnlyList<Drink>? items = null) : IDrinkRepository
     {
         private readonly List<Drink> _items = items?.ToList() ?? [];
         public bool GetAllCalled { get; private set; }
         public List<Drink> AddedDrinks { get; } = [];
 
+        // Returns all seeded and imported drinks and marks GetAllAsync as called.
         public Task<OperationResult<IReadOnlyList<Drink>>> GetAllAsync(CancellationToken cancellationToken = default)
         {
             GetAllCalled = true;
             return Task.FromResult(OperationResult<IReadOnlyList<Drink>>.Success(_items));
         }
 
+        // Returns drinks for availability queries in fake repository.
         public Task<OperationResult<IReadOnlyList<Drink>>> GetAvailableAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(OperationResult<IReadOnlyList<Drink>>.Success(_items));
 
+        // Returns a not-found result for ID lookups in fake repository.
         public Task<OperationResult<Drink>> GetByIdAsync(int drinkId, CancellationToken cancellationToken = default) =>
             Task.FromResult(OperationResult<Drink>.Failure("Not found."));
 
+        // Delegates transactional drink insert to AddAsync.
         public Task<OperationResult<Drink>> AddAsync(Drink drink, object? transaction,
             CancellationToken cancellationToken = default) => AddAsync(drink, cancellationToken);
 
+        // Adds a drink to the fake store and assigns a synthetic ID if needed.
         public Task<OperationResult<Drink>> AddAsync(Drink drink, CancellationToken cancellationToken = default)
         {
-            // Assign a synthetic ID if none was set so callers see a persisted drink.
+            // Assign a synthetic ID if none is set so callers see a saved drink.
             if (drink.Id <= 0)
             {
                 drink.Id = _items.Count + 1;
@@ -706,14 +594,16 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
             return Task.FromResult(OperationResult<Drink>.Success(drink));
         }
 
+        // Stub update method returning success.
         public Task<OperationResult> UpdateAsync(Drink drink, CancellationToken cancellationToken = default) =>
             Task.FromResult(OperationResult.Success());
 
+        // Stub active status update returning success.
         public Task<OperationResult> SetActiveStatusAsync(int drinkId, bool isActive, CancellationToken cancellationToken = default) =>
             Task.FromResult(OperationResult.Success());
     }
 
-    // Fake ICustomerRepository supporting export reads, import writes, and ID generation.
+    // Fake ICustomerRepository supporting export reads, import writes, and assigning new IDs.
     private sealed class FakeCustomerRepository(IReadOnlyList<Customer>? items = null, int nextId = 1) : ICustomerRepository
     {
         private readonly List<Customer> _items = items?.ToList() ?? [];
@@ -721,18 +611,22 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         public bool GetAllCalled { get; private set; }
         public List<Customer> AddedCustomers { get; } = [];
 
+        // Returns all customers in the fake repository and marks GetAllAsync as called.
         public Task<IReadOnlyList<Customer>> GetAllAsync(CancellationToken cancellationToken = default)
         {
             GetAllCalled = true;
             return Task.FromResult<IReadOnlyList<Customer>>(_items);
         }
 
+        // Finds a customer by ID in memory.
         public Task<Customer?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
             Task.FromResult(_items.FirstOrDefault(c => c.Id == id));
 
+        // Returns null for card-based customer lookup in fake repository.
         public Task<Customer?> GetByCardAsync(int cardId, CancellationToken cancellationToken = default) =>
             Task.FromResult<Customer?>(null);
 
+        // Adds a customer and assigns a new ID when none is set.
         public Task<int> AddAsync(Customer customer, CancellationToken cancellationToken = default)
         {
             // Assign and return a new database ID when customer.Id is not yet set.
@@ -743,16 +637,17 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
             return Task.FromResult(assignedId);
         }
 
-        // Supports the new repository overload in existing test doubles.
+        // Transaction overload for test fakes.
         public Task<int> AddAsync(
             Customer customer,
             object? transaction,
             CancellationToken cancellationToken = default) => AddAsync(customer, cancellationToken);
 
+        // Stub customer update returning true.
         public Task<bool> UpdateAsync(Customer customer, CancellationToken cancellationToken = default) =>
             Task.FromResult(true);
 
-        // Preserves existing fake behavior without simulating SQLite transactions.
+        // Keeps existing fake behavior without simulating SQLite transactions.
         public Task<bool> UpdateAsync(
             Customer customer,
             object? transaction,
@@ -766,6 +661,7 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
             return UpdateAsync(customer, cancellationToken);
         }
 
+        // Stub status update returning true.
         public Task<bool> SetActiveStatusAsync(int customerId, bool isActive, CancellationToken cancellationToken = default) =>
             Task.FromResult(true);
     }
@@ -777,18 +673,22 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         public bool GetAllCalled { get; private set; }
         public List<LoyaltyCard> AddedCards { get; } = [];
 
+        // Returns all cards in the fake repository and marks GetAllAsync as called.
         public Task<IReadOnlyList<LoyaltyCard>> GetAllAsync(CancellationToken cancellationToken = default)
         {
             GetAllCalled = true;
             return Task.FromResult<IReadOnlyList<LoyaltyCard>>(_items);
         }
 
+        // Finds a card by ID in memory.
         public Task<LoyaltyCard?> GetByIdAsync(int cardId, CancellationToken cancellationToken = default) =>
             Task.FromResult(_items.FirstOrDefault(c => c.Id == cardId));
 
+        // Returns cards belonging to the specified customer ID.
         public Task<IReadOnlyList<LoyaltyCard>> GetByCustomerIdAsync(int customerId, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<LoyaltyCard>>(_items.Where(c => c.CustomerId == customerId).ToList());
 
+        // Adds a card and assigns a synthetic ID if needed.
         public Task<int> AddAsync(LoyaltyCard card, CancellationToken cancellationToken = default)
         {
             int assignedId = card.Id > 0 ? card.Id : _items.Count + 1;
@@ -798,34 +698,39 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
             return Task.FromResult(assignedId);
         }
 
-        // Supports the transaction-aware interface overload.
+        // Transaction overload from interface.
         public Task<int> AddAsync(
             LoyaltyCard card,
             object? transaction,
             CancellationToken cancellationToken = default) => AddAsync(card, cancellationToken);
 
+        // Stub card status update returning true.
         public Task<bool> SetActiveStatusAsync(int cardId, bool isActive, CancellationToken cancellationToken = default) =>
             Task.FromResult(true);
     }
 
-    // Fake IPurchaseRepository returning configured items for export tests.
+    // Fake IPurchaseRepository returning configured records for export.
     private sealed class FakePurchaseRepository(IReadOnlyList<Purchase>? items = null) : IPurchaseRepository
     {
         private readonly IReadOnlyList<Purchase> _items = items ?? [];
         public bool GetAllCalled { get; private set; }
 
+        // Stub purchase insert returning success.
         public Task<OperationResult<Purchase>> AddAsync(
             Purchase purchase,
             object? transaction = null,
             CancellationToken cancellationToken = default) =>
             Task.FromResult(OperationResult<Purchase>.Success(purchase));
 
+        // Returns a not-found result for purchase ID lookups.
         public Task<OperationResult<Purchase>> GetByIdAsync(int purchaseId, CancellationToken cancellationToken = default) =>
             Task.FromResult(OperationResult<Purchase>.Failure("Not found."));
 
+        // Returns an empty purchase list for customer history queries.
         public Task<OperationResult<IReadOnlyList<Purchase>>> GetByCustomerAsync(int customerId, CancellationToken cancellationToken = default) =>
             Task.FromResult(OperationResult<IReadOnlyList<Purchase>>.Success([]));
 
+        // Returns all seeded purchases and marks GetAllAsync as called.
         public Task<OperationResult<IReadOnlyList<Purchase>>> GetAllAsync(CancellationToken cancellationToken = default)
         {
             GetAllCalled = true;
@@ -833,27 +738,31 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         }
     }
 
-    // Fake ILogRepository returning configured items for export tests.
+    // Fake ILogRepository returning configured entries for export.
     private sealed class FakeLogRepository(IReadOnlyList<LogEntry>? items = null) : ILogRepository
     {
         private readonly IReadOnlyList<LogEntry> _items = items ?? [];
         public bool GetAllCalled { get; private set; }
 
+        // Stub log insert returning ID 1.
         public Task<int> AddAsync(LogEntry logEntry, CancellationToken cancellationToken = default) =>
             Task.FromResult(1);
 
+        // Returns all seeded log entries and marks GetAllAsync as called.
         public Task<IReadOnlyList<LogEntry>> GetAllAsync(CancellationToken cancellationToken = default)
         {
             GetAllCalled = true;
             return Task.FromResult(_items);
         }
 
+        // Returns an empty log list for date-range queries.
         public Task<IReadOnlyList<LogEntry>> GetByDateRangeAsync(
             DateTime startDate,
             DateTime endDate,
             CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<LogEntry>>([]);
 
+        // Returns an empty log list for action-type queries.
         public Task<IReadOnlyList<LogEntry>> GetByActionTypeAsync(
             string actionType,
             CancellationToken cancellationToken = default) =>

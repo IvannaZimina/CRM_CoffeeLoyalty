@@ -79,7 +79,7 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Customer account is inactive..
+        ///   Looks up a localized string similar to с.
         /// </summary>
         public static string BonusCustomerInactive {
             get {
@@ -754,6 +754,87 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The JSON export could not be completed. Check the destination and permissions..
+        /// </summary>
+        public static string ErrorJsonExportFailed {
+            get {
+                return ResourceManager.GetString("ErrorJsonExportFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to load {0} for export..
+        /// </summary>
+        public static string ErrorJsonExportRepository {
+            get {
+                return ResourceManager.GetString("ErrorJsonExportRepository", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The selected JSON file does not exist..
+        /// </summary>
+        public static string ErrorJsonFileNotFound {
+            get {
+                return ResourceManager.GetString("ErrorJsonFileNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The JSON import audit event could not be saved..
+        /// </summary>
+        public static string ErrorJsonImportAuditFailed {
+            get {
+                return ResourceManager.GetString("ErrorJsonImportAuditFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The JSON import could not be completed..
+        /// </summary>
+        public static string ErrorJsonImportPersistence {
+            get {
+                return ResourceManager.GetString("ErrorJsonImportPersistence", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The import data could not be read or validated. Check the JSON file..
+        /// </summary>
+        public static string ErrorJsonImportReadFailed {
+            get {
+                return ResourceManager.GetString("ErrorJsonImportReadFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Purchase items could not be retrieved..
+        /// </summary>
+        public static string ErrorPurchaseItemsReadFailed {
+            get {
+                return ResourceManager.GetString("ErrorPurchaseItemsReadFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The purchase could not be completed..
+        /// </summary>
+        public static string ErrorPurchaseProcessingFailed {
+            get {
+                return ResourceManager.GetString("ErrorPurchaseProcessingFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Purchase history could not be retrieved..
+        /// </summary>
+        public static string ErrorPurchaseReadFailed {
+            get {
+                return ResourceManager.GetString("ErrorPurchaseReadFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to An error message is required for a failed result..
         /// </summary>
         public static string ErrorResultFailureMessageRequired {
@@ -786,6 +867,15 @@ namespace CoffeeLoyalty.Core.resources {
         public static string ErrorTransactionRollback {
             get {
                 return ResourceManager.GetString("ErrorTransactionRollback", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loyalty drink counters could not be retrieved..
+        /// </summary>
+        public static string ErrorUserDrinkReadFailed {
+            get {
+                return ResourceManager.GetString("ErrorUserDrinkReadFailed", resourceCulture);
             }
         }
         
@@ -1227,6 +1317,24 @@ namespace CoffeeLoyalty.Core.resources {
         public static string LogCustomerUpdated {
             get {
                 return ResourceManager.GetString("LogCustomerUpdated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to JSON import was cancelled before commit..
+        /// </summary>
+        public static string LogJsonImportCancelled {
+            get {
+                return ResourceManager.GetString("LogJsonImportCancelled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Imported {0} records from &apos;{1}&apos; (Drinks: {2}, Customers: {3}, Cards: {4})..
+        /// </summary>
+        public static string LogJsonImportCompleted {
+            get {
+                return ResourceManager.GetString("LogJsonImportCompleted", resourceCulture);
             }
         }
         
@@ -2021,77 +2129,5 @@ namespace CoffeeLoyalty.Core.resources {
                 return ResourceManager.GetString("ValRequiredField", resourceCulture);
             }
         }
-        public static string ErrorJsonImportPersistence {
-            get {
-                return ResourceManager.GetString("ErrorJsonImportPersistence", resourceCulture);
-            }
-        }
-
-        public static string LogJsonImportCancelled {
-            get {
-                return ResourceManager.GetString("LogJsonImportCancelled", resourceCulture);
-            }
-        }
-
-        public static string LogJsonImportCompleted {
-            get {
-                return ResourceManager.GetString("LogJsonImportCompleted", resourceCulture);
-            }
-        }
-
-        public static string ErrorJsonImportAuditFailed {
-            get {
-                return ResourceManager.GetString("ErrorJsonImportAuditFailed", resourceCulture);
-            }
-        }
-
-        public static string ErrorPurchaseProcessingFailed {
-            get {
-                return ResourceManager.GetString("ErrorPurchaseProcessingFailed", resourceCulture);
-            }
-        }
-
-        public static string ErrorPurchaseReadFailed {
-            get {
-                return ResourceManager.GetString("ErrorPurchaseReadFailed", resourceCulture);
-            }
-        }
-
-        public static string ErrorPurchaseItemsReadFailed {
-            get {
-                return ResourceManager.GetString("ErrorPurchaseItemsReadFailed", resourceCulture);
-            }
-        }
-
-        public static string ErrorUserDrinkReadFailed {
-            get {
-                return ResourceManager.GetString("ErrorUserDrinkReadFailed", resourceCulture);
-            }
-        }
-
-        public static string ErrorJsonExportFailed {
-            get {
-                return ResourceManager.GetString("ErrorJsonExportFailed", resourceCulture);
-            }
-        }
-
-        public static string ErrorJsonImportReadFailed {
-            get {
-                return ResourceManager.GetString("ErrorJsonImportReadFailed", resourceCulture);
-            }
-        }
-
-        public static string ErrorJsonFileNotFound {
-            get {
-                return ResourceManager.GetString("ErrorJsonFileNotFound", resourceCulture);
-            }
-        }
-
-        public static string ErrorJsonExportRepository {
-            get {
-                return ResourceManager.GetString("ErrorJsonExportRepository", resourceCulture);
-            }
-        }
-
     }
 }
