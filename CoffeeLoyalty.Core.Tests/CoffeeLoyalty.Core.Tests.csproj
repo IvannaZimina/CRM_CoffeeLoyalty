@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\CoffeeLoyalty.Core\CoffeeLoyalty.Core.csproj" />
+    <ProjectReference Include="..\CoffeeLoyalty.Infrastructure\CoffeeLoyalty.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

@@ -2,7 +2,7 @@ using CoffeeLoyalty.Core.Enums;
 using CoffeeLoyalty.Core.Models;
 using CoffeeLoyalty.Core.Validation;
 
-namespace CoffeeLoyalty.Core.Data;
+namespace CoffeeLoyalty.Infrastructure.Data;
 
 // Populates the SQLite database with reference and demonstration data
 // using EF Core entities and DbSet operations.

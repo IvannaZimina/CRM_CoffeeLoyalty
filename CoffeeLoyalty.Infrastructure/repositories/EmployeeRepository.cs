@@ -1,10 +1,10 @@
-﻿using CoffeeLoyalty.Core.Data;
+﻿using CoffeeLoyalty.Infrastructure.Data;
 using CoffeeLoyalty.Core.Interfaces.Repositories;
 using CoffeeLoyalty.Core.Models;
 using CoffeeLoyalty.Core.resources;
 using Microsoft.EntityFrameworkCore;
 
-namespace CoffeeLoyalty.Core.Repositories;
+namespace CoffeeLoyalty.Infrastructure.Repositories;
 
 // Provides EF Core data access for employee accounts.
 public sealed class EmployeeRepository : IEmployeeRepository

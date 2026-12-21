@@ -1,7 +1,7 @@
 ﻿using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
-namespace CoffeeLoyalty.Core.Data;
+namespace CoffeeLoyalty.Infrastructure.Data;
 
 // Creates EF Core database context instances for the application and tests.
 // Centralizes SQLite connection configuration and context creation.

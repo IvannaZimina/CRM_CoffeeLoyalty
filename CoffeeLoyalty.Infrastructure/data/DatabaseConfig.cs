@@ -1,6 +1,6 @@
 ﻿using System.IO;
 
-namespace CoffeeLoyalty.Core.Data;
+namespace CoffeeLoyalty.Infrastructure.Data;
 
 // Provides the location of the SQLite database used by EF Core.
 public static class DatabaseConfig

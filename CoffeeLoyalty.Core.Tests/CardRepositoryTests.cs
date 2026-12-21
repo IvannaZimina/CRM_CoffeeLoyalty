@@ -15,9 +15,9 @@
 // Command for this file:
 // dotnet test CoffeeLoyalty.Core.Tests/CoffeeLoyalty.Core.Tests.csproj --filter "FullyQualifiedName~CoffeeLoyalty.Core.Tests.CardRepositoryTests" --logger "console;verbosity=detailed"
 
-using CoffeeLoyalty.Core.Data;
+using CoffeeLoyalty.Infrastructure.Data;
 using CoffeeLoyalty.Core.Models;
-using CoffeeLoyalty.Core.Repositories;
+using CoffeeLoyalty.Infrastructure.Repositories;
 using CoffeeLoyalty.Core.resources;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;

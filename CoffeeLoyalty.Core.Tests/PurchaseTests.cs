@@ -1,4 +1,5 @@
-﻿// Overview of what is checked in this file:
+﻿using CoffeeLoyalty.Infrastructure.Data;
+// Overview of what is checked in this file:
 // 1. Purchase model validation and walk-in vs. card orders.
 // 2. PurchaseRepository persistence, lookup, and NOT_FOUND handling.
 // 3. Walk-in checkout receipt and line items.
@@ -15,13 +16,12 @@
 // command for this file:
 // dotnet test CoffeeLoyalty.Core.Tests/CoffeeLoyalty.Core.Tests.csproj --filter "FullyQualifiedName~CoffeeLoyalty.Core.Tests.PurchaseTests" --logger "console;verbosity=detailed"
 
-using CoffeeLoyalty.Core.Data;
 using CoffeeLoyalty.Core.DTOs;
 using CoffeeLoyalty.Core.Enums;
 using CoffeeLoyalty.Core.Interfaces.Repositories;
 using CoffeeLoyalty.Core.Interfaces.Services;
 using CoffeeLoyalty.Core.Models;
-using CoffeeLoyalty.Core.Repositories;
+using CoffeeLoyalty.Infrastructure.Repositories;
 using CoffeeLoyalty.Core.Services;
 using CoffeeLoyalty.Core.resources;
 using Microsoft.EntityFrameworkCore;
@@ -604,7 +604,7 @@ public class PurchaseTests
 
             Service = new PurchaseService(Purchases, PurchaseItems, UserDrinks,
                 new DrinkRepository(factory), new CardRepository(factory), serviceCustomers,
-                new BonusService(), authService, logService, omitFactory ? null : factory);
+                new BonusService(), authService, logService, omitFactory ? null : new EfTransactionFactory(factory));
         }
 
         public static async Task<PurchaseTestDb> CreateAsync(UserRole? role,

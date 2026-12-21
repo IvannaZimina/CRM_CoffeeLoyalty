@@ -1,3 +1,4 @@
+using CoffeeLoyalty.Infrastructure.Data;
 // Overview of what is checked in this file:
 // 1. Committing valid import and remapping card ownership to the new customer ID.
 // 2. Rolling back imported entities when card insert fails.
@@ -13,13 +14,12 @@
 // command for this file:
 // dotnet test CoffeeLoyalty.Core.Tests/CoffeeLoyalty.Core.Tests.csproj --filter "FullyQualifiedName~CoffeeLoyalty.Core.Tests.DataTransferTransactionTests" --logger "console;verbosity=detailed"
 
-using CoffeeLoyalty.Core.Data;
 using CoffeeLoyalty.Core.DTOs;
 using CoffeeLoyalty.Core.Enums;
 using CoffeeLoyalty.Core.interfaces.services;
 using CoffeeLoyalty.Core.Interfaces.Repositories;
 using CoffeeLoyalty.Core.Models;
-using CoffeeLoyalty.Core.Repositories;
+using CoffeeLoyalty.Infrastructure.Repositories;
 using CoffeeLoyalty.Core.Services;
 using CoffeeLoyalty.Core.resources;
 using Microsoft.EntityFrameworkCore;
@@ -358,7 +358,7 @@ public class DataTransferTransactionTests(ITestOutputHelper output)
 
         public DataTransferService CreateService(ICardRepository? cards = null, ILogService? logService = null) =>
             new(Drinks, Customers, cards ?? Cards, new PurchaseRepository(Factory), Logs, Auth,
-                logService ?? LogService, Factory);
+                logService ?? LogService, new EfTransactionFactory(Factory));
 
         public DataTransferPayloadDto Payload() => new()
         {

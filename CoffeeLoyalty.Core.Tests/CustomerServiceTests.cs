@@ -1,3 +1,4 @@
+using CoffeeLoyalty.Infrastructure.Data;
 // Overview of what is checked in this file:
 // 1. Customer registration by Cashier and Manager with name trimming, card issue, and audit logs.
 // 2. Rollback of customer creation and ID reset when card insert fails.
@@ -22,13 +23,12 @@
 // command for this file:
 // dotnet test CoffeeLoyalty.Core.Tests/CoffeeLoyalty.Core.Tests.csproj --filter "FullyQualifiedName~CoffeeLoyalty.Core.Tests.CustomerServiceTests" --logger "console;verbosity=detailed"
 
-using CoffeeLoyalty.Core.Data;
 using CoffeeLoyalty.Core.DTOs;
 using CoffeeLoyalty.Core.Enums;
 using CoffeeLoyalty.Core.Interfaces.Services;
 using CoffeeLoyalty.Core.Interfaces.Repositories;
 using CoffeeLoyalty.Core.Models;
-using CoffeeLoyalty.Core.Repositories;
+using CoffeeLoyalty.Infrastructure.Repositories;
 using CoffeeLoyalty.Core.Services;
 using CoffeeLoyalty.Core.resources;
 using Microsoft.EntityFrameworkCore;
@@ -707,7 +707,7 @@ public class CustomerServiceTests(ITestOutputHelper output)
                 : new CancellingCardRepository(Cards, cancelAfterCardInsert);
 
             Service = new CustomerService(Customers, serviceCards,
-                new CategoryRepository(_database.Factory), auth, logService, _database.Factory);
+                new CategoryRepository(_database.Factory), auth, logService, new EfTransactionFactory(_database.Factory));
         }
 
         // Executes SQL only to inject controlled database failures in tests.

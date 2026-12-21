@@ -1,10 +1,8 @@
 ﻿using System.Globalization;
 using System.Diagnostics;
-using CoffeeLoyalty.Core.Data;
+using CoffeeLoyalty.Core.Interfaces.Data;
 using CoffeeLoyalty.Core.resources;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
+using System.Data.Common;
 using System.Data;
 using System.Text.Json;
 using CoffeeLoyalty.Core.DTOs;
@@ -44,7 +42,7 @@ public class DataTransferService : IDataTransferService
     private readonly ILogRepository _logRepository;
     private readonly IAuthService _authService;
     private readonly ILogService _logService;
-    private readonly IDbContextFactory<CoffeeLoyaltyDbContext> _contextFactory;
+    private readonly ITransactionFactory _transactionFactory;
 
     public DataTransferService(
         IDrinkRepository drinkRepository,
@@ -54,7 +52,7 @@ public class DataTransferService : IDataTransferService
         ILogRepository logRepository,
         IAuthService authService,
         ILogService logService,
-        IDbContextFactory<CoffeeLoyaltyDbContext> connectionFactory)
+        ITransactionFactory transactionFactory)
     {
         _drinkRepository = drinkRepository ?? throw new ArgumentNullException(nameof(drinkRepository));
         _customerRepository = customerRepository ?? throw new ArgumentNullException(nameof(customerRepository));
@@ -63,7 +61,7 @@ public class DataTransferService : IDataTransferService
         _logRepository = logRepository ?? throw new ArgumentNullException(nameof(logRepository));
         _authService = authService ?? throw new ArgumentNullException(nameof(authService));
         _logService = logService ?? throw new ArgumentNullException(nameof(logService));
-        _contextFactory = connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
+        _transactionFactory = transactionFactory ?? throw new ArgumentNullException(nameof(transactionFactory));
     }
 
     // ==========================================
@@ -163,7 +161,7 @@ public class DataTransferService : IDataTransferService
 
             return OperationResult<int>.Success(exportedCount);
         }
-        catch (SqliteException ex)
+        catch (DbException ex)
         {
             Trace.TraceWarning("JSON export database: {0}", ex.GetType().Name);
             await _logService.LogErrorAsync(LogObjectType, LogActionType.ErrorExportJson,
@@ -476,7 +474,7 @@ public class DataTransferService : IDataTransferService
 
             return OperationResult<ValidatedImport>.Success(new(payload, warnings.AsReadOnly(), existingCustomerIds));
         }
-        catch (SqliteException ex)
+        catch (DbException ex)
         {
             Trace.TraceWarning("JSON import validation database: {0}", ex.GetType().Name);
             await _logService.LogErrorAsync(LogObjectType, LogActionType.ErrorImportValidation,
@@ -503,7 +501,7 @@ public class DataTransferService : IDataTransferService
     // JSON IMPORT (Atomic persistence and customer ID mapping)
     // ==========================================
 
-    // Imports the exact validated payload using one mandatory EF Core transaction.
+    // Imports the exact validated payload using one mandatory database transaction.
     public async Task<OperationResult<int>> ImportFromJsonAsync(
         string filePath,
         CancellationToken cancellationToken = default)
@@ -528,12 +526,10 @@ public class DataTransferService : IDataTransferService
             Dictionary<int, int> customerIdMap = [];
 
             // Disposing an uncommitted transaction rolls back all inserts, including cancellation.
-            await using (var context = await _contextFactory.CreateDbContextAsync(cancellationToken))
-            await using (var transaction = await context.Database.BeginTransactionAsync(
-                IsolationLevel.Serializable, cancellationToken))
+            await using (var transaction = await _transactionFactory.BeginAsync(cancellationToken, IsolationLevel.Serializable))
             {
-                // All repository writes enlist in the provider transaction owned by EF Core.
-                var sharedTransaction = transaction.GetDbTransaction();
+                // All repository writes enlist in the shared transaction.
+                var sharedTransaction = transaction.RepositoryTransaction;
 
                 foreach (DrinkTransferDto dto in payload.Drinks)
                 {

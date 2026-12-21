@@ -6,7 +6,7 @@
 // Command for this file:
 // dotnet test CoffeeLoyalty.Core.Tests/CoffeeLoyalty.Core.Tests.csproj --filter "FullyQualifiedName~CoffeeLoyalty.Core.Tests.LogEmployeeMigrationTests" --logger "console;verbosity=detailed"
 
-using CoffeeLoyalty.Core.Data;
+using CoffeeLoyalty.Infrastructure.Data;
 using CoffeeLoyalty.Core.Models;
 using Microsoft.EntityFrameworkCore;
 using Xunit;

@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
-namespace CoffeeLoyalty.Core.Data;
+namespace CoffeeLoyalty.Infrastructure.Data;
 
 // Represents the EF Core database context for CoffeeLoyalty.
 // Provides access to entities and configures the SQLite database schema

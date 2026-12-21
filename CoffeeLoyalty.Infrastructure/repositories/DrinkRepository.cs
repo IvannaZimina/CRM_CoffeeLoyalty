@@ -1,4 +1,4 @@
-﻿using CoffeeLoyalty.Core.Data;
+﻿using CoffeeLoyalty.Infrastructure.Data;
 using CoffeeLoyalty.Core.DTOs;
 using CoffeeLoyalty.Core.Interfaces.Repositories;
 using CoffeeLoyalty.Core.Models;
@@ -7,7 +7,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using System.Diagnostics;
 
-namespace CoffeeLoyalty.Core.Repositories;
+namespace CoffeeLoyalty.Infrastructure.Repositories;
 
 // Provides EF Core data access operations for menu drinks.
 public class DrinkRepository : IDrinkRepository

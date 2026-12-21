@@ -2,7 +2,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
-namespace CoffeeLoyalty.Core.Data;
+namespace CoffeeLoyalty.Infrastructure.Data;
 
 // Temporarily allows EF Core repositories to participate in existing SQLite transactions.
 // The caller retains ownership of the connection and transaction.
