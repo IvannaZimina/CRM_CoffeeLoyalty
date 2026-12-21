@@ -17,6 +17,7 @@ using CoffeeLoyalty.Core.Interfaces.Repositories;
 using CoffeeLoyalty.Core.Interfaces.Services;
 using CoffeeLoyalty.Core.Models;
 using CoffeeLoyalty.Core.Services;
+using CoffeeLoyalty.Core.resources;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Xunit;
@@ -30,6 +31,10 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
 {
     // Prints test tables into console output.
     private readonly ITestOutputHelper _output = output;
+
+    // ==========================================
+    // ACCESS CONTROL (Manager-only operations)
+    // ==========================================
 
     // Calls export, validation, and import without authentication.
     // All three fail with ACCESS_DENIED and log ErrorAccessDenied; no file is created and no repository is called.
@@ -51,11 +56,12 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         FakePurchaseRepository purchaseRepo = new();
         FakeLogRepository logRepo = new();
 
+        using EfTestDatabase database = new();
         DataTransferService service = new(
             drinkRepo, customerRepo, cardRepo, purchaseRepo, logRepo,
-            authService, logService, new SqliteConnectionFactory(":memory:"));
+            authService, logService, database.Factory);
 
-        string tempFile = Path.Combine(Path.GetTempPath(), $"denied_{Guid.NewGuid():N}.json");
+        string tempFile = Path.ChangeExtension(database.DatabasePath, ".json");
 
         try
         {
@@ -67,6 +73,7 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
             // Check ACCESS_DENIED errors, error logs, missing file, and untouched repositories.
             Assert.False(exportResult.IsSuccess);
             Assert.Equal("ACCESS_DENIED", exportResult.ErrorCode);
+            Assert.Equal(CoreResources.ErrorJsonTransferAccessDenied, exportResult.ErrorMessage);
 
             Assert.False(validateResult.IsSuccess);
             Assert.Equal("ACCESS_DENIED", validateResult.ErrorCode);
@@ -120,12 +127,13 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         FakeLogService logService = new();
         FakeDrinkRepository drinkRepo = new();
 
+        using EfTestDatabase database = new();
         DataTransferService service = new(
             drinkRepo, new FakeCustomerRepository(), new FakeCardRepository(),
             new FakePurchaseRepository(), new FakeLogRepository(),
-            authService, logService, new SqliteConnectionFactory(":memory:"));
+            authService, logService, database.Factory);
 
-        string dummyPath = Path.Combine(Path.GetTempPath(), $"cashier_{Guid.NewGuid():N}.json");
+        string dummyPath = Path.ChangeExtension(database.DatabasePath, ".json");
 
         // Attempt export as Cashier.
         OperationResult<int> exportResult = await service.ExportToJsonAsync(dummyPath);
@@ -146,6 +154,10 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
             ("Whether DrinkRepository.GetAllAsync was called", drinkRepo.GetAllCalled.ToString(), "False (blocked early)")
         ]));
     }
+
+    // ==========================================
+    // EXPORT (JSON sections and audit)
+    // ==========================================
 
     // Exports sample data (1 drink, 1 customer, 1 card, 1 purchase, 1 log) to JSON as Manager and reads it back.
     // Result equals total record count (5); file has all 5 sections with expected values;
@@ -187,15 +199,16 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
             employeeId: 2)
         { Id = 300 };
 
+        using EfTestDatabase database = new();
         DataTransferService service = new(
             new FakeDrinkRepository([drink1]),
             new FakeCustomerRepository([customer1]),
             new FakeCardRepository([card1]),
             new FakePurchaseRepository([purchase1]),
             new FakeLogRepository([logEntry1]),
-            authService, logService, new SqliteConnectionFactory(":memory:"));
+            authService, logService, database.Factory);
 
-        string tempFile = Path.Combine(Path.GetTempPath(), $"export_step4_{Guid.NewGuid():N}.json");
+        string tempFile = Path.ChangeExtension(database.DatabasePath, ".json");
 
         try
         {
@@ -267,10 +280,11 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
 
         FakeLogService logService = new();
 
+        using EfTestDatabase database = new();
         DataTransferService service = new(
             new FakeDrinkRepository(), new FakeCustomerRepository(), new FakeCardRepository(),
             new FakePurchaseRepository(), new FakeLogRepository(),
-            authService, logService, new SqliteConnectionFactory(":memory:"));
+            authService, logService, database.Factory);
 
         DataTransferPayloadDto payload = new()
         {
@@ -297,7 +311,7 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
             ]
         };
 
-        string tempFile = Path.Combine(Path.GetTempPath(), $"validate_ok_{Guid.NewGuid():N}.json");
+        string tempFile = Path.ChangeExtension(database.DatabasePath, ".json");
         JsonNode legacyPayload = JsonSerializer.SerializeToNode(payload)!;
         legacyPayload["Logs"]![0]!.AsObject().Remove("EmployeeId");
         await File.WriteAllTextAsync(tempFile, legacyPayload.ToJsonString());
@@ -311,6 +325,7 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
             Assert.True(result.IsSuccess);
             Assert.NotNull(result.Value);
             Assert.NotEmpty(result.Value!);
+            Assert.Contains(CoreResources.WarningJsonImportIgnoredHistory, result.Value!);
             Assert.Empty(logService.ErrorEntries);
 
             // Print validation result table.
@@ -333,6 +348,10 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         }
     }
 
+    // ==========================================
+    // VALIDATION (Invalid data and structured responses)
+    // ==========================================
+
     // Validates an import file with a duplicate drink name, negative price, and a card for a missing customer.
     // Validation is rejected with VALIDATION_FAILED and ErrorImportValidation is logged.
     [Fact]
@@ -349,10 +368,11 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         FakeLogService logService = new();
         Drink existingDrink = new("Espresso", 2.50m, "Coffee", true, null) { Id = 1 };
 
+        using EfTestDatabase database = new();
         DataTransferService service = new(
             new FakeDrinkRepository([existingDrink]), new FakeCustomerRepository(), new FakeCardRepository(),
             new FakePurchaseRepository(), new FakeLogRepository(),
-            authService, logService, new SqliteConnectionFactory(":memory:"));
+            authService, logService, database.Factory);
 
         DataTransferPayloadDto invalidPayload = new()
         {
@@ -368,7 +388,7 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
             ]
         };
 
-        string tempFile = Path.Combine(Path.GetTempPath(), $"validate_bad_{Guid.NewGuid():N}.json");
+        string tempFile = Path.ChangeExtension(database.DatabasePath, ".json");
         await File.WriteAllTextAsync(tempFile, JsonSerializer.Serialize(invalidPayload));
 
         try
@@ -385,8 +405,8 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
             // Print rejected items table.
             _output.WriteLine(TestReportTableBuilder.Build("Invalid import data (duplicate drink, negative price, unknown card owner): rejected with VALIDATION_FAILED",
             [
-                ("Duplicate drink name checked", invalidPayload.Drinks[0].DrinkName, "Espresso already exists"),
-                ("Negative drink price checked", invalidPayload.Drinks[0].DrinkPrice.ToString(), "-1 (< 0 invalid)"),
+                ("Duplicate drink name checked", invalidPayload.Drinks[0].DrinkName ?? "(null)", "Espresso already exists"),
+                ("Negative drink price checked", invalidPayload.Drinks[0].DrinkPrice?.ToString() ?? "(null)", "-1 (< 0 invalid)"),
                 ("Card referencing unknown customer checked", $"customerId={invalidPayload.Cards[0].CustomerId}", "customerId=999 not found"),
                 ("Error code returned by validation", result.ErrorCode ?? "none", "VALIDATION_FAILED"),
                 ("Error log recorded for failed validation", logService.ErrorEntries[0].ActionType, "ErrorImportValidation")
@@ -401,6 +421,10 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
             }
         }
     }
+
+    // ==========================================
+    // IMPORT (ID remapping and persistence)
+    // ==========================================
 
     // Imports a valid payload (drink, customer with source ID 77, and card for that customer) as Manager.
     // 3 records are imported; card is linked to the NEW database customer ID (500), not source ID 77;
@@ -421,9 +445,10 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         FakeCustomerRepository customerRepo = new([], nextId: 500);
         FakeCardRepository cardRepo = new();
 
+        using EfTestDatabase database = new();
         DataTransferService service = new(
             drinkRepo, customerRepo, cardRepo, new FakePurchaseRepository(), new FakeLogRepository(),
-            authService, logService, new SqliteConnectionFactory(":memory:"));
+            authService, logService, database.Factory);
 
         DataTransferPayloadDto payload = new()
         {
@@ -442,7 +467,7 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
             ]
         };
 
-        string tempFile = Path.Combine(Path.GetTempPath(), $"import_step6_{Guid.NewGuid():N}.json");
+        string tempFile = Path.ChangeExtension(database.DatabasePath, ".json");
         await File.WriteAllTextAsync(tempFile, JsonSerializer.Serialize(payload));
 
         try
@@ -479,6 +504,10 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
             }
         }
     }
+
+    // ==========================================
+    // TEST DOUBLES (Isolated service dependencies)
+    // ==========================================
 
     // Fake IAuthService with manually configured authentication and role state.
     private sealed class FakeAuthService : IAuthService

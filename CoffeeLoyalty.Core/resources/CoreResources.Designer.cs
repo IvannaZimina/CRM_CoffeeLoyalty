@@ -763,11 +763,29 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Invalid export file path..
+        /// </summary>
+        public static string ErrorJsonExportInvalidPath {
+            get {
+                return ResourceManager.GetString("ErrorJsonExportInvalidPath", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Failed to load {0} for export..
         /// </summary>
         public static string ErrorJsonExportRepository {
             get {
                 return ResourceManager.GetString("ErrorJsonExportRepository", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to File must have a .json extension..
+        /// </summary>
+        public static string ErrorJsonFileExtension {
+            get {
+                return ResourceManager.GetString("ErrorJsonFileExtension", resourceCulture);
             }
         }
         
@@ -790,6 +808,141 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Customers[{0}]: BonusBalance cannot be negative..
+        /// </summary>
+        public static string ErrorJsonImportBonusBalance {
+            get {
+                return ResourceManager.GetString("ErrorJsonImportBonusBalance", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cards[{0}]: CustomerId {1} does not reference a valid existing or imported customer..
+        /// </summary>
+        public static string ErrorJsonImportCardCustomer {
+            get {
+                return ResourceManager.GetString("ErrorJsonImportCardCustomer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Customers[{0}]: CategoryId must be a positive integer..
+        /// </summary>
+        public static string ErrorJsonImportCategoryId {
+            get {
+                return ResourceManager.GetString("ErrorJsonImportCategoryId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Payload must contain Drinks, Customers, and Cards collections..
+        /// </summary>
+        public static string ErrorJsonImportCollections {
+            get {
+                return ResourceManager.GetString("ErrorJsonImportCollections", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Drinks[{0}]: Drink &apos;{1}&apos; already exists in database..
+        /// </summary>
+        public static string ErrorJsonImportDrinkExists {
+            get {
+                return ResourceManager.GetString("ErrorJsonImportDrinkExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Drinks[{0}]: DrinkPrice must be greater than zero..
+        /// </summary>
+        public static string ErrorJsonImportDrinkPrice {
+            get {
+                return ResourceManager.GetString("ErrorJsonImportDrinkPrice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Drinks[{0}]: Duplicate DrinkName &apos;{1}&apos; inside import file..
+        /// </summary>
+        public static string ErrorJsonImportDuplicateDrink {
+            get {
+                return ResourceManager.GetString("ErrorJsonImportDuplicateDrink", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}[{1}]: Duplicate Id {2} inside import file..
+        /// </summary>
+        public static string ErrorJsonImportDuplicateId {
+            get {
+                return ResourceManager.GetString("ErrorJsonImportDuplicateId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import JSON file is empty..
+        /// </summary>
+        public static string ErrorJsonImportEmpty {
+            get {
+                return ResourceManager.GetString("ErrorJsonImportEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}[{1}]: {2} is required..
+        /// </summary>
+        public static string ErrorJsonImportFieldRequired {
+            get {
+                return ResourceManager.GetString("ErrorJsonImportFieldRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}[{1}]: {2} with Id {3} already exists..
+        /// </summary>
+        public static string ErrorJsonImportIdExists {
+            get {
+                return ResourceManager.GetString("ErrorJsonImportIdExists", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}[{1}]: Id must be positive when specified..
+        /// </summary>
+        public static string ErrorJsonImportIdPositive {
+            get {
+                return ResourceManager.GetString("ErrorJsonImportIdPositive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Invalid import file path..
+        /// </summary>
+        public static string ErrorJsonImportInvalidPath {
+            get {
+                return ResourceManager.GetString("ErrorJsonImportInvalidPath", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to JSON payload could not be parsed into a valid transfer object..
+        /// </summary>
+        public static string ErrorJsonImportInvalidPayload {
+            get {
+                return ResourceManager.GetString("ErrorJsonImportInvalidPayload", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}[{1}]: Record cannot be null..
+        /// </summary>
+        public static string ErrorJsonImportNullRecord {
+            get {
+                return ResourceManager.GetString("ErrorJsonImportNullRecord", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The JSON import could not be completed..
         /// </summary>
         public static string ErrorJsonImportPersistence {
@@ -804,6 +957,42 @@ namespace CoffeeLoyalty.Core.resources {
         public static string ErrorJsonImportReadFailed {
             get {
                 return ResourceManager.GetString("ErrorJsonImportReadFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unsupported payload version &apos;{0}&apos;. Expected &apos;{1}&apos;..
+        /// </summary>
+        public static string ErrorJsonImportVersion {
+            get {
+                return ResourceManager.GetString("ErrorJsonImportVersion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to File path cannot be empty..
+        /// </summary>
+        public static string ErrorJsonPathEmpty {
+            get {
+                return ResourceManager.GetString("ErrorJsonPathEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to File path contains invalid characters..
+        /// </summary>
+        public static string ErrorJsonPathInvalidCharacters {
+            get {
+                return ResourceManager.GetString("ErrorJsonPathInvalidCharacters", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Access denied. Only an authenticated Manager can perform data transfer operations..
+        /// </summary>
+        public static string ErrorJsonTransferAccessDenied {
+            get {
+                return ResourceManager.GetString("ErrorJsonTransferAccessDenied", resourceCulture);
             }
         }
         
@@ -912,6 +1101,15 @@ namespace CoffeeLoyalty.Core.resources {
         public static string HintSearchCustomer {
             get {
                 return ResourceManager.GetString("HintSearchCustomer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unauthenticated.
+        /// </summary>
+        public static string JsonTransferUnauthenticated {
+            get {
+                return ResourceManager.GetString("JsonTransferUnauthenticated", resourceCulture);
             }
         }
         
@@ -1330,6 +1528,15 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Exported {0} records to &apos;{1}&apos; (Drinks: {2}, Customers: {3}, Cards: {4}, Purchases: {5}, Logs: {6})..
+        /// </summary>
+        public static string LogJsonExportCompleted {
+            get {
+                return ResourceManager.GetString("LogJsonExportCompleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to JSON import was cancelled before commit..
         /// </summary>
         public static string LogJsonImportCancelled {
@@ -1344,6 +1551,24 @@ namespace CoffeeLoyalty.Core.resources {
         public static string LogJsonImportCompleted {
             get {
                 return ResourceManager.GetString("LogJsonImportCompleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Validation failed for &apos;{0}&apos;: {1}.
+        /// </summary>
+        public static string LogJsonImportValidationFailed {
+            get {
+                return ResourceManager.GetString("LogJsonImportValidationFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Access denied for {0}. Required role: {1}, current: {2}..
+        /// </summary>
+        public static string LogJsonTransferAccessDenied {
+            get {
+                return ResourceManager.GetString("LogJsonTransferAccessDenied", resourceCulture);
             }
         }
         
@@ -2154,6 +2379,15 @@ namespace CoffeeLoyalty.Core.resources {
         public static string ValRequiredField {
             get {
                 return ResourceManager.GetString("ValRequiredField", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Purchases and Logs sections in import files are ignored to preserve receipt and audit history..
+        /// </summary>
+        public static string WarningJsonImportIgnoredHistory {
+            get {
+                return ResourceManager.GetString("WarningJsonImportIgnoredHistory", resourceCulture);
             }
         }
     }
