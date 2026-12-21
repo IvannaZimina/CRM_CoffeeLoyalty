@@ -54,6 +54,9 @@ public sealed class CoffeeLoyaltyDbContext(
     {
         base.OnModelCreating(modelBuilder);
 
+        // Register SQLite date functions used in LINQ queries.
+        SqliteDateFunctions.Configure(modelBuilder);
+
         // BaseEntity is a shared C# base class containing the Id property.
         // Each concrete entity is mapped to its own database table.
         modelBuilder.Ignore<BaseEntity>();

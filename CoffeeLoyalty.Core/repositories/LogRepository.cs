@@ -1,89 +1,67 @@
-﻿
-using System.Globalization;
+﻿using System.Globalization;
 using CoffeeLoyalty.Core.Data;
 using CoffeeLoyalty.Core.Interfaces.Repositories;
 using CoffeeLoyalty.Core.Models;
-using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 
 namespace CoffeeLoyalty.Core.Repositories;
 
-// Stores and retrieves audit and error records in SQLite.
-public sealed class LogRepository : BaseRepository, ILogRepository
+// Stores and retrieves audit and error records using EF Core and SQLite.
+public sealed class LogRepository : ILogRepository
 {
-    public LogRepository(SqliteConnectionFactory connectionFactory)
-        : base(connectionFactory)
+    // ==========================================
+    // DEPENDENCIES (Short-lived database contexts)
+    // ==========================================
+
+    private readonly IDbContextFactory<CoffeeLoyaltyDbContext> _contextFactory;
+
+    public LogRepository(IDbContextFactory<CoffeeLoyaltyDbContext> contextFactory)
     {
+        _contextFactory = contextFactory ?? throw new ArgumentNullException(nameof(contextFactory));
     }
 
-    // Saves an event and returns its generated database ID.
+    // ==========================================
+    // WRITE OPERATIONS (Create audit log entries)
+    // ==========================================
+
+    // Saves an event and returns its database-generated ID.
     public async Task<int> AddAsync(
         LogEntry logEntry,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(logEntry);
 
-        const string sql = """
-            INSERT INTO LOGS (
-                objectID, employeeID, objectType, actionType,
-                description, timeStamp
-            )
-            VALUES (
-                @objectId, @employeeId, @objectType, @actionType,
-                @description, @timeStamp
-            );
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-            SELECT last_insert_rowid();
-            """;
+        // Preserve the original insert behavior: SQLite generates a new ID.
+        // ObjectId identifies the affected object; EmployeeId identifies the actor.
+        LogEntry newEntry = new(
+            objectType: logEntry.ObjectType,
+            actionType: logEntry.ActionType,
+            description: logEntry.Description,
+            objectId: logEntry.ObjectId,
+            timeStamp: logEntry.TimeStamp,
+            employeeId: logEntry.EmployeeId);
 
-        await using SqliteConnection connection = OpenConnection();
-        await using SqliteCommand command = connection.CreateCommand();
+        context.Logs.Add(newEntry);
+        await context.SaveChangesAsync(cancellationToken);
 
-        command.CommandText = sql;
-
-        command.Parameters.Add("@objectId", SqliteType.Integer).Value =
-            (object?)logEntry.ObjectId ?? DBNull.Value;
-
-        command.Parameters.Add("@employeeId", SqliteType.Integer).Value =
-            (object?)logEntry.EmployeeId ?? DBNull.Value;
-
-        command.Parameters.Add("@objectType", SqliteType.Text).Value =
-            logEntry.ObjectType;
-
-        command.Parameters.Add("@actionType", SqliteType.Text).Value =
-            logEntry.ActionType;
-
-        command.Parameters.Add("@description", SqliteType.Text).Value =
-            logEntry.Description;
-
-        command.Parameters.Add("@timeStamp", SqliteType.Text).Value =
-            logEntry.TimeStamp.ToString("O", CultureInfo.InvariantCulture);
-
-        object? result =
-            await command.ExecuteScalarAsync(cancellationToken);
-
-        int id = Convert.ToInt32(result, CultureInfo.InvariantCulture);
-        logEntry.Id = id;
-
-        return id;
+        // Only update the caller's ID after the insert succeeds.
+        logEntry.Id = newEntry.Id;
+        return logEntry.Id;
     }
+
+    // ==========================================
+    // READ OPERATIONS (Log listing and filtering)
+    // ==========================================
 
     // Returns every log, newest first.
     public async Task<IReadOnlyList<LogEntry>> GetAllAsync(
         CancellationToken cancellationToken = default)
     {
-        const string sql = """
-            SELECT logID, objectID, employeeID, objectType,
-                   actionType, description, timeStamp
-            FROM LOGS
-            ORDER BY julianday(timeStamp) DESC, logID DESC;
-            """;
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-        await using SqliteConnection connection = OpenConnection();
-        await using SqliteCommand command = connection.CreateCommand();
-
-        command.CommandText = sql;
-
-        return await ReadLogsAsync(command, cancellationToken);
+        return await ReadLogsAsync(context.Logs, cancellationToken);
     }
 
     // Retrieves events within an inclusive date and time range.
@@ -97,30 +75,22 @@ public sealed class LogRepository : BaseRepository, ILogRepository
             throw new ArgumentOutOfRangeException(nameof(endDate));
         }
 
-        const string sql = """
-            SELECT logID, objectID, employeeID, objectType,
-                   actionType, description, timeStamp
-            FROM LOGS
-            WHERE julianday(timeStamp) >= julianday(@startDate)
-              AND julianday(timeStamp) <= julianday(@endDate)
-            ORDER BY julianday(timeStamp) DESC, logID DESC;
-            """;
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-        await using SqliteConnection connection = OpenConnection();
-        await using SqliteCommand command = connection.CreateCommand();
+        // Preserve the original ISO-8601 representation, including local time zone offsets.
+        string start = startDate.ToString("O", CultureInfo.InvariantCulture);
+        string end = endDate.ToString("O", CultureInfo.InvariantCulture);
 
-        command.CommandText = sql;
+        // EF Core translates both comparisons into SQLite julianday calls.
+        // This keeps filtering in the database even when stored timestamp formats differ.
+        IQueryable<LogEntry> query = context.Logs.Where(log =>
+            SqliteDateFunctions.JulianDay(log.TimeStamp) >= SqliteDateFunctions.JulianDay(start) &&
+            SqliteDateFunctions.JulianDay(log.TimeStamp) <= SqliteDateFunctions.JulianDay(end));
 
-        command.Parameters.Add("@startDate", SqliteType.Text).Value =
-            startDate.ToString("O", CultureInfo.InvariantCulture);
-
-        command.Parameters.Add("@endDate", SqliteType.Text).Value =
-            endDate.ToString("O", CultureInfo.InvariantCulture);
-
-        return await ReadLogsAsync(command, cancellationToken);
+        return await ReadLogsAsync(query, cancellationToken);
     }
 
-    // Retrieves events with the specified action type.
+    // Retrieves events with the exact specified action type.
     public async Task<IReadOnlyList<LogEntry>> GetByActionTypeAsync(
         string actionType,
         CancellationToken cancellationToken = default)
@@ -130,73 +100,31 @@ public sealed class LogRepository : BaseRepository, ILogRepository
             return Array.Empty<LogEntry>();
         }
 
-        const string sql = """
-            SELECT logID, objectID, employeeID, objectType,
-                   actionType, description, timeStamp
-            FROM LOGS
-            WHERE actionType = @actionType
-            ORDER BY julianday(timeStamp) DESC, logID DESC;
-            """;
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-        await using SqliteConnection connection = OpenConnection();
-        await using SqliteCommand command = connection.CreateCommand();
+        // EF Core parameterizes the value instead of concatenating it into SQL.
+        string normalizedAction = actionType.Trim();
+        IQueryable<LogEntry> query = context.Logs.Where(log => log.ActionType == normalizedAction);
 
-        command.CommandText = sql;
-        command.Parameters.Add("@actionType", SqliteType.Text).Value =
-            actionType.Trim();
-
-        return await ReadLogsAsync(command, cancellationToken);
+        return await ReadLogsAsync(query, cancellationToken);
     }
 
-    // Reads query results into domain models.
+    // ==========================================
+    // QUERY HELPER (Shared chronological ordering)
+    // ==========================================
+
+    // Sorts by the actual instant rather than the stored timestamp string.
+    // Log ID breaks ties when multiple entries represent the same instant.
     private static async Task<IReadOnlyList<LogEntry>> ReadLogsAsync(
-        SqliteCommand command,
+        IQueryable<LogEntry> query,
         CancellationToken cancellationToken)
     {
-        List<LogEntry> logs = [];
-
-        await using SqliteDataReader reader =
-            await command.ExecuteReaderAsync(cancellationToken);
-
-        while (await reader.ReadAsync(cancellationToken))
-        {
-            logs.Add(MapLog(reader));
-        }
+        List<LogEntry> logs = await query
+            .AsNoTracking()
+            .OrderByDescending(log => SqliteDateFunctions.JulianDay(log.TimeStamp))
+            .ThenByDescending(log => log.Id)
+            .ToListAsync(cancellationToken);
 
         return logs.AsReadOnly();
-    }
-
-    // Converts a database row into a LogEntry.
-    private static LogEntry MapLog(SqliteDataReader reader)
-    {
-        int objectIdIndex = reader.GetOrdinal("objectID");
-
-        int? objectId = reader.IsDBNull(objectIdIndex)
-            ? null
-            : reader.GetInt32(objectIdIndex);
-
-        int employeeIdIndex = reader.GetOrdinal("employeeID");
-        int? employeeId = reader.IsDBNull(employeeIdIndex)
-            ? null
-            : reader.GetInt32(employeeIdIndex);
-
-        DateTime timeStamp = DateTime.Parse(
-            reader.GetString(reader.GetOrdinal("timeStamp")),
-            CultureInfo.InvariantCulture,
-            DateTimeStyles.RoundtripKind);
-
-        return new LogEntry(
-            objectType: reader.GetString(
-                reader.GetOrdinal("objectType")),
-            actionType: reader.GetString(
-                reader.GetOrdinal("actionType")),
-            description: reader.GetString(
-                reader.GetOrdinal("description")),
-            objectId: objectId,
-            timeStamp: timeStamp,
-            employeeId: employeeId)
-        {
-            Id = reader.GetInt32(reader.GetOrdinal("logID"))
-        };
     }
 }
