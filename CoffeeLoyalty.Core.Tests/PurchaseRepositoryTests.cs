@@ -13,17 +13,16 @@
 // Command for this file:
 // dotnet test CoffeeLoyalty.Core.Tests/CoffeeLoyalty.Core.Tests.csproj --filter "FullyQualifiedName~CoffeeLoyalty.Core.Tests.PurchaseRepositoryTests" --logger "console;verbosity=detailed"
 
+using System.Data;
 using CoffeeLoyalty.Core.Data;
 using CoffeeLoyalty.Core.DTOs;
 using CoffeeLoyalty.Core.Enums;
-using CoffeeLoyalty.Core.Interfaces.Repositories;
 using CoffeeLoyalty.Core.Models;
 using CoffeeLoyalty.Core.Repositories;
 using CoffeeLoyalty.Core.resources;
 using CoffeeLoyalty.Core.Validation;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using System.Data;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -241,7 +240,7 @@ public class PurchaseRepositoryTests(ITestOutputHelper output)
             Purchase purchase = new(db.EmployeeId, 5.25m, cardId: db.CardId, timeStamp: TestTime);
 
             // The current checkout still owns an ADO.NET transaction.
-            // PurchaseRepository uses EF Core while PurchaseItemRepository still uses ADO.NET.
+            // Both EF Core repositories enlist in the caller's SQLite transaction.
             await using (SqliteConnection connection = db.LegacyFactory.OpenConnection())
             {
                 await using SqliteTransaction transaction = connection.BeginTransaction();
@@ -266,7 +265,7 @@ public class PurchaseRepositoryTests(ITestOutputHelper output)
             Assert.Equal(1, line.Quantity);
             Assert.Equal(5.25m, line.UnitPrice);
 
-            _output.WriteLine(TestReportTableBuilder.Build("Mixed Repository Transaction Commit Check",
+            _output.WriteLine(TestReportTableBuilder.Build("Shared Repository Transaction Commit Check",
             [
                 ("Generated purchase ID", persisted.Id.ToString(), "COMMITTED OK"),
                 ("Header total", persisted.TotalAmount.ToString("0.00"), "5.25 EXPECTED"),
@@ -311,7 +310,7 @@ public class PurchaseRepositoryTests(ITestOutputHelper output)
             Assert.Empty(all);
             Assert.Equal(0, itemCount);
 
-            _output.WriteLine(TestReportTableBuilder.Build("Mixed Repository Transaction Rollback Check",
+            _output.WriteLine(TestReportTableBuilder.Build("Shared Repository Transaction Rollback Check",
             [
                 ("Pending purchase ID", purchase.Id.ToString(), "GENERATED BEFORE ROLLBACK"),
                 ("Pending item ID", pendingItemId.ToString(), "GENERATED BEFORE ROLLBACK"),
@@ -485,7 +484,7 @@ public class PurchaseRepositoryTests(ITestOutputHelper output)
             database.Factory,
             legacyFactory,
             new PurchaseRepository(database.Factory),
-            new PurchaseItemRepository(legacyFactory),
+            new PurchaseItemRepository(database.Factory),
             employee.Id,
             owner.Id,
             other.Id,

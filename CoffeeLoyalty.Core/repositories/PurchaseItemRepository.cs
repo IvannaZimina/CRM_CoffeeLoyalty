@@ -1,171 +1,138 @@
-﻿using System.Data;
-using System.Globalization;
-using CoffeeLoyalty.Core.Data;
+﻿using CoffeeLoyalty.Core.Data;
 using CoffeeLoyalty.Core.DTOs;
 using CoffeeLoyalty.Core.Interfaces.Repositories;
 using CoffeeLoyalty.Core.Models;
 using CoffeeLoyalty.Core.resources;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 
 namespace CoffeeLoyalty.Core.Repositories;
 
-// Executes SQLite data access operations for receipt line items (PURCHASE_ITEM) and implements IPurchaseItemRepository.
-// Uses BaseRepository connection helpers and supports external SQLite transactions for atomic checkout.
-public class PurchaseItemRepository : BaseRepository, IPurchaseItemRepository
+// Provides EF Core data access for receipt line items (PURCHASE_ITEM).
+// Preserves the result contract and supports the caller's checkout transaction.
+public class PurchaseItemRepository : IPurchaseItemRepository
 {
-    // Passes SqliteConnectionFactory to BaseRepository so connections open with foreign keys enabled.
-    public PurchaseItemRepository(SqliteConnectionFactory connectionFactory)
-        : base(connectionFactory)
+    // ==========================================
+    // DEPENDENCIES (Database context factory)
+    // ==========================================
+
+    private readonly IDbContextFactory<CoffeeLoyaltyDbContext> _contextFactory;
+
+    public PurchaseItemRepository(IDbContextFactory<CoffeeLoyaltyDbContext> contextFactory)
     {
+        _contextFactory = contextFactory
+            ?? throw new ArgumentNullException(nameof(contextFactory));
     }
 
-    // Inserts a single receipt line item into PURCHASE_ITEM and assigns the generated Id back to item.
+    // ==========================================
+    // CREATE OPERATIONS (Save individual receipt items)
+    // ==========================================
+
+    // Inserts a line item and returns the original model with its generated ID.
     public async Task<OperationResult<PurchaseItem>> AddAsync(
         PurchaseItem item,
         object? transaction = null,
         CancellationToken cancellationToken = default)
     {
-        // Reject null PurchaseItem before opening a connection or running SQL.
         if (item is null)
         {
             return OperationResult<PurchaseItem>.Failure(
-                CoreResources.ValRequiredField,
-                "INVALID_PURCHASE_ITEM");
+                CoreResources.ValRequiredField, "INVALID_PURCHASE_ITEM");
         }
 
-        // Reuse an external SqliteTransaction when participating in a checkout transaction; otherwise open a connection.
-        SqliteTransaction? externalTransaction = transaction as SqliteTransaction;
-        bool ownsConnection = externalTransaction is null;
-
-        SqliteConnection connection;
-        if (ownsConnection)
+        // Do not save outside checkout when an invalid transaction is supplied.
+        if (IsInvalidTransaction(transaction))
         {
-            connection = OpenConnection();
-        }
-        else
-        {
-            if (externalTransaction?.Connection is null)
-            {
-                return OperationResult<PurchaseItem>.Failure(
-                    CoreResources.PurchaseItemExternalTransactionInvalid,
-                    "INVALID_TRANSACTION");
-            }
-
-            connection = externalTransaction.Connection;
+            return OperationResult<PurchaseItem>.Failure(
+                CoreResources.PurchaseItemExternalTransactionInvalid, "INVALID_TRANSACTION");
         }
 
         try
         {
-            // Insert the line item and read back the generated purchaseItemID.
-            int createdId = await InsertItemCoreAsync(
-                connection,
-                externalTransaction,
-                item,
-                cancellationToken);
+            await using var context = await CreateContextAsync(transaction, cancellationToken);
 
-            item.Id = createdId;
+            // The database generates a new ID and preserves the price at purchase time.
+            PurchaseItem created = CreateItemCopy(item);
+            context.PurchaseItems.Add(created);
+            await context.SaveChangesAsync(cancellationToken);
+
+            item.Id = created.Id;
             return OperationResult<PurchaseItem>.Success(item);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             throw;
         }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException)
+        {
+            return DatabaseFailure<PurchaseItem>(ex);
+        }
         catch (SqliteException ex)
         {
-            System.Diagnostics.Trace.TraceWarning("PurchaseItemRepository: {0}", ex.GetType().Name);
-            return OperationResult<PurchaseItem>.Failure(
-                CoreResources.ErrorDatabaseConnection,
-                "DB_ERROR");
+            return DatabaseFailure<PurchaseItem>(ex);
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Trace.TraceWarning("PurchaseItemRepository: {0}", ex.GetType().Name);
-            return OperationResult<PurchaseItem>.Failure(CoreResources.PurchaseItemsSaveFailed, "PURCHASE_ITEM_ADD_ERROR");
-        }
-        finally
-        {
-            // Dispose only connections opened directly by AddAsync.
-            if (ownsConnection)
-            {
-                await connection.DisposeAsync();
-            }
+            TraceFailure(ex);
+            return OperationResult<PurchaseItem>.Failure(
+                CoreResources.PurchaseItemsSaveFailed, "PURCHASE_ITEM_ADD_ERROR");
         }
     }
 
-    // Inserts multiple receipt line items atomically, reusing an external transaction or managing a local one.
+    // ==========================================
+    // BATCH OPERATIONS (Save receipt items atomically)
+    // ==========================================
+
+    // Inserts all line items together, using the existing transaction when supplied.
     public async Task<OperationResult> AddRangeAsync(
         IEnumerable<PurchaseItem> items,
         object? transaction = null,
         CancellationToken cancellationToken = default)
     {
-        // Guard against null collection before materializing items.
         if (items is null)
         {
-            return OperationResult.Failure(
-                CoreResources.ValRequiredField,
-                "INVALID_PURCHASE_ITEMS");
+            return OperationResult.Failure(CoreResources.ValRequiredField, "INVALID_PURCHASE_ITEMS");
         }
 
-        // Materialize once so we can check emptiness and reject null entries before touching SQLite.
+        // Enumerate once and validate the entire collection before saving anything.
         List<PurchaseItem> itemList = items.ToList();
+
         if (itemList.Count == 0)
         {
             return OperationResult.Failure(
-                CoreResources.PurchaseItemCollectionEmpty,
-                "EMPTY_PURCHASE_ITEMS");
+                CoreResources.PurchaseItemCollectionEmpty, "EMPTY_PURCHASE_ITEMS");
         }
 
-        if (itemList.Any(x => x is null))
+        if (itemList.Any(item => item is null))
+        {
+            return OperationResult.Failure(CoreResources.ValRequiredField, "INVALID_PURCHASE_ITEM");
+        }
+
+        if (IsInvalidTransaction(transaction))
         {
             return OperationResult.Failure(
-                CoreResources.ValRequiredField,
-                "INVALID_PURCHASE_ITEM");
+                CoreResources.PurchaseItemExternalTransactionInvalid, "INVALID_TRANSACTION");
         }
-
-        SqliteTransaction? externalTransaction = transaction as SqliteTransaction;
 
         try
         {
-            if (externalTransaction is not null)
+            await using var context = await CreateContextAsync(transaction, cancellationToken);
+
+            // Create a separate tracked entity for each submitted item.
+            // This prevents caller-supplied IDs from becoming explicit database keys.
+            List<PurchaseItem> created = itemList.Select(CreateItemCopy).ToList();
+            context.PurchaseItems.AddRange(created);
+
+            // One SaveChanges call saves the entire batch atomically.
+            // EF Core manages its transaction or a savepoint in the caller's transaction.
+            await context.SaveChangesAsync(cancellationToken);
+
+            // Assign generated IDs only when every item was saved successfully.
+            // An external transaction can still be rolled back by its owner.
+            for (int index = 0; index < itemList.Count; index++)
             {
-                // Participate directly in the caller's transaction so header, items, and bonuses commit or roll back together.
-                if (externalTransaction.Connection is null)
-                {
-                    return OperationResult.Failure(
-                        CoreResources.PurchaseItemExternalTransactionInvalid,
-                        "INVALID_TRANSACTION");
-                }
-
-                foreach (PurchaseItem item in itemList)
-                {
-                    int createdId = await InsertItemCoreAsync(
-                        externalTransaction.Connection,
-                        externalTransaction,
-                        item,
-                        cancellationToken);
-
-                    item.Id = createdId;
-                }
-
-                return OperationResult.Success();
+                itemList[index].Id = created[index].Id;
             }
-
-            // When no external transaction is passed, run all inserts inside a local transaction.
-            await ExecuteInTransactionAsync(async (connection, localTransaction, ct) =>
-            {
-                foreach (PurchaseItem item in itemList)
-                {
-                    int createdId = await InsertItemCoreAsync(
-                        connection,
-                        localTransaction,
-                        item,
-                        ct);
-
-                    item.Id = createdId;
-                }
-
-                return true;
-            }, cancellationToken);
 
             return OperationResult.Success();
         }
@@ -173,26 +140,33 @@ public class PurchaseItemRepository : BaseRepository, IPurchaseItemRepository
         {
             throw;
         }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException)
+        {
+            TraceFailure(ex);
+            return OperationResult.Failure(CoreResources.ErrorDatabaseConnection, "DB_ERROR");
+        }
         catch (SqliteException ex)
         {
-            System.Diagnostics.Trace.TraceWarning("PurchaseItemRepository: {0}", ex.GetType().Name);
-            return OperationResult.Failure(
-                CoreResources.ErrorDatabaseConnection,
-                "DB_ERROR");
+            TraceFailure(ex);
+            return OperationResult.Failure(CoreResources.ErrorDatabaseConnection, "DB_ERROR");
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Trace.TraceWarning("PurchaseItemRepository: {0}", ex.GetType().Name);
-            return OperationResult.Failure(CoreResources.PurchaseItemsSaveFailed, "PURCHASE_ITEM_ADD_RANGE_ERROR");
+            TraceFailure(ex);
+            return OperationResult.Failure(
+                CoreResources.PurchaseItemsSaveFailed, "PURCHASE_ITEM_ADD_RANGE_ERROR");
         }
     }
 
-    // Retrieves all receipt line items for a given purchaseID using a parameterized query.
+    // ==========================================
+    // READ OPERATIONS (Receipt line-item lookup)
+    // ==========================================
+
+    // Returns the selected receipt's items in their original database ID order.
     public async Task<OperationResult<IReadOnlyList<PurchaseItem>>> GetByPurchaseIdAsync(
         int purchaseId,
         CancellationToken cancellationToken = default)
     {
-        // Validate positive purchaseId before opening a SQLite connection.
         if (purchaseId <= 0)
         {
             return OperationResult<IReadOnlyList<PurchaseItem>>.Failure(
@@ -200,32 +174,15 @@ public class PurchaseItemRepository : BaseRepository, IPurchaseItemRepository
                 "INVALID_ID");
         }
 
-        const string selectSql = """
-            SELECT
-                purchaseItemID,
-                purchaseID,
-                drinkID,
-                quantity,
-                unitPrice
-            FROM PURCHASE_ITEM
-            WHERE purchaseID = @purchaseId
-            ORDER BY purchaseItemID ASC;
-            """;
-
         try
         {
-            // Open connection via BaseRepository and read all line items matching purchaseId.
-            await using SqliteConnection connection = OpenConnection();
-            await using SqliteCommand command = connection.CreateCommand();
-            command.CommandText = selectSql;
-            command.Parameters.Add("@purchaseId", SqliteType.Integer).Value = purchaseId;
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-            List<PurchaseItem> items = new();
-            await using SqliteDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
-            while (await reader.ReadAsync(cancellationToken))
-            {
-                items.Add(MapPurchaseItem(reader));
-            }
+            List<PurchaseItem> items = await context.PurchaseItems
+                .AsNoTracking()
+                .Where(item => item.PurchaseId == purchaseId)
+                .OrderBy(item => item.Id)
+                .ToListAsync(cancellationToken);
 
             return OperationResult<IReadOnlyList<PurchaseItem>>.Success(items);
         }
@@ -235,87 +192,53 @@ public class PurchaseItemRepository : BaseRepository, IPurchaseItemRepository
         }
         catch (SqliteException ex)
         {
-            System.Diagnostics.Trace.TraceWarning("PurchaseItemRepository: {0}", ex.GetType().Name);
-            return OperationResult<IReadOnlyList<PurchaseItem>>.Failure(
-                CoreResources.ErrorDatabaseConnection,
-                "DB_ERROR");
+            return DatabaseFailure<IReadOnlyList<PurchaseItem>>(ex);
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Trace.TraceWarning("PurchaseItemRepository: {0}", ex.GetType().Name);
-            return OperationResult<IReadOnlyList<PurchaseItem>>.Failure(CoreResources.ErrorPurchaseItemsReadFailed, "PURCHASE_ITEM_GET_ERROR");
+            TraceFailure(ex);
+            return OperationResult<IReadOnlyList<PurchaseItem>>.Failure(
+                CoreResources.ErrorPurchaseItemsReadFailed, "PURCHASE_ITEM_GET_ERROR");
         }
     }
 
-    // Executes the parameterized INSERT into PURCHASE_ITEM and returns the newly generated row ID.
-    private static async Task<int> InsertItemCoreAsync(
-        SqliteConnection connection,
-        SqliteTransaction? activeTransaction,
-        PurchaseItem item,
+    // ==========================================
+    // TRANSACTION SUPPORT (Share the caller's transaction)
+    // ==========================================
+
+    private static bool IsInvalidTransaction(object? transaction) =>
+        transaction is not null &&
+        (transaction is not SqliteTransaction external || external.Connection is null);
+
+    private async Task<CoffeeLoyaltyDbContext> CreateContextAsync(
+        object? transaction,
         CancellationToken cancellationToken)
     {
-        const string insertSql = """
-            INSERT INTO PURCHASE_ITEM (
-                purchaseID,
-                drinkID,
-                quantity,
-                unitPrice
-            )
-            VALUES (
-                @purchaseId,
-                @drinkId,
-                @quantity,
-                @unitPrice
-            );
-            SELECT last_insert_rowid();
-            """;
+        cancellationToken.ThrowIfCancellationRequested();
 
-        await using SqliteCommand command = connection.CreateCommand();
-        command.CommandText = insertSql;
-        if (activeTransaction is not null)
+        if (transaction is SqliteTransaction external)
         {
-            command.Transaction = activeTransaction;
+            // The caller owns the connection, commit, and rollback.
+            return await ExternalTransactionDbContextFactory.CreateAsync(external, cancellationToken);
         }
 
-        // Bind parameters explicitly, matching REAL unitPrice in PURCHASE_ITEM schema.
-        command.Parameters.Add("@purchaseId", SqliteType.Integer).Value = item.PurchaseId;
-        command.Parameters.Add("@drinkId", SqliteType.Integer).Value = item.DrinkId;
-        command.Parameters.Add("@quantity", SqliteType.Integer).Value = item.Quantity;
-        command.Parameters.Add("@unitPrice", SqliteType.Real).Value =
-            Convert.ToDouble(item.UnitPrice, CultureInfo.InvariantCulture);
-
-        object? scalarId = await command.ExecuteScalarAsync(cancellationToken);
-        return Convert.ToInt32(scalarId, CultureInfo.InvariantCulture);
+        return await _contextFactory.CreateDbContextAsync(cancellationToken);
     }
 
-    // Maps a single SqliteDataReader row from PURCHASE_ITEM into a validated PurchaseItem model.
-    private static PurchaseItem MapPurchaseItem(SqliteDataReader reader)
+    // ==========================================
+    // SHARED HELPERS (Entity copies and safe error results)
+    // ==========================================
+
+    // Copies receipt values without copying the caller's database ID.
+    private static PurchaseItem CreateItemCopy(PurchaseItem item) =>
+        new(item.PurchaseId, item.DrinkId, item.Quantity, item.UnitPrice);
+
+    private static void TraceFailure(Exception exception) =>
+        System.Diagnostics.Trace.TraceWarning("PurchaseItemRepository: {0}", exception.GetType().Name);
+
+    private static OperationResult<T> DatabaseFailure<T>(Exception exception)
     {
-        // Resolve column ordinals once for clear and type-safe column reading.
-        int idOrd = reader.GetOrdinal("purchaseItemID");
-        int purchaseIdOrd = reader.GetOrdinal("purchaseID");
-        int drinkIdOrd = reader.GetOrdinal("drinkID");
-        int quantityOrd = reader.GetOrdinal("quantity");
-        int unitPriceOrd = reader.GetOrdinal("unitPrice");
-
-        int purchaseId = reader.GetInt32(purchaseIdOrd);
-        int drinkId = reader.GetInt32(drinkIdOrd);
-        int quantity = reader.GetInt32(quantityOrd);
-
-        // Parse unitPrice consistently whether stored as REAL/numeric or text in SQLite.
-        decimal unitPrice = reader.GetFieldType(unitPriceOrd) == typeof(string)
-            ? decimal.Parse(reader.GetString(unitPriceOrd), CultureInfo.InvariantCulture)
-            : reader.GetDecimal(unitPriceOrd);
-
-        PurchaseItem item = new(
-            purchaseId: purchaseId,
-            drinkId: drinkId,
-            quantity: quantity,
-            unitPrice: unitPrice)
-        {
-            Id = reader.GetInt32(idOrd)
-        };
-
-        return item;
+        TraceFailure(exception);
+        return OperationResult<T>.Failure(CoreResources.ErrorDatabaseConnection, "DB_ERROR");
     }
 }
