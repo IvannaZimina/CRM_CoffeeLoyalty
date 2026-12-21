@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics;
 using System.Windows;
-using CoffeeLoyalty.Core.Data;
+using CoffeeLoyalty.Infrastructure.Data;
 using CoffeeLoyalty.Core.resources;
 
 namespace CoffeeLoyalty.WPF;

@@ -10,11 +10,10 @@
 // dotnet test CoffeeLoyalty.Core.Tests/CoffeeLoyalty.Core.Tests.csproj --filter "FullyQualifiedName~CoffeeLoyalty.Core.Tests.CoreServiceWorkflowTests" --logger "console;verbosity=detailed"
 
 using System.Text.Json;
-using CoffeeLoyalty.Core.Data;
 using CoffeeLoyalty.Core.DTOs;
 using CoffeeLoyalty.Core.Enums;
 using CoffeeLoyalty.Core.Models;
-using CoffeeLoyalty.Core.Repositories;
+using CoffeeLoyalty.Infrastructure.Repositories;
 using CoffeeLoyalty.Core.resources;
 using CoffeeLoyalty.Core.Services;
 using Microsoft.EntityFrameworkCore;

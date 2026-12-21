@@ -16,13 +16,12 @@
 // command for this file:
 // dotnet test CoffeeLoyalty.Core.Tests/CoffeeLoyalty.Core.Tests.csproj --filter "FullyQualifiedName~CoffeeLoyalty.Core.Tests.PurchaseTests" --logger "console;verbosity=detailed"
 
-using CoffeeLoyalty.Core.Data;
 using CoffeeLoyalty.Core.DTOs;
 using CoffeeLoyalty.Core.Enums;
 using CoffeeLoyalty.Core.Interfaces.Repositories;
 using CoffeeLoyalty.Core.Interfaces.Services;
 using CoffeeLoyalty.Core.Models;
-using CoffeeLoyalty.Core.Repositories;
+using CoffeeLoyalty.Infrastructure.Repositories;
 using CoffeeLoyalty.Core.Services;
 using CoffeeLoyalty.Core.resources;
 using Microsoft.EntityFrameworkCore;

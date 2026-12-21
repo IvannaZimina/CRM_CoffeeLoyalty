@@ -1,4 +1,4 @@
-﻿using CoffeeLoyalty.Core.Data;
+﻿using CoffeeLoyalty.Infrastructure.Data;
 using CoffeeLoyalty.Core.DTOs;
 using CoffeeLoyalty.Core.Interfaces.Repositories;
 using CoffeeLoyalty.Core.Models;
@@ -7,7 +7,7 @@ using CoffeeLoyalty.Core.Validation;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
-namespace CoffeeLoyalty.Core.Repositories;
+namespace CoffeeLoyalty.Infrastructure.Repositories;
 
 // Provides EF Core data access for the per-card drink counters (USER_DRINK).
 // Supports atomic increments and the caller's checkout transaction.

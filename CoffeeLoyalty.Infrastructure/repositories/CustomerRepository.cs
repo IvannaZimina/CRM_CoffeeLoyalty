@@ -1,11 +1,11 @@
-﻿using CoffeeLoyalty.Core.Data;
+﻿using CoffeeLoyalty.Infrastructure.Data;
 using CoffeeLoyalty.Core.Interfaces.Repositories;
 using CoffeeLoyalty.Core.Models;
 using CoffeeLoyalty.Core.resources;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
-namespace CoffeeLoyalty.Core.Repositories;
+namespace CoffeeLoyalty.Infrastructure.Repositories;
 
 // Provides EF Core access to customer accounts and loyalty balances.
 public sealed class CustomerRepository : ICustomerRepository

@@ -1,5 +1,5 @@
 ﻿using System.Data;
-using CoffeeLoyalty.Core.Data;
+using CoffeeLoyalty.Infrastructure.Data;
 using CoffeeLoyalty.Core.Interfaces.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;

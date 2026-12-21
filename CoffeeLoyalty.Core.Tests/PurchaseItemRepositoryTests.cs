@@ -14,11 +14,11 @@
 // dotnet test CoffeeLoyalty.Core.Tests/CoffeeLoyalty.Core.Tests.csproj --filter "FullyQualifiedName~CoffeeLoyalty.Core.Tests.PurchaseItemRepositoryTests" --logger "console;verbosity=detailed"
 
 using System.Data;
-using CoffeeLoyalty.Core.Data;
+using CoffeeLoyalty.Infrastructure.Data;
 using CoffeeLoyalty.Core.DTOs;
 using CoffeeLoyalty.Core.Enums;
 using CoffeeLoyalty.Core.Models;
-using CoffeeLoyalty.Core.Repositories;
+using CoffeeLoyalty.Infrastructure.Repositories;
 using CoffeeLoyalty.Core.resources;
 using CoffeeLoyalty.Core.Validation;
 using Microsoft.Data.Sqlite;

@@ -11,7 +11,6 @@
 // dotnet test CoffeeLoyalty.Core.Tests/CoffeeLoyalty.Core.Tests.csproj --filter "FullyQualifiedName~CoffeeLoyalty.Core.Tests.DataTransferServiceAccessTests" --logger "console;verbosity=detailed"
 
 using CoffeeLoyalty.Core.DTOs;
-using CoffeeLoyalty.Core.Data;
 using CoffeeLoyalty.Core.Enums;
 using CoffeeLoyalty.Core.interfaces.services;
 using CoffeeLoyalty.Core.Interfaces.Repositories;

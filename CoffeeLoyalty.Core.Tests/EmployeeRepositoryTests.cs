@@ -13,7 +13,7 @@
 
 using CoffeeLoyalty.Core.Enums;
 using CoffeeLoyalty.Core.Models;
-using CoffeeLoyalty.Core.Repositories;
+using CoffeeLoyalty.Infrastructure.Repositories;
 using CoffeeLoyalty.Core.resources;
 using CoffeeLoyalty.Core.Validation;
 using Microsoft.Data.Sqlite;

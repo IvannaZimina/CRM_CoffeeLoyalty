@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 
-namespace CoffeeLoyalty.Core.Data;
+namespace CoffeeLoyalty.Infrastructure.Data;
 
 // Initializes the SQLite database using EF Core migrations
 // and populates initial data through SeedDataFactory.

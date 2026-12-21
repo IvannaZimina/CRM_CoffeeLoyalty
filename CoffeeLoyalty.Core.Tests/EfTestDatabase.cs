@@ -1,4 +1,4 @@
-﻿using CoffeeLoyalty.Core.Data;
+﻿using CoffeeLoyalty.Infrastructure.Data;
 
 namespace CoffeeLoyalty.Core.Tests;
 

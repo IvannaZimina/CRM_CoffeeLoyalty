@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 
-namespace CoffeeLoyalty.Core.Data;
+namespace CoffeeLoyalty.Infrastructure.Data;
 
 // Maps SQLite date functions to C# methods used in EF Core LINQ queries.
 internal static class SqliteDateFunctions

@@ -1,4 +1,4 @@
-﻿using CoffeeLoyalty.Core.Data;
+﻿using CoffeeLoyalty.Infrastructure.Data;
 using CoffeeLoyalty.Core.DTOs;
 using CoffeeLoyalty.Core.Interfaces.Repositories;
 using CoffeeLoyalty.Core.Models;
@@ -6,7 +6,7 @@ using CoffeeLoyalty.Core.resources;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
-namespace CoffeeLoyalty.Core.Repositories;
+namespace CoffeeLoyalty.Infrastructure.Repositories;
 
 // Provides EF Core data access for receipt headers (PURCHASES).
 // Preserves the existing result contract and external checkout transaction support.
