@@ -15,11 +15,14 @@ important operations in an audit log. A customer provides only the minimum requi
 and receives bonus points for eligible purchases.
 
 The project is intended for educational use and demonstrates how a small business workflow can be
-split into a domain and service layer, an EF Core data access layer, and a WPF presentation layer.
+split into an independent domain and service layer, a separate EF Core infrastructure layer,
+and a WPF presentation layer.
 
-**Current development status:** The Core layer and its migration from ADO.NET to EF Core have been
-implemented and verified with automated tests. The WPF application initializes the database at
-startup, while the role-specific screens, ViewModels, navigation, and commands remain under development.
+**Current development status:** The Core business layer and EF Core migration have been implemented.
+Database persistence has been extracted into the separate `CoffeeLoyalty.Infrastructure` class
+library and verified with automated tests. Core no longer depends on EF Core, SQLite, or
+Infrastructure. The WPF application initializes the database at startup, while the role-specific
+screens, ViewModels, navigation, commands, and full service composition remain under development.
 
 ## Target Users and Problem Solved
 
@@ -43,7 +46,7 @@ CoffeeLoyalty addresses the following problems:
 
 ## Main Functions and Data
 
-The Core layer provides the following business capabilities:
+The Core and Infrastructure layers together provide the following business capabilities:
 
 - customer registration, viewing, updating, and deactivation;
 - loyalty card creation, lookup, activation, and blocking;
@@ -94,13 +97,13 @@ accrual rates and upgrade thresholds are intentionally not active in the current
 - Programming Language: C#
 - Platform: .NET 10 / WPF
 - UI: XAML, data binding, commands, resource dictionaries
-- Architecture: MVVM
+- Architecture: layered application architecture, Repository pattern, dependency inversion, and MVVM for WPF
 - Database: SQLite
 - Data Access: Entity Framework Core (EF Core), LINQ, Fluent API, and migrations
 - Version Control: Git and GitHub
 - Development Environment: Visual Studio 2026 with the .NET desktop development workload and .NET 10 support
 
-Implemented packages and project dependencies:
+Implemented packages and project dependencies (EF Core and SQLite packages are located in the Infrastructure project):
 - `Microsoft.EntityFrameworkCore.Sqlite` 10.0.11 — EF Core SQLite provider.
 - `Microsoft.EntityFrameworkCore.Design` 10.0.11 — design-time context and migration tooling.
 - `Microsoft.Data.Sqlite` 10.0.11 — SQLite-specific exception handling, connection configuration,
@@ -158,45 +161,107 @@ the user if employees are not to be selected by name.
 ## Project Documentation
 Project tasks, architectural notes, and team guidelines are tracked using **GitHub Issues** and visualized on the **GitHub Projects Kanban Board**.
 
-The Core implementation is documented below. Project-specific ER diagrams, collaboration
+The application architecture and implemented Core and Infrastructure layers are documented below. Project-specific ER diagrams, collaboration
 guidelines, business rules, and UI specifications are tracked in the related GitHub issues:
 
 - [Core and Database Roadmap (#67)](https://github.com/IvannaZimina/CRM_CoffeeLoyalty/issues/67)
 - [WPF / UI Roadmap (#81)](https://github.com/IvannaZimina/CRM_CoffeeLoyalty/issues/81)
 - [Base Documentation (#208)](https://github.com/IvannaZimina/CRM_CoffeeLoyalty/issues/208)
 - [EF Core Migration (#210)](https://github.com/IvannaZimina/CRM_CoffeeLoyalty/issues/210)
+- [Extract EF Core Persistence into Infrastructure (#212)](https://github.com/IvannaZimina/CRM_CoffeeLoyalty/issues/212)
+- [Shared WPF Foundation (#94)](https://github.com/IvannaZimina/CRM_CoffeeLoyalty/issues/94)
 
 ## Project Architecture
 
+The solution consists of four projects. Business rules and contracts are separated from database
+implementation and UI concerns.
+
+```text
+CoffeeLoyalty.slnx
+├── CoffeeLoyalty.Core
+│   ├── DTOs
+│   ├── enums
+│   ├── helpers
+│   ├── interfaces
+│   │   ├── data
+│   │   ├── repositories
+│   │   └── services
+│   ├── models
+│   ├── resources
+│   ├── services
+│   └── validation
+├── CoffeeLoyalty.Infrastructure
+│   ├── data
+│   │   └── migrations
+│   └── repositories
+├── CoffeeLoyalty.WPF
+└── CoffeeLoyalty.Core.Tests
+```
+
+Project reference direction (the arrow points to the referenced project):
+
+```text
+CoffeeLoyalty.Core            -> No project dependencies
+CoffeeLoyalty.Infrastructure  -> CoffeeLoyalty.Core
+CoffeeLoyalty.WPF             -> CoffeeLoyalty.Core, CoffeeLoyalty.Infrastructure
+CoffeeLoyalty.Core.Tests      -> CoffeeLoyalty.Core, CoffeeLoyalty.Infrastructure
+```
+
+This dependency direction prevents circular references. Core defines the interfaces, while
+Infrastructure implements database persistence and transaction management.
+
 ### 1. Core — `CoffeeLoyalty.Core`
-The Core project contains the application domain and does not depend on WPF. Its main areas are:
+
+The Core project contains the application domain and business logic. It has no project dependency
+on WPF or Infrastructure and no EF Core or SQLite package references.
 
 - `models` — `Customer`, `LoyaltyCard`, `Drink`, `Purchase`, `PurchaseItem`, `Employee`,
   `CustomerCategory`, `LogEntry`, `UserDrink`, `CartItem`, and shared entity abstractions.
 - `DTOs` — `PurchaseRequest`, `PurchaseResult`, `DataTransferPayloadDto`, `OperationResult`,
   and `OperationResult<T>` for passing data and operation results between layers.
-- `data` — DbContext, Fluent API mappings, runtime and design-time context factories, database
-  initialization, seed data, transaction support, and EF Core migrations.
-- `interfaces/repositories` and `interfaces/services` — contracts that separate data access
-  from business logic and make the services testable.
-- `repositories` — EF Core implementations for customers, cards, categories, drinks, employees,
-  purchases, purchase items, user-drink counters, and logs.
+- `interfaces/repositories` and `interfaces/services` — repository and service contracts
+  that separate business logic from persistence implementation.
+- `interfaces/data` — `IDatabaseTransaction` and `ITransactionFactory`, which allow
+  business services to coordinate transactions without using EF Core or SQLite-specific types.
 - `services` — authentication/session management, customer and card management, drinks,
   checkout, bonus calculations, logging, and JSON data transfer.
 - `validation` and `helpers` — password hashing, common validation, and bonus calculation rules.
+- `enums` and `resources` — shared enumerations and English resource strings.
 
 The implemented Core business rules include active customer/card checks, non-negative bonus
 balances, role-based permissions, authoritative drink prices loaded from the database, and
 transactional checkout. Invalid checkout and authorization operations return structured failures
 and are logged where the corresponding service operation reaches the logging layer.
 
-### 2. ViewModel — `CoffeeLoyalty.WPF/ViewModels`
+### 2. Infrastructure — `CoffeeLoyalty.Infrastructure`
+
+The Infrastructure Class Library implements the persistence contracts defined by Core.
+
+- `data` — `CoffeeLoyaltyDbContext`, Fluent API mappings, runtime and design-time context factories,
+  database configuration, initialization, seed data, SQLite date functions, and shared transaction
+  support.
+- `data/migrations` — the initial EF Core migration and model snapshot, moved from Core without
+  changing the database schema or migration ID.
+- `repositories` — nine EF Core repository implementations for customers, cards, categories,
+  drinks, employees, purchases, purchase items, user-drink counters, and logs.
+- `EfTransactionFactory` — implements the Core transaction factory interface and manages the EF
+  Core context, transaction lifetime, commit, rollback, and disposal.
+
+### 3. WPF — `CoffeeLoyalty.WPF`
+
+The WPF project is the presentation layer and references Core and Infrastructure. Application
+startup uses Infrastructure to initialize the database. Service composition and ViewModel factories
+will be completed as part of the shared WPF foundation.
+
+#### ViewModels
+
 The ViewModel directory is reserved for the MVVM presentation layer. The Core services already
 expose the operations needed by the future ViewModels, but the WPF ViewModels and commands are
 not yet implemented. In particular, role selection, navigation state, customer selection,
 cart state, bonus input, and import/export commands still need to be connected to the services.
 
-### 3. View — `CoffeeLoyalty.WPF/Views`
+#### Views
+
 The intended views are:
 
 - authentication and role selection;
@@ -210,14 +275,21 @@ The current `MainWindow.xaml` contains only an empty `Grid`, and the role-specif
 are still placeholders. Therefore the WPF screens and navigation are documented as planned
 functionality rather than completed functionality.
 
+### 4. Tests — `CoffeeLoyalty.Core.Tests`
+
+The test project references Core and Infrastructure and contains unit tests for business logic and
+SQLite integration tests for persistence, migrations, constraints, repository operations,
+transaction behavior, and service workflows. The existing project name has been retained.
+
 ## Database & Data Layer
 The SQLite database schema is defined by `CoffeeLoyaltyDbContext` in
-`CoffeeLoyalty.Core/data/CoffeeLoyaltyDbContext.cs`. Fluent API configuration maps the domain
+`CoffeeLoyalty.Infrastructure/data/CoffeeLoyaltyDbContext.cs`. Fluent API configuration maps the domain
 models to the existing table and column names and defines keys, relationships, constraints,
 default values, indexes, and value conversions.
 
-The schema is managed by EF Core migrations in `CoffeeLoyalty.Core/data/migrations/`.
-The initial migration, `InitialCreate`, creates all nine business tables.
+The schema is managed by EF Core migrations in `CoffeeLoyalty.Infrastructure/data/migrations/`.
+The initial migration, `20261221090723_InitialCreate`, creates all nine business tables.
+The migration ID and model snapshot have been preserved during extraction into Infrastructure.
 EF Core maintains its own migration history and migration lock tables.
 
 The previous embedded SQL schema files and the manual ADO.NET connection factory have been
@@ -259,12 +331,16 @@ The design-time context factory allows EF Core tooling to inspect the model with
 With `dotnet-ef` 10.0.11 installed, execute the following commands from the repository root:
 
 ```powershell
-dotnet ef migrations list --project CoffeeLoyalty.Core --startup-project CoffeeLoyalty.Core
-dotnet ef migrations has-pending-model-changes --project CoffeeLoyalty.Core --startup-project CoffeeLoyalty.Core
+dotnet ef dbcontext info --project CoffeeLoyalty.Infrastructure --startup-project CoffeeLoyalty.Infrastructure
+dotnet ef migrations list --no-connect --project CoffeeLoyalty.Infrastructure --startup-project CoffeeLoyalty.Infrastructure
+dotnet ef migrations has-pending-model-changes --project CoffeeLoyalty.Infrastructure --startup-project CoffeeLoyalty.Infrastructure
 ```
 
-The current model matches the latest migration. Application startup applies pending migrations
-automatically; it is not necessary to run a database update command for normal startup.
+The current model matches the latest migration. The `--no-connect` option lists migration
+definitions without checking which migrations are applied to a particular database.
+Design-time tooling uses the Infrastructure output directory by default; WPF still uses its
+own application output directory. Application startup applies pending migrations automatically;
+it is not necessary to run a database update command for normal startup.
 
 ## Design Patterns and Factories
 
@@ -286,14 +362,27 @@ database. Repeated initialization preserves existing records.
 
 ### Repository and Service Patterns
 
-The Core uses the Repository pattern, service-layer separation, DTOs, an operation-result pattern,
-and context factories. Repositories access the database through EF Core while services preserve
-the business rules, authorization, validation, and audit logging.
+The application uses the Repository pattern, service-layer separation, DTOs, an operation-result
+pattern, and dependency inversion. Core owns repository and service contracts; Infrastructure
+implements persistence through EF Core while services preserve business rules, authorization,
+validation, and audit logging.
 
-Customer registration, checkout, and JSON import use caller-owned EF Core transactions to
-coordinate writes across repositories. Repository methods enlist in the shared underlying
-transaction, with the service responsible for committing or rolling back the whole operation.
-The existing repository interfaces are retained where possible.
+### Transaction Management
+
+Customer registration, checkout, and JSON import coordinate writes across repositories using
+the Core transaction contracts:
+
+- `ITransactionFactory` creates a transaction through a provider-independent interface.
+- `IDatabaseTransaction` exposes commit, rollback, asynchronous disposal, and an opaque transaction
+  handle compatible with existing repository contracts.
+- `EfTransactionFactory` in Infrastructure implements these contracts using EF Core and manages
+  the lifetime of the transaction and its context.
+- `ExternalTransactionDbContextFactory` allows repository contexts to enlist in the shared
+  underlying SQLite transaction without taking ownership of it.
+
+The business service decides when to commit or leave the operation uncommitted; Infrastructure
+handles the database-specific implementation. Disposing an uncommitted transaction rolls back
+its writes. Existing repository contracts and cancellation behavior are preserved.
 
 The WPF service composition and ViewModel factories have not yet been added.
 
@@ -318,7 +407,9 @@ The `CoffeeLoyalty.Core.Tests` project contains unit and SQLite integration test
 - JSON import/export access control and validation;
 - EF Core migrations, seed data, idempotent initialization, and entity mappings;
 - foreign key and uniqueness constraints, legacy database protection, shared transactions,
-  savepoints, rollback, and cancellation.
+  savepoints, rollback, and cancellation;
+- the Infrastructure transaction factory: shared commit, explicit rollback, rollback on disposal,
+  and cancellation before transaction creation followed by successful recovery.
 
 Integration tests use isolated SQLite database files and real EF Core migrations. The common
 `EfTestDatabase` helper stores these databases under `TestResults/EF-Migrations/` within the
@@ -336,27 +427,31 @@ To display the tabular test reports, run:
 dotnet test CoffeeLoyalty.Core.Tests/CoffeeLoyalty.Core.Tests.csproj --logger "console;verbosity=detailed"
 ```
 
-**EF Core migration verification (21 December 2026):**
+**EF Core migration and Infrastructure extraction verification (21 December 2026):**
 
 | Check | Result |
 |---|---|
-| Solution build | Successful, 0 errors and 0 warnings |
-| Core test cases | 198 passed, 0 failed, 0 skipped |
+| Solution build | All four projects successful, 0 errors and 0 warnings |
+| Automated unit and integration test cases | 202 passed, 0 failed, 0 skipped |
 | Pending EF Core model changes | None |
+| Initial migration | Preserved: `20261221090723_InitialCreate` |
+| SQLite database integrity | OK; no foreign key violations detected |
+| Core dependencies on EF Core, SQLite, and Infrastructure | Removed / none |
 | Legacy ADO.NET factory and embedded SQL schemas | Removed |
 
-These tests cover the Core layer. WPF UI and full end-to-end interaction tests are not yet
-included. The complete cashier and manager scenarios should be considered pending until the
+These automated tests cover Core and Infrastructure. WPF startup and database integrity have been
+checked separately; WPF UI and full end-to-end interaction tests are not yet included. The complete cashier and manager scenarios should be considered pending until the
 WPF views and ViewModels are implemented.
 
 ## Artificial Intelligence (AI) Usage Declaration
 While developing this project, AI tools (Gemini, GitHub Copilot, and ChatGPT) were used as
 architectural and technical support assistants. They were used for:
-- Task analysis & action planning: Breaking down course assignment requirements into structured steps and defining the Core/WPF project architecture.
+- Task analysis & action planning: Breaking down course assignment requirements into structured steps and defining the Core, Infrastructure, and WPF project architecture.
 - OOP principles & code refinement: Assisting in structuring abstract classes and applying polymorphism correctly.
 - Validation & state management: Discussing logic for defensive input validation to protect object states from corruption.
 - Asynchronous programming: Discussing task execution, cancellation, progress reporting, and error handling.
 - EF Core migration: Analysing the existing data layer, configuring entity mappings, refactoring repositories and services, and adapting transaction handling.
+- Infrastructure extraction: Separating EF Core persistence from Core and introducing transaction abstractions while preserving migrations and repository contracts.
 - Testing: Developing and refining integration tests, reviewing regression results, and preparing tabular test reports.
 - Documentation: Structuring and refining the README.md file and drafting professional code comments.
 
