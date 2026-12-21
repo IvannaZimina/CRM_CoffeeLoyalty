@@ -23,6 +23,7 @@ using CoffeeLoyalty.Core.resources;
 using CoffeeLoyalty.Core.Validation;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -267,9 +268,11 @@ public class PurchaseItemRepositoryTests(ITestOutputHelper output)
             Purchase header = new(db.EmployeeId, 13.60m, timeStamp: TestTime);
             PurchaseItem[] batch;
 
-            await using (SqliteConnection connection = db.ConnectionFactory.OpenConnection())
+            await using (var transactionContext = db.Factory.CreateDbContext())
             {
-                await using SqliteTransaction transaction = connection.BeginTransaction();
+                await using var efTransaction = await transactionContext.Database.BeginTransactionAsync();
+                var transaction = (SqliteTransaction)efTransaction.GetDbTransaction();
+                var connection = (SqliteConnection)transactionContext.Database.GetDbConnection();
 
                 RequireValue(await db.Purchases.AddAsync(header, transaction));
                 batch =
@@ -284,7 +287,7 @@ public class PurchaseItemRepositoryTests(ITestOutputHelper output)
                 Assert.Same(connection, transaction.Connection);
                 Assert.All(batch, item => Assert.True(item.Id > 0));
 
-                await transaction.CommitAsync();
+                await efTransaction.CommitAsync();
             }
 
             Purchase storedHeader = RequireValue(await db.Purchases.GetByIdAsync(header.Id));
@@ -314,9 +317,11 @@ public class PurchaseItemRepositoryTests(ITestOutputHelper output)
             Purchase header = new(db.EmployeeId, 8.35m, timeStamp: TestTime);
             int[] pendingIds;
 
-            await using (SqliteConnection connection = db.ConnectionFactory.OpenConnection())
+            await using (var transactionContext = db.Factory.CreateDbContext())
             {
-                await using SqliteTransaction transaction = connection.BeginTransaction();
+                await using var efTransaction = await transactionContext.Database.BeginTransactionAsync();
+                var transaction = (SqliteTransaction)efTransaction.GetDbTransaction();
+                var connection = (SqliteConnection)transactionContext.Database.GetDbConnection();
 
                 RequireValue(await db.Purchases.AddAsync(header, transaction));
                 PurchaseItem[] batch =
@@ -331,7 +336,7 @@ public class PurchaseItemRepositoryTests(ITestOutputHelper output)
                 Assert.All(pendingIds, id => Assert.True(id > 0));
                 Assert.Same(connection, transaction.Connection);
 
-                await transaction.RollbackAsync();
+                await efTransaction.RollbackAsync();
             }
 
             OperationResult<Purchase> missing = await db.Purchases.GetByIdAsync(header.Id);
@@ -362,16 +367,18 @@ public class PurchaseItemRepositoryTests(ITestOutputHelper output)
             int priorCount;
             int afterFailure;
 
-            await using (SqliteConnection connection = db.ConnectionFactory.OpenConnection())
+            await using (var transactionContext = db.Factory.CreateDbContext())
             {
-                await using SqliteTransaction transaction = connection.BeginTransaction();
+                await using var efTransaction = await transactionContext.Database.BeginTransactionAsync();
+                var transaction = (SqliteTransaction)efTransaction.GetDbTransaction();
+                var connection = (SqliteConnection)transactionContext.Database.GetDbConnection();
 
                 RequireValue(await db.Purchases.AddAsync(header, transaction));
 
                 // Save one valid item before attempting the batch that will fail.
                 PurchaseItem priorItem = new(header.Id, db.DrinkId, 1, 5.25m);
                 RequireValue(await db.Items.AddAsync(priorItem, transaction));
-                priorCount = await CountItemsInTransactionAsync(connection, transaction, header.Id);
+                priorCount = await transactionContext.PurchaseItems.CountAsync(item => item.PurchaseId == header.Id);
                 Assert.Equal(1, priorCount);
 
                 PurchaseItem valid = new(header.Id, db.OtherDrinkId, 1, 3.10m) { Id = 123 };
@@ -385,10 +392,10 @@ public class PurchaseItemRepositoryTests(ITestOutputHelper output)
 
                 // Inspect pending rows inside the caller's transaction, before its final rollback.
                 // EF Core must roll back only the failed SaveChanges batch to its savepoint.
-                afterFailure = await CountItemsInTransactionAsync(connection, transaction, header.Id);
+                afterFailure = await transactionContext.PurchaseItems.CountAsync(item => item.PurchaseId == header.Id);
                 Assert.Equal(1, afterFailure);
 
-                await transaction.RollbackAsync();
+                await efTransaction.RollbackAsync();
             }
 
             OperationResult<Purchase> missing = await db.Purchases.GetByIdAsync(header.Id);
@@ -418,9 +425,10 @@ public class PurchaseItemRepositoryTests(ITestOutputHelper output)
             OperationResult<PurchaseItem> wrongSingle = await db.Items.AddAsync(item, invalid);
             OperationResult wrongBatch = await db.Items.AddRangeAsync([item], invalid);
 
-            await using SqliteConnection connection = db.ConnectionFactory.OpenConnection();
-            await using SqliteTransaction completed = connection.BeginTransaction();
-            await completed.CommitAsync();
+            await using var transactionContext = db.Factory.CreateDbContext();
+            await using var efTransaction = await transactionContext.Database.BeginTransactionAsync();
+            var completed = (SqliteTransaction)efTransaction.GetDbTransaction();
+            await efTransaction.CommitAsync();
 
             OperationResult<PurchaseItem> closedSingle = await db.Items.AddAsync(item, completed);
             OperationResult closedBatch = await db.Items.AddRangeAsync([item], completed);
@@ -505,20 +513,6 @@ public class PurchaseItemRepositoryTests(ITestOutputHelper output)
         return await context.PurchaseItems.CountAsync();
     }
 
-    // Use the same transaction to check uncommitted rows without taking ownership.
-    private static async Task<int> CountItemsInTransactionAsync(
-        SqliteConnection connection, SqliteTransaction transaction, int purchaseId)
-    {
-        DbContextOptions<CoffeeLoyaltyDbContext> options =
-            new DbContextOptionsBuilder<CoffeeLoyaltyDbContext>()
-                .UseSqlite(connection, contextOwnsConnection: false)
-                .Options;
-
-        await using var context = new CoffeeLoyaltyDbContext(options);
-        await context.Database.UseTransactionAsync(transaction);
-        return await context.PurchaseItems.CountAsync(item => item.PurchaseId == purchaseId);
-    }
-
     private static async Task WithDatabaseAsync(Func<ItemTestData, Task> test)
     {
         using var database = new EfTestDatabase();
@@ -544,7 +538,6 @@ public class PurchaseItemRepositoryTests(ITestOutputHelper output)
 
         var data = new ItemTestData(
             database.Factory,
-            new SqliteConnectionFactory(database.DatabasePath),
             new PurchaseRepository(database.Factory),
             new PurchaseItemRepository(database.Factory),
             employee.Id,
@@ -558,7 +551,6 @@ public class PurchaseItemRepositoryTests(ITestOutputHelper output)
 
     private sealed record ItemTestData(
         CoffeeLoyaltyDbContextFactory Factory,
-        SqliteConnectionFactory ConnectionFactory,
         PurchaseRepository Purchases,
         PurchaseItemRepository Items,
         int EmployeeId,

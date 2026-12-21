@@ -21,6 +21,7 @@ using CoffeeLoyalty.Core.Repositories;
 using CoffeeLoyalty.Core.resources;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -245,8 +246,10 @@ public class DrinkRepositoryTests(ITestOutputHelper output)
         using var database = new EfTestDatabase();
         DrinkRepository repository = await CreateRepositoryAsync(database);
 
-        await using var connection = new SqliteConnectionFactory(database.DatabasePath).OpenConnection();
-        await using var transaction = connection.BeginTransaction();
+        await using var transactionContext = database.Factory.CreateDbContext();
+        await using var efTransaction = await transactionContext.Database.BeginTransactionAsync();
+        var transaction = (SqliteTransaction)efTransaction.GetDbTransaction();
+        var connection = (SqliteConnection)transactionContext.Database.GetDbConnection();
 
         OperationResult<Drink> firstResult = await repository.AddAsync(
             new Drink("Imported Latte", 3.75m, "Coffee"), transaction);
@@ -264,19 +267,17 @@ public class DrinkRepositoryTests(ITestOutputHelper output)
         Assert.Equal(ConnectionState.Open, connection.State);
         Assert.Same(connection, transaction.Connection);
 
-        await using var command = connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = "SELECT COUNT(*) FROM DRINKS;";
-        int uncommittedRows = Convert.ToInt32(await command.ExecuteScalarAsync());
+        // Read pending rows through the context that owns the transaction.
+        int uncommittedRows = await transactionContext.Drinks.CountAsync();
         Assert.Equal(2, uncommittedRows);
 
         if (commit)
         {
-            await transaction.CommitAsync();
+            await efTransaction.CommitAsync();
         }
         else
         {
-            await transaction.RollbackAsync();
+            await efTransaction.RollbackAsync();
         }
 
         IReadOnlyList<Drink> all = await ReadListAsync(repository.GetAllAsync());
@@ -305,9 +306,10 @@ public class DrinkRepositoryTests(ITestOutputHelper output)
         OperationResult<Drink> invalid = await repository.AddAsync(
             new Drink("Invalid", 2m, "Tea"), new object());
 
-        await using var connection = new SqliteConnectionFactory(database.DatabasePath).OpenConnection();
-        await using var transaction = connection.BeginTransaction();
-        await transaction.RollbackAsync();
+        await using var transactionContext = database.Factory.CreateDbContext();
+        await using var efTransaction = await transactionContext.Database.BeginTransactionAsync();
+        var transaction = (SqliteTransaction)efTransaction.GetDbTransaction();
+        await efTransaction.RollbackAsync();
 
         OperationResult<Drink> completed = await repository.AddAsync(
             new Drink("Completed", 2m, "Tea"), transaction);

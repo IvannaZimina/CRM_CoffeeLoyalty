@@ -24,6 +24,7 @@ using CoffeeLoyalty.Core.resources;
 using CoffeeLoyalty.Core.Validation;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -217,9 +218,11 @@ public class UserDrinkRepositoryTests(ITestOutputHelper output)
             Purchase header = new(db.EmployeeId, 10.50m, cardId: db.CardId, timeStamp: TestTime);
             UserDrink pending;
 
-            await using (SqliteConnection connection = db.ConnectionFactory.OpenConnection())
+            await using (var transactionContext = db.Factory.CreateDbContext())
             {
-                await using SqliteTransaction transaction = connection.BeginTransaction();
+                await using var efTransaction = await transactionContext.Database.BeginTransactionAsync();
+                var transaction = (SqliteTransaction)efTransaction.GetDbTransaction();
+                var connection = (SqliteConnection)transactionContext.Database.GetDbConnection();
 
                 RequireValue(await db.Purchases.AddAsync(header, transaction));
                 PurchaseItem item = new(header.Id, db.DrinkId, 2, 5.25m);
@@ -231,7 +234,7 @@ public class UserDrinkRepositoryTests(ITestOutputHelper output)
                 Assert.Equal(ConnectionState.Open, connection.State);
                 Assert.Same(connection, transaction.Connection);
 
-                await transaction.CommitAsync();
+                await efTransaction.CommitAsync();
             }
 
             Purchase savedHeader = RequireValue(await db.Purchases.GetByIdAsync(header.Id));
@@ -268,9 +271,11 @@ public class UserDrinkRepositoryTests(ITestOutputHelper output)
             UserDrink incremented;
             UserDrink created;
 
-            await using (SqliteConnection connection = db.ConnectionFactory.OpenConnection())
+            await using (var transactionContext = db.Factory.CreateDbContext())
             {
-                await using SqliteTransaction transaction = connection.BeginTransaction();
+                await using var efTransaction = await transactionContext.Database.BeginTransactionAsync();
+                var transaction = (SqliteTransaction)efTransaction.GetDbTransaction();
+                var connection = (SqliteConnection)transactionContext.Database.GetDbConnection();
 
                 RequireValue(await db.Purchases.AddAsync(header, transaction));
                 OperationResult itemResult = await db.Items.AddRangeAsync(
@@ -289,7 +294,7 @@ public class UserDrinkRepositoryTests(ITestOutputHelper output)
                 Assert.Equal(1, created.Quantity);
                 Assert.Same(connection, transaction.Connection);
 
-                await transaction.RollbackAsync();
+                await efTransaction.RollbackAsync();
             }
 
             OperationResult<Purchase> missingHeader = await db.Purchases.GetByIdAsync(header.Id);
@@ -324,9 +329,11 @@ public class UserDrinkRepositoryTests(ITestOutputHelper output)
             OperationResult<UserDrink> failed;
             UserDrink pending;
 
-            await using (SqliteConnection connection = db.ConnectionFactory.OpenConnection())
+            await using (var transactionContext = db.Factory.CreateDbContext())
             {
-                await using SqliteTransaction transaction = connection.BeginTransaction();
+                await using var efTransaction = await transactionContext.Database.BeginTransactionAsync();
+                var transaction = (SqliteTransaction)efTransaction.GetDbTransaction();
+                var connection = (SqliteConnection)transactionContext.Database.GetDbConnection();
 
                 pending = RequireValue(
                     await db.Repository.UpsertQuantityAsync(db.CardId, db.DrinkId, 3, transaction));
@@ -335,7 +342,7 @@ public class UserDrinkRepositoryTests(ITestOutputHelper output)
                 AssertFailure(failed, "DB_ERROR", CoreResources.ErrorDatabaseConnection);
                 Assert.Same(connection, transaction.Connection);
 
-                await transaction.RollbackAsync();
+                await efTransaction.RollbackAsync();
             }
 
             int count = await CountCountersAsync(db);
@@ -358,9 +365,10 @@ public class UserDrinkRepositoryTests(ITestOutputHelper output)
             OperationResult<UserDrink> wrong =
                 await db.Repository.UpsertQuantityAsync(db.CardId, db.DrinkId, 1, new object());
 
-            await using SqliteConnection connection = db.ConnectionFactory.OpenConnection();
-            await using SqliteTransaction completed = connection.BeginTransaction();
-            await completed.CommitAsync();
+            await using var transactionContext = db.Factory.CreateDbContext();
+            await using var efTransaction = await transactionContext.Database.BeginTransactionAsync();
+            var completed = (SqliteTransaction)efTransaction.GetDbTransaction();
+            await efTransaction.CommitAsync();
 
             OperationResult<UserDrink> closed =
                 await db.Repository.UpsertQuantityAsync(db.CardId, db.DrinkId, 1, completed);
@@ -551,7 +559,6 @@ public class UserDrinkRepositoryTests(ITestOutputHelper output)
 
         var data = new CounterTestData(
             database.Factory,
-            new SqliteConnectionFactory(database.DatabasePath),
             new UserDrinkRepository(database.Factory),
             new PurchaseRepository(database.Factory),
             new PurchaseItemRepository(database.Factory),
@@ -569,7 +576,6 @@ public class UserDrinkRepositoryTests(ITestOutputHelper output)
 
     private sealed record CounterTestData(
         CoffeeLoyaltyDbContextFactory Factory,
-        SqliteConnectionFactory ConnectionFactory,
         UserDrinkRepository Repository,
         PurchaseRepository Purchases,
         PurchaseItemRepository Items,

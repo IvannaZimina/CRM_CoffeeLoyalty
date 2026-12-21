@@ -8,7 +8,6 @@
 
 using CoffeeLoyalty.Core.Data;
 using CoffeeLoyalty.Core.Models;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 using Xunit.Abstractions;
@@ -33,29 +32,15 @@ public sealed class LogEmployeeMigrationTests(ITestOutputHelper output)
         initializer.Initialize();
         initializer.Initialize();
 
-        // Uses SQLite metadata to check the actual physical database schema.
-        await using var connection =
-            new SqliteConnectionFactory(database.DatabasePath).OpenConnection();
-        await using var command = connection.CreateCommand();
-
-        command.CommandText = "PRAGMA table_info(LOGS);";
-        int matches = 0;
-
-        await using (var reader = await command.ExecuteReaderAsync())
-        {
-            while (await reader.ReadAsync())
-            {
-                if (reader.GetString(1) == "employeeID")
-                {
-                    matches++;
-                }
-            }
-        }
-
+        // Query SQLite metadata through EF Core to check the physical schema.
         await using var context = database.Factory.CreateDbContext();
+        long matches = await context.Database.SqlQueryRaw<long>(
+            "SELECT COUNT(*) AS Value FROM pragma_table_info('LOGS') WHERE name = 'employeeID'")
+            .SingleAsync();
+
         int logCount = await context.Logs.CountAsync();
 
-        Assert.Equal(1, matches);
+        Assert.Equal(1L, matches);
         Assert.Equal(2, logCount);
 
         _output.WriteLine(TestReportTableBuilder.Build(
@@ -76,13 +61,10 @@ public sealed class LogEmployeeMigrationTests(ITestOutputHelper output)
     {
         using var database = new EfTestDatabase();
 
-        // Raw SQL prepares the old LOGS schema without employeeID.
-        await using (var connection =
-            new SqliteConnectionFactory(database.DatabasePath).OpenConnection())
+        // SQL is intentional here: create a pre-EF schema that the current model cannot represent.
+        await using (var legacyContext = database.Factory.CreateDbContext())
         {
-            await using var command = connection.CreateCommand();
-
-            command.CommandText = """
+            await legacyContext.Database.ExecuteSqlRawAsync("""
                 CREATE TABLE LOGS (
                     logID INTEGER PRIMARY KEY AUTOINCREMENT,
                     objectID INTEGER,
@@ -99,9 +81,7 @@ public sealed class LogEmployeeMigrationTests(ITestOutputHelper output)
                     15, 'DRINKS', 'DrinkUpdated', 'Legacy event',
                     '2026-01-02T10:00:00Z'
                 );
-                """;
-
-            await command.ExecuteNonQueryAsync();
+                """);
         }
 
         var initializer = new DatabaseInitializer(database.Factory, new SeedDataFactory());
@@ -111,30 +91,27 @@ public sealed class LogEmployeeMigrationTests(ITestOutputHelper output)
         Assert.Contains("created before EF Core", error.Message);
         Assert.Throws<InvalidOperationException>(initializer.Initialize);
 
-        await using var verifyConnection =
-            new SqliteConnectionFactory(database.DatabasePath).OpenConnection();
-        await using var verify = verifyConnection.CreateCommand();
+        // Inspect only the legacy physical schema and rows without applying migrations.
+        await using var verifyContext = database.Factory.CreateDbContext();
 
-        verify.CommandText = "SELECT objectID FROM LOGS WHERE description = 'Legacy event';";
-        long objectId = Convert.ToInt64(await verify.ExecuteScalarAsync());
+        long objectId = await verifyContext.Database.SqlQueryRaw<long>(
+            "SELECT objectID AS Value FROM LOGS WHERE description = 'Legacy event'")
+            .SingleAsync();
         Assert.Equal(15L, objectId);
 
-        verify.CommandText = "SELECT COUNT(*) FROM LOGS;";
-        long logCount = Convert.ToInt64(await verify.ExecuteScalarAsync());
+        long logCount = await verifyContext.Database.SqlQueryRaw<long>(
+            "SELECT COUNT(*) AS Value FROM LOGS")
+            .SingleAsync();
         Assert.Equal(1L, logCount);
 
-        verify.CommandText = """
-            SELECT COUNT(*) FROM pragma_table_info('LOGS')
-            WHERE name = 'employeeID';
-            """;
-        long employeeColumnCount = Convert.ToInt64(await verify.ExecuteScalarAsync());
+        long employeeColumnCount = await verifyContext.Database.SqlQueryRaw<long>(
+            "SELECT COUNT(*) AS Value FROM pragma_table_info('LOGS') WHERE name = 'employeeID'")
+            .SingleAsync();
         Assert.Equal(0L, employeeColumnCount);
 
-        verify.CommandText = """
-            SELECT COUNT(*) FROM sqlite_master
-            WHERE type = 'table' AND name = '__EFMigrationsHistory';
-            """;
-        long historyTables = Convert.ToInt64(await verify.ExecuteScalarAsync());
+        long historyTables = await verifyContext.Database.SqlQueryRaw<long>(
+            "SELECT COUNT(*) AS Value FROM sqlite_master WHERE type = 'table' AND name = '__EFMigrationsHistory'")
+            .SingleAsync();
         Assert.Equal(0L, historyTables);
 
         _output.WriteLine(TestReportTableBuilder.Build(

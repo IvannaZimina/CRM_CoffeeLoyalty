@@ -21,6 +21,7 @@ using CoffeeLoyalty.Core.Repositories;
 using CoffeeLoyalty.Core.resources;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -242,17 +243,16 @@ public class CardRepositoryTests(ITestOutputHelper output)
         await WithDatabaseAsync(async (cards, customers, factory, categoryId, customerId) =>
         {
             // Open connection and start a transaction.
-            await using SqliteConnection connection =
-                factory.OpenConnection();
-
-            await using SqliteTransaction transaction =
-                (SqliteTransaction)await connection.BeginTransactionAsync();
+            await using var transactionContext = factory.CreateDbContext();
+            await using var efTransaction = await transactionContext.Database.BeginTransactionAsync();
+            var transaction = (SqliteTransaction)efTransaction.GetDbTransaction();
+            var connection = (SqliteConnection)transactionContext.Database.GetDbConnection();
 
             // Add card within the transaction and commit.
             LoyaltyCard card = new(customerId);
             int id = await cards.AddAsync(card, transaction);
             Assert.Same(connection, transaction.Connection);
-            await transaction.CommitAsync();
+            await efTransaction.CommitAsync();
 
             // Read saved card after commit.
             LoyaltyCard? saved = await cards.GetByIdAsync(id);
@@ -279,18 +279,17 @@ public class CardRepositoryTests(ITestOutputHelper output)
         await WithDatabaseAsync(async (cards, customers, factory, categoryId, customerId) =>
         {
             // Open connection and start a transaction.
-            await using SqliteConnection connection =
-                factory.OpenConnection();
-
-            await using SqliteTransaction transaction =
-                (SqliteTransaction)await connection.BeginTransactionAsync();
+            await using var transactionContext = factory.CreateDbContext();
+            await using var efTransaction = await transactionContext.Database.BeginTransactionAsync();
+            var transaction = (SqliteTransaction)efTransaction.GetDbTransaction();
+            var connection = (SqliteConnection)transactionContext.Database.GetDbConnection();
 
             // Add card within the transaction and roll back.
             int id = await cards.AddAsync(
                 new LoyaltyCard(customerId), transaction);
 
             Assert.Same(connection, transaction.Connection);
-            await transaction.RollbackAsync();
+            await efTransaction.RollbackAsync();
 
             // Check card is no longer present.
             LoyaltyCard? saved = await cards.GetByIdAsync(id);
@@ -313,11 +312,10 @@ public class CardRepositoryTests(ITestOutputHelper output)
         await WithDatabaseAsync(async (cards, customers, factory, categoryId, customerId) =>
         {
             // Open connection and start a transaction.
-            await using SqliteConnection connection =
-                factory.OpenConnection();
-
-            await using SqliteTransaction transaction =
-                (SqliteTransaction)await connection.BeginTransactionAsync();
+            await using var transactionContext = factory.CreateDbContext();
+            await using var efTransaction = await transactionContext.Database.BeginTransactionAsync();
+            var transaction = (SqliteTransaction)efTransaction.GetDbTransaction();
+            var connection = (SqliteConnection)transactionContext.Database.GetDbConnection();
 
             // Add a temporary customer and a card for that customer.
             Customer customer = new(categoryId, "Temporary Customer");
@@ -333,7 +331,7 @@ public class CardRepositoryTests(ITestOutputHelper output)
             Assert.Same(connection, transaction.Connection);
 
             // Roll back the whole transaction.
-            await transaction.RollbackAsync();
+            await efTransaction.RollbackAsync();
 
             // Check neither customer nor card exists after rollback.
             Customer? savedCustomer = await customers.GetByIdAsync(newCustomerId);
@@ -370,9 +368,10 @@ public class CardRepositoryTests(ITestOutputHelper output)
                     () => cards.AddAsync(card, new object()));
 
             // Reject a transaction that has already been completed.
-            await using SqliteConnection connection = factory.OpenConnection();
-            await using SqliteTransaction transaction = connection.BeginTransaction();
-            await transaction.RollbackAsync();
+            await using var transactionContext = factory.CreateDbContext();
+            await using var efTransaction = await transactionContext.Database.BeginTransactionAsync();
+            var transaction = (SqliteTransaction)efTransaction.GetDbTransaction();
+            await efTransaction.RollbackAsync();
 
             ArgumentException completedError = await Assert.ThrowsAsync<ArgumentException>(
                 () => cards.AddAsync(new LoyaltyCard(customerId), transaction));
@@ -453,8 +452,10 @@ public class CardRepositoryTests(ITestOutputHelper output)
     {
         await WithDatabaseAsync(async (cards, customers, factory, categoryId, customerId) =>
         {
-            await using SqliteConnection connection = factory.OpenConnection();
-            await using SqliteTransaction transaction = connection.BeginTransaction();
+            await using var transactionContext = factory.CreateDbContext();
+            await using var efTransaction = await transactionContext.Database.BeginTransactionAsync();
+            var transaction = (SqliteTransaction)efTransaction.GetDbTransaction();
+            var connection = (SqliteConnection)transactionContext.Database.GetDbConnection();
 
             Customer customer = new(categoryId, "New customer");
             int newCustomerId = await customers.AddAsync(customer, transaction);
@@ -467,7 +468,7 @@ public class CardRepositoryTests(ITestOutputHelper output)
             Assert.True(cardId > 0);
             Assert.Same(connection, transaction.Connection);
 
-            await transaction.CommitAsync();
+            await efTransaction.CommitAsync();
 
             Customer? savedCustomer = await customers.GetByIdAsync(newCustomerId);
             LoyaltyCard? savedCard = await cards.GetByIdAsync(cardId);
@@ -501,8 +502,10 @@ public class CardRepositoryTests(ITestOutputHelper output)
             int beforeCustomers = (await customers.GetAllAsync()).Count;
             int beforeCards = (await cards.GetAllAsync()).Count;
 
-            await using SqliteConnection connection = factory.OpenConnection();
-            await using SqliteTransaction transaction = connection.BeginTransaction();
+            await using var transactionContext = factory.CreateDbContext();
+            await using var efTransaction = await transactionContext.Database.BeginTransactionAsync();
+            var transaction = (SqliteTransaction)efTransaction.GetDbTransaction();
+            var connection = (SqliteConnection)transactionContext.Database.GetDbConnection();
 
             Customer customer = new(categoryId, "Pending customer");
             int newCustomerId = await customers.AddAsync(customer, transaction);
@@ -516,7 +519,7 @@ public class CardRepositoryTests(ITestOutputHelper output)
 
             // The caller still owns the transaction after EF reports a failed insert.
             Assert.Same(connection, transaction.Connection);
-            await transaction.RollbackAsync();
+            await efTransaction.RollbackAsync();
 
             Customer? pending = await customers.GetByIdAsync(newCustomerId);
             int afterCustomers = (await customers.GetAllAsync()).Count;
@@ -543,7 +546,7 @@ public class CardRepositoryTests(ITestOutputHelper output)
 
     private static async Task WithDatabaseAsync(
         Func<CardRepository, CustomerRepository,
-            SqliteConnectionFactory, int, int, Task> test)
+            CoffeeLoyaltyDbContextFactory, int, int, Task> test)
     {
         using var database = new EfTestDatabase();
 
@@ -564,8 +567,8 @@ public class CardRepositoryTests(ITestOutputHelper output)
         int customerId = await customers.AddAsync(new Customer(categoryId, "Test Customer"));
         CardRepository cards = new(database.Factory);
 
-        // Keep the connection factory for the external transaction tests.
-        SqliteConnectionFactory factory = new(database.DatabasePath);
+        // Reuse the EF Core factory for caller-owned transactions.
+        CoffeeLoyaltyDbContextFactory factory = database.Factory;
 
         await test(cards, customers, factory, categoryId, customerId);
     }

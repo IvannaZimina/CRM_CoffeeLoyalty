@@ -23,6 +23,7 @@ using CoffeeLoyalty.Core.resources;
 using CoffeeLoyalty.Core.Validation;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -239,11 +240,13 @@ public class PurchaseRepositoryTests(ITestOutputHelper output)
         {
             Purchase purchase = new(db.EmployeeId, 5.25m, cardId: db.CardId, timeStamp: TestTime);
 
-            // The current checkout still owns an ADO.NET transaction.
-            // Both EF Core repositories enlist in the caller's SQLite transaction.
-            await using (SqliteConnection connection = db.LegacyFactory.OpenConnection())
+            // The caller owns an EF Core transaction.
+            // Both repositories enlist in the same underlying SQLite transaction.
+            await using (var transactionContext = db.Factory.CreateDbContext())
             {
-                await using SqliteTransaction transaction = connection.BeginTransaction();
+                await using var efTransaction = await transactionContext.Database.BeginTransactionAsync();
+                var transaction = (SqliteTransaction)efTransaction.GetDbTransaction();
+                var connection = (SqliteConnection)transactionContext.Database.GetDbConnection();
 
                 Purchase saved = RequireValue(await db.Repository.AddAsync(purchase, transaction));
                 PurchaseItem item = new(saved.Id, db.DrinkId, 1, 5.25m);
@@ -253,7 +256,7 @@ public class PurchaseRepositoryTests(ITestOutputHelper output)
                 Assert.Equal(ConnectionState.Open, connection.State);
                 Assert.Same(connection, transaction.Connection);
 
-                await transaction.CommitAsync();
+                await efTransaction.CommitAsync();
             }
 
             Purchase persisted = RequireValue(await db.Repository.GetByIdAsync(purchase.Id));
@@ -284,9 +287,11 @@ public class PurchaseRepositoryTests(ITestOutputHelper output)
             Purchase purchase = new(db.EmployeeId, 5.25m, cardId: db.CardId, timeStamp: TestTime);
             int pendingItemId;
 
-            await using (SqliteConnection connection = db.LegacyFactory.OpenConnection())
+            await using (var transactionContext = db.Factory.CreateDbContext())
             {
-                await using SqliteTransaction transaction = connection.BeginTransaction();
+                await using var efTransaction = await transactionContext.Database.BeginTransactionAsync();
+                var transaction = (SqliteTransaction)efTransaction.GetDbTransaction();
+                var connection = (SqliteConnection)transactionContext.Database.GetDbConnection();
 
                 Purchase saved = RequireValue(await db.Repository.AddAsync(purchase, transaction));
                 PurchaseItem item = new(saved.Id, db.DrinkId, 1, 5.25m);
@@ -298,7 +303,7 @@ public class PurchaseRepositoryTests(ITestOutputHelper output)
                 Assert.True(pendingItemId > 0);
                 Assert.Same(connection, transaction.Connection);
 
-                await transaction.RollbackAsync();
+                await efTransaction.RollbackAsync();
             }
 
             OperationResult<Purchase> missing = await db.Repository.GetByIdAsync(purchase.Id);
@@ -329,9 +334,10 @@ public class PurchaseRepositoryTests(ITestOutputHelper output)
             Purchase purchase = new(db.EmployeeId, 2.50m, timeStamp: TestTime) { Id = 123 };
             OperationResult<Purchase> wrongType = await db.Repository.AddAsync(purchase, new object());
 
-            await using SqliteConnection connection = db.LegacyFactory.OpenConnection();
-            await using SqliteTransaction completed = connection.BeginTransaction();
-            await completed.CommitAsync();
+            await using var transactionContext = db.Factory.CreateDbContext();
+            await using var efTransaction = await transactionContext.Database.BeginTransactionAsync();
+            var completed = (SqliteTransaction)efTransaction.GetDbTransaction();
+            await efTransaction.CommitAsync();
 
             OperationResult<Purchase> closed = await db.Repository.AddAsync(purchase, completed);
 
@@ -359,9 +365,11 @@ public class PurchaseRepositoryTests(ITestOutputHelper output)
             Purchase purchase = new(db.EmployeeId, 5.25m, cardId: db.CardId, timeStamp: TestTime);
             OperationResult itemFailure;
 
-            await using (SqliteConnection connection = db.LegacyFactory.OpenConnection())
+            await using (var transactionContext = db.Factory.CreateDbContext())
             {
-                await using SqliteTransaction transaction = connection.BeginTransaction();
+                await using var efTransaction = await transactionContext.Database.BeginTransactionAsync();
+                var transaction = (SqliteTransaction)efTransaction.GetDbTransaction();
+                var connection = (SqliteConnection)transactionContext.Database.GetDbConnection();
 
                 Purchase saved = RequireValue(await db.Repository.AddAsync(purchase, transaction));
 
@@ -373,7 +381,7 @@ public class PurchaseRepositoryTests(ITestOutputHelper output)
                 Assert.Same(connection, transaction.Connection);
 
                 // Checkout owns rollback; the EF Core repository must not commit independently.
-                await transaction.RollbackAsync();
+                await efTransaction.RollbackAsync();
             }
 
             IReadOnlyList<Purchase> all = RequireValue(await db.Repository.GetAllAsync());
@@ -479,10 +487,8 @@ public class PurchaseRepositoryTests(ITestOutputHelper output)
         context.Cards.AddRange(active, blocked, otherCard);
         await context.SaveChangesAsync();
 
-        SqliteConnectionFactory legacyFactory = new(database.DatabasePath);
         var data = new PurchaseTestData(
             database.Factory,
-            legacyFactory,
             new PurchaseRepository(database.Factory),
             new PurchaseItemRepository(database.Factory),
             employee.Id,
@@ -498,7 +504,6 @@ public class PurchaseRepositoryTests(ITestOutputHelper output)
 
     private sealed record PurchaseTestData(
         CoffeeLoyaltyDbContextFactory Factory,
-        SqliteConnectionFactory LegacyFactory,
         PurchaseRepository Repository,
         PurchaseItemRepository Items,
         int EmployeeId,
