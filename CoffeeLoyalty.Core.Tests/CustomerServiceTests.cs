@@ -16,6 +16,8 @@
 // 15. Issuing unique cards only to active existing customers.
 // 16. Propagating cancellation token and avoiding database writes when cancelled.
 // 17. Keeping registration committed even if audit logging fails afterward.
+// 18. Rolling back both inserts when cancellation occurs just before commit.
+// 19. Searching for active and inactive customers using Core resource values.
 
 // command for this file:
 // dotnet test CoffeeLoyalty.Core.Tests/CoffeeLoyalty.Core.Tests.csproj --filter "FullyQualifiedName~CoffeeLoyalty.Core.Tests.CustomerServiceTests" --logger "console;verbosity=detailed"
@@ -24,20 +26,26 @@ using CoffeeLoyalty.Core.Data;
 using CoffeeLoyalty.Core.DTOs;
 using CoffeeLoyalty.Core.Enums;
 using CoffeeLoyalty.Core.Interfaces.Services;
+using CoffeeLoyalty.Core.Interfaces.Repositories;
 using CoffeeLoyalty.Core.Models;
 using CoffeeLoyalty.Core.Repositories;
 using CoffeeLoyalty.Core.Services;
-using Microsoft.Data.Sqlite;
+using CoffeeLoyalty.Core.resources;
+using Microsoft.EntityFrameworkCore;
 using Xunit;
 using Xunit.Abstractions;
 
 namespace CoffeeLoyalty.Core.Tests;
 
-// Integration tests for CustomerService on real SQLite database: registration, reads, role permissions, blocks, and audit.
+// Integration tests for CustomerService on a real SQLite database created by EF Core migrations: registration, reads, role permissions, blocks, and audit.
 public class CustomerServiceTests(ITestOutputHelper output)
 {
     // Prints test tables into console output.
     private readonly ITestOutputHelper _output = output;
+
+    // ==========================================
+    // REGISTRATION (Customer creation, validation and atomic card issuance)
+    // ==========================================
 
     // Cashier and manager register customer " Anna " with extra spaces.
     // Customer (trimmed name, Basic category, 0 bonuses, active) and active card are created;
@@ -100,6 +108,8 @@ public class CustomerServiceTests(ITestOutputHelper output)
 
         // Check failure, reset ID, empty tables, and error audit log.
         Assert.False(result.IsSuccess);
+        Assert.Equal("CUSTOMER_OPERATION_FAILED", result.ErrorCode);
+        Assert.Equal(CoreResources.ErrorCustomerOperationFailed, result.ErrorMessage);
         Assert.Equal(0, customer.Id);
         Assert.Empty(customers);
         Assert.Empty(cards);
@@ -123,7 +133,7 @@ public class CustomerServiceTests(ITestOutputHelper output)
         await using TestDatabase db = new(UserRole.Cashier);
 
         // Rename Basic to General and register a customer.
-        db.Sql("UPDATE CATEGORIES SET categoryName = 'General' WHERE categoryName = 'Basic';");
+        await db.RenameInitialCategoryAsync();
         OperationResult<LoyaltyCard> result = await db.Service.RegisterCustomerAsync("General customer");
 
         // Check registration succeeds and uses the General category ID.
@@ -147,7 +157,7 @@ public class CustomerServiceTests(ITestOutputHelper output)
         await using TestDatabase db = new(UserRole.Cashier);
 
         // Remove Basic category and try registering a customer.
-        db.Sql("DELETE FROM CATEGORIES WHERE categoryName = 'Basic';");
+        await db.RemoveInitialCategoryAsync();
         OperationResult<LoyaltyCard> result = await db.Service.RegisterCustomerAsync("No category");
         IReadOnlyList<Customer> customers = await db.Customers.GetAllAsync();
 
@@ -245,6 +255,10 @@ public class CustomerServiceTests(ITestOutputHelper output)
         ]));
     }
 
+    // ==========================================
+    // READ OPERATIONS (Customer lookup and resource-based search)
+    // ==========================================
+
     // Cashier reads all customers, active customers, searches by name (different case), gets by ID, gets by card, and gets customer cards.
     // Each query returns expected items and search is case-insensitive.
     [Fact]
@@ -284,6 +298,30 @@ public class CustomerServiceTests(ITestOutputHelper output)
         ]));
     }
 
+    // Uses the same status texts as the UI resources and distinguishes active from inactive.
+    [Fact]
+    public async Task SearchCustomers_UsesStatusResources()
+    {
+        await using TestDatabase db = new(UserRole.Cashier);
+        Customer active = await db.AddCustomerAsync("Anna");
+        Customer inactive = await db.AddCustomerAsync("Mark", false);
+
+        var activeResult = await db.Service.SearchCustomersAsync(CoreResources.StatusActive);
+        var inactiveResult = await db.Service.SearchCustomersAsync(CoreResources.StatusInactive);
+
+        Assert.True(activeResult.IsSuccess, activeResult.ErrorMessage);
+        Assert.True(inactiveResult.IsSuccess, inactiveResult.ErrorMessage);
+        Assert.Equal(active.Id, Assert.Single(activeResult.Value!).Id);
+        Assert.Equal(inactive.Id, Assert.Single(inactiveResult.Value!).Id);
+
+        _output.WriteLine(TestReportTableBuilder.Build("Customer Status Resource Search Check",
+        [
+            ("Active resource", CoreResources.StatusActive, "FOUND OK"),
+            ("Inactive resource", CoreResources.StatusInactive, "FOUND OK"),
+            ("Active / inactive ID", $"{active.Id} / {inactive.Id}", "MATCHED OK")
+        ]));
+    }
+
     // Cashier requests customer by ID 0 and 999, missing card, cards of missing customer, blank search, and search with no matches.
     // Returns INVALID_INPUT and NOT_FOUND errors; search with no matches returns empty list.
     [Fact]
@@ -316,6 +354,10 @@ public class CustomerServiceTests(ITestOutputHelper output)
             ("No-match search count", noMatch.Count.ToString(), "EMPTY OK")
         ]));
     }
+
+    // ==========================================
+    // AUTHORIZATION (Cashier, Manager and logged-out access restrictions)
+    // ==========================================
 
     // Cashier tries to edit profile, change category, issue card, block customer, and block card.
     // All 5 fail with ACCESS_DENIED, customer and card stay unchanged,
@@ -388,6 +430,10 @@ public class CustomerServiceTests(ITestOutputHelper output)
             ("Logs employee ID", "null", "UNAUTHENTICATED OK")
         ]));
     }
+
+    // ==========================================
+    // MANAGER OPERATIONS (Profile, category, customer status and card management)
+    // ==========================================
 
     // Manager edits profile of a blocked customer while passing another category and 0 bonuses.
     // Only name and birth date change; balance, category, status, and timestamp stay the same;
@@ -521,6 +567,10 @@ public class CustomerServiceTests(ITestOutputHelper output)
         ]));
     }
 
+    // ==========================================
+    // TRANSACTION AND AUDIT (Cancellation, rollback and post-commit logging)
+    // ==========================================
+
     // Manager registers a customer with an already cancelled token.
     // OperationCanceledException is thrown and neither customer nor card is saved.
     [Fact]
@@ -550,6 +600,40 @@ public class CustomerServiceTests(ITestOutputHelper output)
         ]));
     }
 
+    // Cancels the request after the real card repository inserts a row but before commit.
+    // Both database writes must roll back, and the caller must keep its original identity.
+    [Fact]
+    public async Task Registration_CancelledAfterCardInsert_RollsBackBothRows()
+    {
+        using CancellationTokenSource source = new();
+        await using TestDatabase db = new(UserRole.Cashier, source);
+        Customer customer = new(db.BasicId, "Cancelled before commit");
+        DateTime originalTimestamp = customer.TimeStamp;
+
+        var error = await Record.ExceptionAsync(
+            () => db.Service.RegisterCustomerAsync(customer, source.Token));
+        var customers = await db.Customers.GetAllAsync();
+        var cards = await db.Cards.GetAllAsync();
+        var logs = await db.Logs.GetAllAsync();
+
+        Assert.IsAssignableFrom<OperationCanceledException>(error);
+        Assert.True(source.IsCancellationRequested);
+        Assert.Empty(customers);
+        Assert.Empty(cards);
+        Assert.Equal(0, customer.Id);
+        Assert.Equal(originalTimestamp, customer.TimeStamp);
+        Assert.DoesNotContain(logs, log => log.ActionType == "LogCustomerRegistered" || log.ActionType == "LogCardIssued");
+
+        _output.WriteLine(TestReportTableBuilder.Build("Registration Cancellation Before Commit Check",
+        [
+            ("Cancellation after insert", source.IsCancellationRequested.ToString(), "CANCELLED OK"),
+            ("Exception", error!.GetType().Name, "PROPAGATED OK"),
+            ("Customers / Cards", $"{customers.Count} / {cards.Count}", "ROLLED BACK OK"),
+            ("Input customer ID", customer.Id.ToString(), "UNCHANGED OK"),
+            ("Success audit events", logs.Count(log => log.ActionType == "LogCustomerRegistered" || log.ActionType == "LogCardIssued").ToString(), "NONE OK")
+        ]));
+    }
+
     // Adds a trigger breaking LOGS insert and registers a customer.
     // Audit failure after commit does not fail registration; customer and card are saved.
     [Fact]
@@ -576,82 +660,80 @@ public class CustomerServiceTests(ITestOutputHelper output)
         ]));
     }
 
-    // Test database with real SQLite schemas, repositories, AuthService, EmployeeSession, and LogService.
+    // ==========================================
+    // TEST DATABASE (EF Core migrations, seed entities and real services)
+    // ==========================================
+
     private sealed class TestDatabase : IAsyncDisposable
     {
-        // Path to temporary SQLite database file.
-        private readonly string _path = Path.Combine(Path.GetTempPath(), $"coffeeloyalty_service_{Guid.NewGuid():N}.db");
+        private readonly EfTestDatabase _database = new();
 
-        // SQLite connection factory.
-        private readonly SqliteConnectionFactory _factory;
-
-        // Customer repository instance.
         public CustomerRepository Customers { get; }
-
-        // Card repository instance.
         public CardRepository Cards { get; }
-
-        // Log repository instance.
         public LogRepository Logs { get; }
-
-        // Customer service under test.
         public ICustomerService Service { get; }
+        public int BasicId { get; } = 10;
+        public int SilverId { get; } = 20;
+        public int EmployeeId { get; } = 7;
 
-        // Seeded Basic category ID.
-        public int BasicId { get; }
-
-        // Seeded Silver category ID.
-        public int SilverId { get; }
-
-        // Seeded employee ID.
-        public int EmployeeId { get; }
-
-        // Initializes SQLite schemas, seed rows, session, auth, and CustomerService.
-        public TestDatabase(UserRole? role)
+        public TestDatabase(UserRole? role, CancellationTokenSource? cancelAfterCardInsert = null)
         {
-            _factory = new SqliteConnectionFactory(_path);
-            using (SqliteConnection connection = _factory.OpenConnection())
+            // Use the real migration rather than the old embedded SQL schema.
+            using (var context = _database.Factory.CreateDbContext())
             {
-                // Execute required SQLite schema scripts.
-                foreach (string name in new[] { "Categories", "Customers", "Cards", "Employees", "Logs" })
-                {
-                    using Stream stream = typeof(DatabaseInitializer).Assembly.GetManifestResourceStream($"CoffeeLoyalty.Core.data.schemas.{name}Schema.sql")!;
-                    using StreamReader reader = new(stream);
-                    using SqliteCommand command = connection.CreateCommand();
-                    command.CommandText = reader.ReadToEnd();
-                    command.ExecuteNonQuery();
-                }
+                context.Database.Migrate();
+
+                // Non-default IDs prove that category IDs are not hardcoded.
+                context.Categories.AddRange(
+                    new CustomerCategory("Basic", 0m, 0) { Id = BasicId },
+                    new CustomerCategory("Silver", 0m, 50) { Id = SilverId });
+                context.Employees.Add(
+                    new Employee("Test", role ?? UserRole.Cashier, "unused-test-hash") { Id = EmployeeId });
+                context.SaveChanges();
             }
 
-            // Non-default IDs prove that category IDs are not hardcoded.
-            Sql("INSERT INTO CATEGORIES (categoryID, categoryName, bonusAccrualRate, upgradeThreshold) VALUES (10, 'Basic', 0, 0), (20, 'Silver', 0, 50);");
-            BasicId = 10;
-            SilverId = 20;
-            EmployeeId = 7;
-            Sql($"INSERT INTO EMPLOYEES (employeeID, employeeName, employeeRole, employeePassword, isActive) VALUES (7, 'Test', '{role ?? UserRole.Cashier}', 'unused-test-hash', 1);");
-
-            Customers = new CustomerRepository(_factory);
-            Cards = new CardRepository(_factory);
-            Logs = new LogRepository(_factory);
+            Customers = new CustomerRepository(_database.Factory);
+            Cards = new CardRepository(_database.Factory);
+            Logs = new LogRepository(_database.Factory);
 
             EmployeeSession session = new();
-            if (role.HasValue) session.SetCurrentEmployee(new Employee("Test", role.Value) { Id = EmployeeId });
+            if (role.HasValue)
+                session.SetCurrentEmployee(new Employee("Test", role.Value) { Id = EmployeeId });
 
             LogService logService = new(Logs, session);
-            AuthService auth = new(new EmployeeRepository(_factory), logService, session);
-            Service = new CustomerService(Customers, Cards, new CategoryRepository(_factory), auth, logService, _factory);
+            AuthService auth = new(new EmployeeRepository(_database.Factory), logService, session);
+            ICardRepository serviceCards = cancelAfterCardInsert is null
+                ? Cards
+                : new CancellingCardRepository(Cards, cancelAfterCardInsert);
+
+            Service = new CustomerService(Customers, serviceCards,
+                new CategoryRepository(_database.Factory), auth, logService, _database.Factory);
         }
 
-        // Executes raw SQL (seed data or test triggers) against the temporary database.
+        // Executes SQL only to inject controlled database failures in tests.
         public void Sql(string sql)
         {
-            using SqliteConnection connection = _factory.OpenConnection();
-            using SqliteCommand command = connection.CreateCommand();
-            command.CommandText = sql;
-            command.ExecuteNonQuery();
+            using var context = _database.Factory.CreateDbContext();
+            context.Database.ExecuteSqlRaw(sql);
         }
 
-        // Adds a customer in Basic category directly through the repository (bypassing the service).
+        public async Task RenameInitialCategoryAsync()
+        {
+            CategoryRepository categories = new(_database.Factory);
+            CustomerCategory category = (await categories.GetByIdAsync(BasicId))!;
+            category.CategoryName = "General";
+            Assert.True(await categories.UpdateAsync(category));
+        }
+
+        public async Task RemoveInitialCategoryAsync()
+        {
+            await using var context = _database.Factory.CreateDbContext();
+            CustomerCategory category = await context.Categories.SingleAsync(c => c.Id == BasicId);
+            context.Categories.Remove(category);
+            await context.SaveChangesAsync();
+        }
+
+        // Adds a customer in Basic category directly through the repository.
         public async Task<Customer> AddCustomerAsync(string name, bool active = true, int balance = 0)
         {
             Customer customer = new(BasicId, name, balance, isActive: active);
@@ -659,12 +741,42 @@ public class CustomerServiceTests(ITestOutputHelper output)
             return customer;
         }
 
-        // Clears SQLite connection pool and deletes the temporary database file.
         public ValueTask DisposeAsync()
         {
-            TestDatabasePool.Clear(_path);
-            File.Delete(_path);
+            _database.Dispose();
             return ValueTask.CompletedTask;
         }
+    }
+
+    // ==========================================
+    // CANCELLATION TEST DOUBLE (Cancels after a real transactional card insert)
+    // ==========================================
+
+    private sealed class CancellingCardRepository(ICardRepository inner, CancellationTokenSource source)
+        : ICardRepository
+    {
+        public Task<IReadOnlyList<LoyaltyCard>> GetAllAsync(CancellationToken cancellationToken = default) =>
+            inner.GetAllAsync(cancellationToken);
+
+        public Task<LoyaltyCard?> GetByIdAsync(int cardId, CancellationToken cancellationToken = default) =>
+            inner.GetByIdAsync(cardId, cancellationToken);
+
+        public Task<IReadOnlyList<LoyaltyCard>> GetByCustomerIdAsync(int customerId, CancellationToken cancellationToken = default) =>
+            inner.GetByCustomerIdAsync(customerId, cancellationToken);
+
+        public Task<int> AddAsync(LoyaltyCard card, CancellationToken cancellationToken = default) =>
+            inner.AddAsync(card, cancellationToken);
+
+        public async Task<int> AddAsync(LoyaltyCard card, object? transaction, CancellationToken cancellationToken = default)
+        {
+            // First perform the real database insert using the shared transaction.
+            int id = await inner.AddAsync(card, transaction, cancellationToken);
+            Assert.True(id > 0);
+            source.Cancel();
+            return id;
+        }
+
+        public Task<bool> SetActiveStatusAsync(int cardId, bool isActive, CancellationToken cancellationToken = default) =>
+            inner.SetActiveStatusAsync(cardId, isActive, cancellationToken);
     }
 }
