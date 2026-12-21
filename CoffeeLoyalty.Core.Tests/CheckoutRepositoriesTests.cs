@@ -11,9 +11,10 @@ using CoffeeLoyalty.Core.DTOs;
 using CoffeeLoyalty.Core.Interfaces.Repositories;
 using CoffeeLoyalty.Core.Models;
 using CoffeeLoyalty.Core.Repositories;
-using Microsoft.Data.Sqlite;
 using Xunit;
 using Xunit.Abstractions;
+using CoffeeLoyalty.Core.Enums;
+using Microsoft.EntityFrameworkCore;
 
 namespace CoffeeLoyalty.Core.Tests;
 
@@ -179,94 +180,96 @@ public class CheckoutRepositoriesTests(ITestOutputHelper output)
         ]));
     }
 
-    // Temporary SQLite database with all project schemas and seed data (customer, card, employee, two drinks).
+    // ==========================================
+    // TEST DATABASE (EF Core migrations and isolated seed data)
+    // ==========================================
+
+    // Provides a project-local SQLite database for checkout repository tests.
     private sealed class TestSqliteContext : IAsyncDisposable
     {
-        // Path to temporary SQLite database file.
-        private readonly string _dbPath;
+        private readonly EfTestDatabase _database;
 
-        // Connection factory for the test database.
-        public SqliteConnectionFactory Factory { get; }
+        // Reuses the EF Core context factory for all repositories.
+        public CoffeeLoyaltyDbContextFactory Factory => _database.Factory;
 
-        // Seeded customer ID.
+        // Keeps the original test identifiers unchanged.
         public int CustomerId { get; } = 10;
-
-        // Seeded loyalty card ID.
         public int CardId { get; } = 100;
-
-        // Seeded Espresso drink ID.
         public int EspressoId { get; } = 1;
-
-        // Seeded Latte drink ID.
         public int LatteId { get; } = 2;
 
-        // Stores path and connection factory for the temporary database.
-        private TestSqliteContext(string dbPath, SqliteConnectionFactory factory)
+        private TestSqliteContext(EfTestDatabase database)
         {
-            _dbPath = dbPath;
-            Factory = factory;
+            _database = database;
         }
 
-        // Creates temporary SQLite database, loads all schemas, and inserts seed rows.
+        // Applies migrations and inserts only the records required by these tests.
         public static async Task<TestSqliteContext> CreateAsync()
         {
-            string path = Path.Combine(Path.GetTempPath(), $"coffeeloyalty_repo_{Guid.NewGuid():N}.db");
-            SqliteConnectionFactory factory = new(path);
+            var database = new EfTestDatabase();
+            var testContext = new TestSqliteContext(database);
 
-            await using SqliteConnection connection = factory.OpenConnection();
-            string[] schemas =
-            [
-                "CategoriesSchema.sql",
-                "CustomersSchema.sql",
-                "CardsSchema.sql",
-                "EmployeesSchema.sql",
-                "DrinksSchema.sql",
-                "PurchasesSchema.sql",
-                "PurchaseItemSchema.sql",
-                "UserDrinkSchema.sql",
-                "LogsSchema.sql"
-            ];
-
-            // Run each embedded SQL schema script.
-            foreach (string schema in schemas)
+            try
             {
-                using Stream stream = typeof(DatabaseInitializer).Assembly
-                    .GetManifestResourceStream($"CoffeeLoyalty.Core.data.schemas.{schema}")!;
-                using StreamReader reader = new(stream);
-                await using SqliteCommand cmd = connection.CreateCommand();
-                cmd.CommandText = await reader.ReadToEndAsync();
-                await cmd.ExecuteNonQueryAsync();
+                await using var context = database.Factory.CreateDbContext();
+
+                // Create the database schema using real EF Core migrations.
+                await context.Database.MigrateAsync();
+
+                // Insert the original test fixtures through EF Core.
+                context.Categories.Add(new CustomerCategory("General", 5.0m, 0)
+                {
+                    Id = 1
+                });
+
+                context.Employees.Add(new Employee("Barista", UserRole.Cashier, "hash")
+                {
+                    Id = 1
+                });
+
+                context.Drinks.AddRange(
+                    new Drink("Espresso", 2.50m, "Coffee")
+                    {
+                        Id = testContext.EspressoId
+                    },
+                    new Drink("Latte", 5.50m, "Coffee")
+                    {
+                        Id = testContext.LatteId
+                    });
+
+                context.Customers.Add(new Customer(
+                    categoryId: 1,
+                    customerName: "Client One",
+                    bonusBalance: 25,
+                    timeStamp: new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc))
+                {
+                    Id = testContext.CustomerId
+                });
+
+                context.Cards.Add(new LoyaltyCard(testContext.CustomerId)
+                {
+                    Id = testContext.CardId
+                });
+
+                await context.SaveChangesAsync();
+
+                return testContext;
             }
-
-            // Seed initial category, employee, drinks, customer, and card.
-            await using SqliteCommand seed = connection.CreateCommand();
-            seed.CommandText = """
-                INSERT INTO CATEGORIES (categoryID, categoryName, bonusAccrualRate, upgradeThreshold)
-                VALUES (1, 'General', 5.0, 0);
-                INSERT INTO EMPLOYEES (employeeID, employeeName, employeeRole, employeePassword, isActive)
-                VALUES (1, 'Barista', 'Cashier', 'hash', 1);
-                INSERT INTO DRINKS (drinkID, drinkName, drinkPrice, drinkType, isActive)
-                VALUES
-                    (1, 'Espresso', 2.50, 'Coffee', 1),
-                    (2, 'Latte', 5.50, 'Coffee', 1);
-                INSERT INTO CUSTOMERS (customerID, categoryID, customerName, bonusBalance, isActive, timeStamp)
-                VALUES (10, 1, 'Client One', 25, 1, '2026-01-01T00:00:00Z');
-                INSERT INTO CARDS (cardID, customerID, isActive)
-                VALUES (100, 10, 1);
-                """;
-            await seed.ExecuteNonQueryAsync();
-
-            return new TestSqliteContext(path, factory);
+            catch
+            {
+                // Remove the test database even if initialization fails.
+                database.Dispose();
+                throw;
+            }
         }
 
-        // Clears SQLite connection pool and deletes the temporary database file.
+        // ==========================================
+        // CLEANUP (Releases and removes the isolated database)
+        // ==========================================
+
         public ValueTask DisposeAsync()
         {
-            TestDatabasePool.Clear(_dbPath);
-            if (File.Exists(_dbPath))
-            {
-                File.Delete(_dbPath);
-            }
+            _database.Dispose();
 
             return ValueTask.CompletedTask;
         }
