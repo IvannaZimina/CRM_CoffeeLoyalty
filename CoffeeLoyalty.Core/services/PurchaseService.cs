@@ -1,5 +1,5 @@
 ﻿using CoffeeLoyalty.Core.Enums;
-using CoffeeLoyalty.Core.Data;
+using CoffeeLoyalty.Core.Interfaces.Data;
 using CoffeeLoyalty.Core.DTOs;
 using CoffeeLoyalty.Core.interfaces.services;
 using CoffeeLoyalty.Core.Interfaces.Repositories;
@@ -7,8 +7,6 @@ using CoffeeLoyalty.Core.Interfaces.Services;
 using CoffeeLoyalty.Core.Models;
 using CoffeeLoyalty.Core.resources;
 using CoffeeLoyalty.Core.Validation;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 using System.Data;
 using System.Diagnostics;
 
@@ -18,7 +16,7 @@ namespace CoffeeLoyalty.Core.Services;
 public class PurchaseService : IPurchaseService
 {
     // ==========================================
-    // DEPENDENCIES (Repositories, business services and EF Core context factory)
+    // DEPENDENCIES (Repositories, business services and transaction factory)
     // ==========================================
 
     private const string AuditObjectType = "Purchase";
@@ -32,9 +30,9 @@ public class PurchaseService : IPurchaseService
     private readonly IBonusService _bonusService;
     private readonly IAuthService _authService;
     private readonly ILogService _logService;
-    private readonly IDbContextFactory<CoffeeLoyaltyDbContext>? _contextFactory;
+    private readonly ITransactionFactory? _transactionFactory;
 
-    // Preserve the existing constructor contract. Checkout requires a connection factory.
+    // Checkout requires a transaction factory.
     // All repositories must use the same database as this factory.
     public PurchaseService(
         IPurchaseRepository purchaseRepository,
@@ -46,7 +44,7 @@ public class PurchaseService : IPurchaseService
         IBonusService bonusService,
         IAuthService authService,
         ILogService logService,
-        IDbContextFactory<CoffeeLoyaltyDbContext>? connectionFactory = null)
+        ITransactionFactory? transactionFactory = null)
     {
         _purchaseRepository = purchaseRepository ?? throw new ArgumentNullException(nameof(purchaseRepository));
         _purchaseItemRepository = purchaseItemRepository ?? throw new ArgumentNullException(nameof(purchaseItemRepository));
@@ -57,7 +55,7 @@ public class PurchaseService : IPurchaseService
         _bonusService = bonusService ?? throw new ArgumentNullException(nameof(bonusService));
         _authService = authService ?? throw new ArgumentNullException(nameof(authService));
         _logService = logService ?? throw new ArgumentNullException(nameof(logService));
-        _contextFactory = connectionFactory;
+        _transactionFactory = transactionFactory;
     }
 
     // ==========================================
@@ -142,22 +140,20 @@ public class PurchaseService : IPurchaseService
             return PurchaseResult.Failure(CoreResources.PurchaseItemCollectionEmpty, "EMPTY_CART");
 
         // Never permit persistence without a transaction, even if the optional factory was omitted.
-        if (_contextFactory is null)
+        if (_transactionFactory is null)
             return PurchaseResult.Failure(CoreResources.ErrorPurchaseProcessingFailed, "PURCHASE_PROCESS_ERROR");
 
         cancellationToken.ThrowIfCancellationRequested();
-        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-        // Reserve the SQLite writer before reading prices, cards or balances.
+        // Reserve the database writer before reading prices, cards or balances.
         // Existing read methods use separate connections to the same database.
         // The reservation prevents another writer from changing those committed rows.
         // Disposing an uncommitted transaction rolls back all its writes.
-        // Serializable uses a non-deferred SQLite transaction, preserving the writer reservation.
-        await using var transaction = await context.Database.BeginTransactionAsync(
-            IsolationLevel.Serializable, cancellationToken);
+        // Serializable preserves the writer reservation in the current persistence implementation.
+        await using var transaction = await _transactionFactory.BeginAsync(cancellationToken, IsolationLevel.Serializable);
 
-        // Enlist all repository writes in the EF Core-owned provider transaction.
-        var sharedTransaction = transaction.GetDbTransaction();
+        // Enlist all repository writes in the shared transaction.
+        var sharedTransaction = transaction.RepositoryTransaction;
         cancellationToken.ThrowIfCancellationRequested();
 
         List<CartItem> lineItems = [];

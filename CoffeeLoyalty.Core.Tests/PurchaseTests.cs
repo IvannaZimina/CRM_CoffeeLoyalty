@@ -1,4 +1,5 @@
-﻿// Overview of what is checked in this file:
+﻿using CoffeeLoyalty.Infrastructure.Data;
+// Overview of what is checked in this file:
 // 1. Purchase model validation and walk-in vs. card orders.
 // 2. PurchaseRepository persistence, lookup, and NOT_FOUND handling.
 // 3. Walk-in checkout receipt and line items.
@@ -604,7 +605,7 @@ public class PurchaseTests
 
             Service = new PurchaseService(Purchases, PurchaseItems, UserDrinks,
                 new DrinkRepository(factory), new CardRepository(factory), serviceCustomers,
-                new BonusService(), authService, logService, omitFactory ? null : factory);
+                new BonusService(), authService, logService, omitFactory ? null : new EfTransactionFactory(factory));
         }
 
         public static async Task<PurchaseTestDb> CreateAsync(UserRole? role,

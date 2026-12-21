@@ -1,4 +1,5 @@
-﻿// Overview of what is checked in this file:
+﻿using CoffeeLoyalty.Infrastructure.Data;
+// Overview of what is checked in this file:
 // 1. Denying unauthenticated export, validation, and import.
 // 2. Denying export for non-Manager roles.
 // 3. Exporting all sections to JSON as Manager.
@@ -59,7 +60,7 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         using EfTestDatabase database = new();
         DataTransferService service = new(
             drinkRepo, customerRepo, cardRepo, purchaseRepo, logRepo,
-            authService, logService, database.Factory);
+            authService, logService, new EfTransactionFactory(database.Factory));
 
         string tempFile = Path.ChangeExtension(database.DatabasePath, ".json");
 
@@ -131,7 +132,7 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         DataTransferService service = new(
             drinkRepo, new FakeCustomerRepository(), new FakeCardRepository(),
             new FakePurchaseRepository(), new FakeLogRepository(),
-            authService, logService, database.Factory);
+            authService, logService, new EfTransactionFactory(database.Factory));
 
         string dummyPath = Path.ChangeExtension(database.DatabasePath, ".json");
 
@@ -206,7 +207,7 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
             new FakeCardRepository([card1]),
             new FakePurchaseRepository([purchase1]),
             new FakeLogRepository([logEntry1]),
-            authService, logService, database.Factory);
+            authService, logService, new EfTransactionFactory(database.Factory));
 
         string tempFile = Path.ChangeExtension(database.DatabasePath, ".json");
 
@@ -284,7 +285,7 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         DataTransferService service = new(
             new FakeDrinkRepository(), new FakeCustomerRepository(), new FakeCardRepository(),
             new FakePurchaseRepository(), new FakeLogRepository(),
-            authService, logService, database.Factory);
+            authService, logService, new EfTransactionFactory(database.Factory));
 
         DataTransferPayloadDto payload = new()
         {
@@ -372,7 +373,7 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         DataTransferService service = new(
             new FakeDrinkRepository([existingDrink]), new FakeCustomerRepository(), new FakeCardRepository(),
             new FakePurchaseRepository(), new FakeLogRepository(),
-            authService, logService, database.Factory);
+            authService, logService, new EfTransactionFactory(database.Factory));
 
         DataTransferPayloadDto invalidPayload = new()
         {
@@ -448,7 +449,7 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         using EfTestDatabase database = new();
         DataTransferService service = new(
             drinkRepo, customerRepo, cardRepo, new FakePurchaseRepository(), new FakeLogRepository(),
-            authService, logService, database.Factory);
+            authService, logService, new EfTransactionFactory(database.Factory));
 
         DataTransferPayloadDto payload = new()
         {

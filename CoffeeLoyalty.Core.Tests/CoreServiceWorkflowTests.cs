@@ -1,4 +1,5 @@
-﻿// Overview of what is checked in this file:
+﻿using CoffeeLoyalty.Infrastructure.Data;
+// Overview of what is checked in this file:
 // 1. Customer registration and purchase using the generated loyalty card.
 // 2. Manager card blocking and rejection of checkout with a blocked card.
 // 3. Cashier export denial and Manager import of a replacement card for the same customer.
@@ -67,12 +68,12 @@ public sealed class CoreServiceWorkflowTests(ITestOutputHelper output)
             LogService logService = new(logs, session);
             AuthService auth = new(new EmployeeRepository(factory), logService, session);
             CustomerService customerService = new(customers, cards, new CategoryRepository(factory),
-                auth, logService, factory);
+                auth, logService, new EfTransactionFactory(factory));
             PurchaseService purchaseService = new(purchases, new PurchaseItemRepository(factory),
                 new UserDrinkRepository(factory), drinks, cards, customers, new BonusService(),
-                auth, logService, factory);
+                auth, logService, new EfTransactionFactory(factory));
             DataTransferService transferService = new(drinks, customers, cards, purchases,
-                logs, auth, logService, factory);
+                logs, auth, logService, new EfTransactionFactory(factory));
 
             // Cashier registers a new customer and performs the first purchase.
             session.SetCurrentEmployee(cashier);
