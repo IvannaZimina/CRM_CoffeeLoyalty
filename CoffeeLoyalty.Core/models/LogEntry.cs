@@ -16,6 +16,11 @@ public class LogEntry : BaseEntity
     private string _description = string.Empty;
     private DateTime _timeStamp;
 
+    // Used by EF Core to materialize an existing database record.
+    private LogEntry()
+    {
+    }
+
     // Creates a log entry with the required event information.
     // ObjectId is optional because some events are system-wide.
     // If no timestamp is provided, the current UTC time is used.

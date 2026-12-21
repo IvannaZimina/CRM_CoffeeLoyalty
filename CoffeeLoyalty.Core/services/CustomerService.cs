@@ -6,7 +6,8 @@ using CoffeeLoyalty.Core.Interfaces.Repositories;
 using CoffeeLoyalty.Core.Interfaces.Services;
 using CoffeeLoyalty.Core.Models;
 using CoffeeLoyalty.Core.resources;
-using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using System.Diagnostics;
 using System.Globalization;
 
@@ -15,29 +16,33 @@ namespace CoffeeLoyalty.Core.Services;
 // Coordinates customer profiles, loyalty cards, permissions and audit events.
 public sealed class CustomerService : ICustomerService
 {
+    // ==========================================
+    // DEPENDENCIES (Repositories, authorization, logging and EF Core factory)
+    // ==========================================
+
     private readonly ICustomerRepository _customers;
     private readonly ICardRepository _cards;
     private readonly ICategoryRepository _categories;
     private readonly IAuthService _auth;
     private readonly ILogService _logs;
-    private readonly SqliteConnectionFactory _connectionFactory;
+    private readonly IDbContextFactory<CoffeeLoyaltyDbContext> _contextFactory;
 
     // All repositories and the transaction factory must use the same database.
     public CustomerService(
         ICustomerRepository customers, ICardRepository cards,
         ICategoryRepository categories, IAuthService auth,
-        ILogService logs, SqliteConnectionFactory connectionFactory)
+        ILogService logs, IDbContextFactory<CoffeeLoyaltyDbContext> connectionFactory)
     {
         _customers = customers ?? throw new ArgumentNullException(nameof(customers));
         _cards = cards ?? throw new ArgumentNullException(nameof(cards));
         _categories = categories ?? throw new ArgumentNullException(nameof(categories));
         _auth = auth ?? throw new ArgumentNullException(nameof(auth));
         _logs = logs ?? throw new ArgumentNullException(nameof(logs));
-        _connectionFactory = connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
+        _contextFactory = connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
     }
 
     // ==========================================
-    // CUSTOMER AND CARD LOOKUP
+    // CUSTOMER AND CARD LOOKUP (Listing, searching and card ownership)
     // ==========================================
 
     // Returns all customer accounts, including inactive ones.
@@ -104,7 +109,7 @@ public sealed class CustomerService : ICustomerService
                 categoriesById.TryGetValue(
                     customer.CategoryId, out string? categoryName);
 
-                string status = customer.IsActive ? "Active" : "Inactive";
+                string status = customer.IsActive ? CoreResources.StatusActive : CoreResources.StatusInactive;
 
                 // Match customer fields and related loyalty information.
                 bool matches =
@@ -157,7 +162,7 @@ public sealed class CustomerService : ICustomerService
         }, cancellationToken);
 
     // ==========================================
-    // REGISTRATION AND CARD ISSUANCE
+    // REGISTRATION AND CARD ISSUANCE (Atomic creation of customers and cards)
     // ==========================================
 
     // Registers a customer using the configured initial category.
@@ -201,17 +206,21 @@ public sealed class CustomerService : ICustomerService
         Customer pending = new(customer.CategoryId, customer.CustomerName, birthDate: customer.BirthDate);
         LoyaltyCard card;
         int customerId;
-        await using (SqliteConnection connection = _connectionFactory.OpenConnection())
-        await using (SqliteTransaction transaction = connection.BeginTransaction())
+        await using (var context = await _contextFactory.CreateDbContextAsync(token))
+        await using (var transaction = await context.Database.BeginTransactionAsync(token))
         {
-            customerId = await _customers.AddAsync(pending, transaction, token);
+            // Share the provider transaction with the existing repository contracts.
+            // Disposing the EF Core transaction rolls back any uncommitted changes.
+            var sharedTransaction = transaction.GetDbTransaction();
+            customerId = await _customers.AddAsync(pending, sharedTransaction, token);
             if (customerId <= 0) throw new InvalidOperationException();
             card = new LoyaltyCard(customerId);
-            int cardId = await _cards.AddAsync(card, transaction, token);
+            int cardId = await _cards.AddAsync(card, sharedTransaction, token);
             if (cardId <= 0) throw new InvalidOperationException();
             card.Id = cardId;
             token.ThrowIfCancellationRequested();
-            await transaction.CommitAsync(token);
+            // Once commit starts, finish it without cancellation to avoid an ambiguous result.
+            await transaction.CommitAsync(CancellationToken.None);
         }
         customer.Id = customerId;
         customer.TimeStamp = pending.TimeStamp;
@@ -228,18 +237,19 @@ public sealed class CustomerService : ICustomerService
             {
                 if (customerId <= 0) return Invalid<LoyaltyCard>();
                 LoyaltyCard card;
-                await using (SqliteConnection connection = _connectionFactory.OpenConnection())
-                await using (SqliteTransaction transaction = connection.BeginTransaction())
+                await using (var context = await _contextFactory.CreateDbContextAsync(cancellationToken))
+                await using (var transaction = await context.Database.BeginTransactionAsync(cancellationToken))
                 {
                     Customer? customer = await _customers.GetByIdAsync(customerId, cancellationToken);
                     if (customer is null) return NotFound<LoyaltyCard>();
                     if (!customer.IsActive) return Inactive<LoyaltyCard>();
                     card = new LoyaltyCard(customerId);
-                    int id = await _cards.AddAsync(card, transaction, cancellationToken);
+                    int id = await _cards.AddAsync(card, transaction.GetDbTransaction(), cancellationToken);
                     if (id <= 0) throw new InvalidOperationException();
                     card.Id = id;
                     cancellationToken.ThrowIfCancellationRequested();
-                    await transaction.CommitAsync(cancellationToken);
+                    // Finish the commit once the final cancellation check has passed.
+                    await transaction.CommitAsync(CancellationToken.None);
                 }
                 await AuditAsync(false, "CARDS", LogActionType.LogCardIssued, CoreResources.LogCardIssued, card.Id);
                 return OperationResult<LoyaltyCard>.Success(card);
@@ -254,7 +264,7 @@ public sealed class CustomerService : ICustomerService
     }
 
     // ==========================================
-    // MANAGER-ONLY CHANGES
+    // MANAGER-ONLY CHANGES (Profile, category and status updates)
     // ==========================================
 
     // Updates personal details only; balance, category, status and registration date are preserved.
@@ -286,16 +296,17 @@ public sealed class CustomerService : ICustomerService
     private async Task<OperationResult> EditCustomerAsync(
         int customerId, Action<Customer> edit, LogActionType action, string description, CancellationToken token)
     {
-        await using (SqliteConnection connection = _connectionFactory.OpenConnection())
-        await using (SqliteTransaction transaction = connection.BeginTransaction())
+        await using (var context = await _contextFactory.CreateDbContextAsync(token))
+        await using (var transaction = await context.Database.BeginTransactionAsync(token))
         {
             // The repository reads the committed row on a separate connection under the write reservation.
             Customer? saved = await _customers.GetByIdAsync(customerId, token);
             if (saved is null) return NotFound();
             edit(saved);
-            if (!await _customers.UpdateAsync(saved, transaction, token)) return NotFound();
+            if (!await _customers.UpdateAsync(saved, transaction.GetDbTransaction(), token)) return NotFound();
             token.ThrowIfCancellationRequested();
-            await transaction.CommitAsync(token);
+            // Once commit starts, finish it without cancellation to avoid an ambiguous result.
+            await transaction.CommitAsync(CancellationToken.None);
         }
         await AuditAsync(false, "CUSTOMERS", action, description, customerId);
         return OperationResult.Success();
@@ -326,7 +337,7 @@ public sealed class CustomerService : ICustomerService
         }, cancellationToken);
 
     // ==========================================
-    // VALIDATION, PERMISSIONS AND LOGGING
+    // VALIDATION, PERMISSIONS AND LOGGING (Structured results and audit events)
     // ==========================================
 
     private Task<OperationResult<T>> ReadAsync<T>(string operation, Func<Task<OperationResult<T>>> work,

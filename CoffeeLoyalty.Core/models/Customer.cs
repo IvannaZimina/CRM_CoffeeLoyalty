@@ -13,6 +13,11 @@ public class Customer : BaseEntity, IActivatable
     private int _bonusBalance;
     private DateTime _timeStamp;
 
+    // Used by EF Core to materialize an existing database record.
+    private Customer()
+    {
+    }
+
     // Creates a customer with a required category and name.
     // New customers start with zero bonuses and an active account by default.
     public Customer(

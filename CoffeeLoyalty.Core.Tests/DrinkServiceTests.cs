@@ -89,7 +89,7 @@ public class DrinkServiceTests(ITestOutputHelper output) // Defines unit test cl
                 ("User role attempting full menu read", UserRole.Cashier.ToString(), "Cashier (Manager required)"), // Records caller role
                 ("Whether GetAllDrinksAsync succeeded", result.IsSuccess.ToString(), "False (access denied)"), // Records denied call result
                 ("Error code returned for Cashier", result.ErrorCode ?? "none", "FORBIDDEN"), // Records returned error code
-                ("Drinks stored in repository", repo.GetAllAsync().Result.Value!.Count.ToString(), "2 drinks untouched"), // Records repository item count
+                ("Drinks stored in repository", (await repo.GetAllAsync()).Value!.Count.ToString(), "2 drinks untouched"), // Records repository item count
                 ("Number of error logs recorded", logs.ErrorEntries.Count.ToString(), ">= 1 error logged"), // Records error log count
                 ("Action type recorded in error log", logs.ErrorEntries[0].ActionType, "Error entry recorded") // Records logged action type
             ]));

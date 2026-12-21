@@ -3,6 +3,9 @@ using System.Diagnostics;
 using CoffeeLoyalty.Core.Data;
 using CoffeeLoyalty.Core.resources;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using System.Data;
 using System.Text.Json;
 using CoffeeLoyalty.Core.DTOs;
 using CoffeeLoyalty.Core.Enums;
@@ -17,6 +20,10 @@ namespace CoffeeLoyalty.Core.Services;
 // Service class that handles exporting data to JSON, validating import files, and importing records into repositories.
 public class DataTransferService : IDataTransferService
 {
+    // ==========================================
+    // CONFIGURATION (Payload version, serialization and dependencies)
+    // ==========================================
+
     // Expected JSON payload schema version supported by this service.
     private const string SupportedPayloadVersion = "1.0";
 
@@ -37,7 +44,7 @@ public class DataTransferService : IDataTransferService
     private readonly ILogRepository _logRepository;
     private readonly IAuthService _authService;
     private readonly ILogService _logService;
-    private readonly SqliteConnectionFactory _connectionFactory;
+    private readonly IDbContextFactory<CoffeeLoyaltyDbContext> _contextFactory;
 
     public DataTransferService(
         IDrinkRepository drinkRepository,
@@ -47,7 +54,7 @@ public class DataTransferService : IDataTransferService
         ILogRepository logRepository,
         IAuthService authService,
         ILogService logService,
-        SqliteConnectionFactory connectionFactory)
+        IDbContextFactory<CoffeeLoyaltyDbContext> connectionFactory)
     {
         _drinkRepository = drinkRepository ?? throw new ArgumentNullException(nameof(drinkRepository));
         _customerRepository = customerRepository ?? throw new ArgumentNullException(nameof(customerRepository));
@@ -56,8 +63,12 @@ public class DataTransferService : IDataTransferService
         _logRepository = logRepository ?? throw new ArgumentNullException(nameof(logRepository));
         _authService = authService ?? throw new ArgumentNullException(nameof(authService));
         _logService = logService ?? throw new ArgumentNullException(nameof(logService));
-        _connectionFactory = connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
+        _contextFactory = connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
     }
+
+    // ==========================================
+    // JSON EXPORT (Manager access and serialization)
+    // ==========================================
 
     // Exports all domain datasets (Drinks, Customers, Cards, Purchases, Logs) to a JSON file at filePath.
     public async Task<OperationResult<int>> ExportToJsonAsync(
@@ -71,7 +82,7 @@ public class DataTransferService : IDataTransferService
         if (!accessCheck.IsSuccess)
         {
             return OperationResult<int>.Failure(
-                accessCheck.ErrorMessage ?? "Access denied.",
+                accessCheck.ErrorMessage ?? CoreResources.ErrorJsonTransferAccessDenied,
                 accessCheck.ErrorCode);
         }
 
@@ -81,12 +92,12 @@ public class DataTransferService : IDataTransferService
             await _logService.LogErrorAsync(
                 objectType: LogObjectType,
                 actionType: LogActionType.ErrorExportInvalidPath,
-                description: pathCheck.ErrorMessage ?? "Invalid export file path.",
+                description: pathCheck.ErrorMessage ?? CoreResources.ErrorJsonExportInvalidPath,
                 objectId: null,
                 cancellationToken: cancellationToken);
 
             return OperationResult<int>.Failure(
-                pathCheck.ErrorMessage ?? "Invalid export file path.",
+                pathCheck.ErrorMessage ?? CoreResources.ErrorJsonExportInvalidPath,
                 pathCheck.ErrorCode);
         }
 
@@ -145,9 +156,8 @@ public class DataTransferService : IDataTransferService
             await _logService.LogInfoAsync(
                 objectType: LogObjectType,
                 actionType: LogActionType.LogExportJson,
-                description: $"Exported {exportedCount} records to '{Path.GetFileName(filePath)}' " +
-                             $"(Drinks: {payload.Drinks.Count}, Customers: {payload.Customers.Count}, " +
-                             $"Cards: {payload.Cards.Count}, Purchases: {payload.Purchases.Count}, Logs: {payload.Logs.Count}).",
+                description: string.Format(CoreResources.LogJsonExportCompleted, exportedCount, Path.GetFileName(filePath), payload.Drinks.Count,
+                    payload.Customers.Count, payload.Cards.Count, payload.Purchases.Count, payload.Logs.Count),
                 objectId: null,
                 cancellationToken: cancellationToken);
 
@@ -176,6 +186,10 @@ public class DataTransferService : IDataTransferService
         }
     }
 
+    // ==========================================
+    // IMPORT VALIDATION (Schema, fields, duplicates and references)
+    // ==========================================
+
     // Validates an import JSON file (existence, syntax, schema version, fields, duplicates, references) without writing to DB.
     public async Task<OperationResult<IReadOnlyList<string>>> ValidateImportAsync(
         string filePath,
@@ -203,7 +217,7 @@ public class DataTransferService : IDataTransferService
         if (!accessCheck.IsSuccess)
         {
             return OperationResult<ValidatedImport>.Failure(
-                accessCheck.ErrorMessage ?? "Access denied.",
+                accessCheck.ErrorMessage ?? CoreResources.ErrorJsonTransferAccessDenied,
                 accessCheck.ErrorCode);
         }
 
@@ -213,12 +227,12 @@ public class DataTransferService : IDataTransferService
             await _logService.LogErrorAsync(
                 objectType: LogObjectType,
                 actionType: LogActionType.ErrorImportValidation,
-                description: pathCheck.ErrorMessage ?? "Invalid import file path.",
+                description: pathCheck.ErrorMessage ?? CoreResources.ErrorJsonImportInvalidPath,
                 objectId: null,
                 cancellationToken: cancellationToken);
 
             return OperationResult<ValidatedImport>.Failure(
-                pathCheck.ErrorMessage ?? "Invalid import file path.",
+                pathCheck.ErrorMessage ?? CoreResources.ErrorJsonImportInvalidPath,
                 pathCheck.ErrorCode);
         }
 
@@ -227,7 +241,7 @@ public class DataTransferService : IDataTransferService
             string content = await File.ReadAllTextAsync(filePath, cancellationToken);
             if (!ValidationHelper.HasText(content))
             {
-                const string emptyError = "Import JSON file is empty.";
+                string emptyError = CoreResources.ErrorJsonImportEmpty;
 
                 await _logService.LogErrorAsync(
                     objectType: LogObjectType,
@@ -245,7 +259,7 @@ public class DataTransferService : IDataTransferService
 
             if (payload is null)
             {
-                const string nullPayloadError = "JSON payload could not be parsed into a valid transfer object.";
+                string nullPayloadError = CoreResources.ErrorJsonImportInvalidPayload;
 
                 await _logService.LogErrorAsync(
                     objectType: LogObjectType,
@@ -262,7 +276,7 @@ public class DataTransferService : IDataTransferService
 
             if (!string.Equals(payload.Version, SupportedPayloadVersion, StringComparison.OrdinalIgnoreCase))
             {
-                errors.Add($"Unsupported payload version '{payload.Version ?? "<null>"}'. Expected '{SupportedPayloadVersion}'.");
+                errors.Add(string.Format(CoreResources.ErrorJsonImportVersion, payload.Version ?? "<null>", SupportedPayloadVersion));
             }
 
             List<DrinkTransferDto>? drinksList = payload.Drinks;
@@ -271,7 +285,7 @@ public class DataTransferService : IDataTransferService
 
             if (drinksList is null || customersList is null || cardsList is null)
             {
-                errors.Add("Payload must contain Drinks, Customers, and Cards collections.");
+                errors.Add(CoreResources.ErrorJsonImportCollections);
             }
 
             if (errors.Count > 0)
@@ -328,11 +342,11 @@ public class DataTransferService : IDataTransferService
             for (int i = 0; i < drinksList!.Count; i++)
             {
                 DrinkTransferDto drink = drinksList[i];
-                if (drink is null) { errors.Add("Drinks[{i}]: Record cannot be null."); continue; }
+                if (drink is null) { errors.Add(string.Format(CoreResources.ErrorJsonImportNullRecord, "Drinks", i)); continue; }
 
                 if (!ValidationHelper.HasText(drink.DrinkName))
                 {
-                    errors.Add($"Drinks[{i}]: DrinkName is required.");
+                    errors.Add(string.Format(CoreResources.ErrorJsonImportFieldRequired, "Drinks", i, "DrinkName"));
                 }
                 else
                 {
@@ -340,62 +354,62 @@ public class DataTransferService : IDataTransferService
 
                     if (!batchDrinkNames.Add(normalizedName))
                     {
-                        errors.Add($"Drinks[{i}]: Duplicate DrinkName '{normalizedName}' inside import file.");
+                        errors.Add(string.Format(CoreResources.ErrorJsonImportDuplicateDrink, i, normalizedName));
                     }
 
                     if (existingDrinkNames.Contains(normalizedName))
                     {
-                        errors.Add($"Drinks[{i}]: Drink '{normalizedName}' already exists in database.");
+                        errors.Add(string.Format(CoreResources.ErrorJsonImportDrinkExists, i, normalizedName));
                     }
                 }
 
                 if (!drink.DrinkPrice.HasValue || !ValidationHelper.IsPositive(drink.DrinkPrice.Value))
                 {
-                    errors.Add($"Drinks[{i}]: DrinkPrice must be greater than zero.");
+                    errors.Add(string.Format(CoreResources.ErrorJsonImportDrinkPrice, i));
                 }
 
                 if (!ValidationHelper.HasText(drink.DrinkType))
                 {
-                    errors.Add($"Drinks[{i}]: DrinkType is required.");
+                    errors.Add(string.Format(CoreResources.ErrorJsonImportFieldRequired, "Drinks", i, "DrinkType"));
                 }
             }
 
             for (int i = 0; i < customersList!.Count; i++)
             {
                 CustomerTransferDto customer = customersList[i];
-                if (customer is null) { errors.Add("Customers[{i}]: Record cannot be null."); continue; }
+                if (customer is null) { errors.Add(string.Format(CoreResources.ErrorJsonImportNullRecord, "Customers", i)); continue; }
 
                 if (!ValidationHelper.HasText(customer.CustomerName))
                 {
-                    errors.Add($"Customers[{i}]: CustomerName is required.");
+                    errors.Add(string.Format(CoreResources.ErrorJsonImportFieldRequired, "Customers", i, "CustomerName"));
                 }
 
                 if (!customer.CategoryId.HasValue || !ValidationHelper.IsPositive(customer.CategoryId.Value))
                 {
-                    errors.Add($"Customers[{i}]: CategoryId must be a positive integer.");
+                    errors.Add(string.Format(CoreResources.ErrorJsonImportCategoryId, i));
                 }
 
                 if (customer.BonusBalance.HasValue && !ValidationHelper.IsNonNegative(customer.BonusBalance.Value))
                 {
-                    errors.Add($"Customers[{i}]: BonusBalance cannot be negative.");
+                    errors.Add(string.Format(CoreResources.ErrorJsonImportBonusBalance, i));
                 }
 
                 if (customer.Id.HasValue)
                 {
                     if (!ValidationHelper.IsPositive(customer.Id.Value))
                     {
-                        errors.Add($"Customers[{i}]: Id must be positive when specified.");
+                        errors.Add(string.Format(CoreResources.ErrorJsonImportIdPositive, "Customers", i));
                     }
                     else
                     {
                         if (!batchCustomerIds.Add(customer.Id.Value))
                         {
-                            errors.Add($"Customers[{i}]: Duplicate Id {customer.Id.Value} inside import file.");
+                            errors.Add(string.Format(CoreResources.ErrorJsonImportDuplicateId, "Customers", i, customer.Id.Value));
                         }
 
                         if (existingCustomerIds.Contains(customer.Id.Value))
                         {
-                            errors.Add($"Customers[{i}]: Customer with Id {customer.Id.Value} already exists.");
+                            errors.Add(string.Format(CoreResources.ErrorJsonImportIdExists, "Customers", i, "Customer", customer.Id.Value));
                         }
                     }
                 }
@@ -404,7 +418,7 @@ public class DataTransferService : IDataTransferService
             for (int i = 0; i < cardsList!.Count; i++)
             {
                 CardTransferDto card = cardsList[i];
-                if (card is null) { errors.Add("Cards[{i}]: Record cannot be null."); continue; }
+                if (card is null) { errors.Add(string.Format(CoreResources.ErrorJsonImportNullRecord, "Cards", i)); continue; }
                 bool hasValidCustomerRef = false;
 
                 if (card.CustomerId.HasValue && ValidationHelper.IsPositive(card.CustomerId.Value))
@@ -417,25 +431,25 @@ public class DataTransferService : IDataTransferService
 
                 if (!hasValidCustomerRef)
                 {
-                    errors.Add($"Cards[{i}]: CustomerId {card.CustomerId?.ToString(CultureInfo.InvariantCulture) ?? "<null>"} does not reference a valid existing or imported customer.");
+                    errors.Add(string.Format(CoreResources.ErrorJsonImportCardCustomer, i, card.CustomerId?.ToString(CultureInfo.InvariantCulture) ?? "<null>"));
                 }
 
                 if (card.Id.HasValue)
                 {
                     if (!ValidationHelper.IsPositive(card.Id.Value))
                     {
-                        errors.Add($"Cards[{i}]: Id must be positive when specified.");
+                        errors.Add(string.Format(CoreResources.ErrorJsonImportIdPositive, "Cards", i));
                     }
                     else
                     {
                         if (!batchCardIds.Add(card.Id.Value))
                         {
-                            errors.Add($"Cards[{i}]: Duplicate Id {card.Id.Value} inside import file.");
+                            errors.Add(string.Format(CoreResources.ErrorJsonImportDuplicateId, "Cards", i, card.Id.Value));
                         }
 
                         if (existingCardIds.Contains(card.Id.Value))
                         {
-                            errors.Add($"Cards[{i}]: Card with Id {card.Id.Value} already exists.");
+                            errors.Add(string.Format(CoreResources.ErrorJsonImportIdExists, "Cards", i, "Card", card.Id.Value));
                         }
                     }
                 }
@@ -443,7 +457,7 @@ public class DataTransferService : IDataTransferService
 
             if ((payload.Purchases?.Count ?? 0) > 0 || (payload.Logs?.Count ?? 0) > 0)
             {
-                warnings.Add("Purchases and Logs sections in import files are ignored to preserve receipt and audit history.");
+                warnings.Add(CoreResources.WarningJsonImportIgnoredHistory);
             }
 
             if (errors.Count > 0)
@@ -453,7 +467,7 @@ public class DataTransferService : IDataTransferService
                 await _logService.LogErrorAsync(
                     objectType: LogObjectType,
                     actionType: LogActionType.ErrorImportValidation,
-                    description: $"Validation failed for '{Path.GetFileName(filePath)}': {combinedErrors}",
+                    description: string.Format(CoreResources.LogJsonImportValidationFailed, Path.GetFileName(filePath), combinedErrors),
                     objectId: null,
                     cancellationToken: cancellationToken);
 
@@ -485,7 +499,11 @@ public class DataTransferService : IDataTransferService
         }
     }
 
-    // Imports the same validated payload using one mandatory SQLite transaction.
+    // ==========================================
+    // JSON IMPORT (Atomic persistence and customer ID mapping)
+    // ==========================================
+
+    // Imports the exact validated payload using one mandatory EF Core transaction.
     public async Task<OperationResult<int>> ImportFromJsonAsync(
         string filePath,
         CancellationToken cancellationToken = default)
@@ -510,15 +528,19 @@ public class DataTransferService : IDataTransferService
             Dictionary<int, int> customerIdMap = [];
 
             // Disposing an uncommitted transaction rolls back all inserts, including cancellation.
-            await using (SqliteConnection connection = _connectionFactory.OpenConnection())
-            await using (SqliteTransaction transaction = connection.BeginTransaction())
+            await using (var context = await _contextFactory.CreateDbContextAsync(cancellationToken))
+            await using (var transaction = await context.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken))
             {
+                // All repository writes enlist in the provider transaction owned by EF Core.
+                var sharedTransaction = transaction.GetDbTransaction();
+
                 foreach (DrinkTransferDto dto in payload.Drinks)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     Drink drink = new(dto.DrinkName!.Trim(), dto.DrinkPrice!.Value,
                         dto.DrinkType!.Trim(), dto.IsActive ?? true, dto.DrinkImageLink);
-                    OperationResult<Drink> added = await _drinkRepository.AddAsync(drink, transaction, cancellationToken);
+                    OperationResult<Drink> added = await _drinkRepository.AddAsync(drink, sharedTransaction, cancellationToken);
                     if (added.IsFailure || added.Value is null || added.Value.Id <= 0)
                         throw new InvalidOperationException(added.ErrorMessage);
                     importedCount++;
@@ -531,7 +553,7 @@ public class DataTransferService : IDataTransferService
                         customerName: dto.CustomerName!.Trim(), bonusBalance: dto.BonusBalance ?? 0,
                         birthDate: dto.BirthDate, isActive: dto.IsActive ?? true,
                         timeStamp: dto.TimeStamp ?? DateTime.UtcNow);
-                    int id = await _customerRepository.AddAsync(customer, transaction, cancellationToken);
+                    int id = await _customerRepository.AddAsync(customer, sharedTransaction, cancellationToken);
                     if (id <= 0) throw new InvalidOperationException();
                     if (dto.Id.HasValue) customerIdMap.Add(dto.Id.Value, id);
                     importedCount++;
@@ -549,13 +571,14 @@ public class DataTransferService : IDataTransferService
                         customerId = sourceId;
                     }
                     LoyaltyCard card = new(customerId, dto.IsActive ?? true);
-                    int id = await _cardRepository.AddAsync(card, transaction, cancellationToken);
+                    int id = await _cardRepository.AddAsync(card, sharedTransaction, cancellationToken);
                     if (id <= 0) throw new InvalidOperationException();
                     importedCount++;
                 }
 
                 cancellationToken.ThrowIfCancellationRequested();
-                await transaction.CommitAsync(cancellationToken);
+                // Finish commit once the final cancellation check has passed.
+                await transaction.CommitAsync(CancellationToken.None);
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -576,6 +599,10 @@ public class DataTransferService : IDataTransferService
             payload.Drinks.Count, payload.Customers.Count, payload.Cards.Count));
         return OperationResult<int>.Success(importedCount);
     }
+
+    // ==========================================
+    // AUDIT (Best-effort import logging and export failure reporting)
+    // ==========================================
 
     private async Task AuditImportAsync(bool error, LogActionType action, string message)
     {
@@ -610,23 +637,27 @@ public class DataTransferService : IDataTransferService
 
 
 
+    // ==========================================
+    // ACCESS AND PATH VALIDATION (Manager-only operations and JSON files)
+    // ==========================================
+
     private async Task<OperationResult> EnsureManagerAccessAsync(
         string operationName,
         CancellationToken cancellationToken)
     {
         if (!_authService.IsAuthenticated || !_authService.HasPermission(UserRole.Manager))
         {
-            string currentRoleText = _authService.CurrentRole?.ToString() ?? "Unauthenticated";
+            string currentRoleText = _authService.CurrentRole?.ToString() ?? CoreResources.JsonTransferUnauthenticated;
 
             await _logService.LogErrorAsync(
                 objectType: LogObjectType,
                 actionType: LogActionType.ErrorAccessDenied,
-                description: $"Access denied for {operationName}. Required role: {UserRole.Manager}, current: {currentRoleText}.",
+                description: string.Format(CoreResources.LogJsonTransferAccessDenied, operationName, UserRole.Manager, currentRoleText),
                 objectId: null,
                 cancellationToken: cancellationToken);
 
             return OperationResult.Failure(
-                "Access denied. Only an authenticated Manager can perform data transfer operations.",
+                CoreResources.ErrorJsonTransferAccessDenied,
                 "ACCESS_DENIED");
         }
 
@@ -637,18 +668,18 @@ public class DataTransferService : IDataTransferService
     {
         if (!ValidationHelper.HasText(filePath))
         {
-            return OperationResult.Failure("File path cannot be empty.", "INVALID_FILE_PATH");
+            return OperationResult.Failure(CoreResources.ErrorJsonPathEmpty, "INVALID_FILE_PATH");
         }
 
         if (filePath.IndexOfAny(Path.GetInvalidPathChars()) >= 0)
         {
-            return OperationResult.Failure("File path contains invalid characters.", "INVALID_FILE_PATH");
+            return OperationResult.Failure(CoreResources.ErrorJsonPathInvalidCharacters, "INVALID_FILE_PATH");
         }
 
         string extension = Path.GetExtension(filePath);
         if (!string.Equals(extension, ".json", StringComparison.OrdinalIgnoreCase))
         {
-            return OperationResult.Failure("File must have a .json extension.", "INVALID_FILE_EXTENSION");
+            return OperationResult.Failure(CoreResources.ErrorJsonFileExtension, "INVALID_FILE_EXTENSION");
         }
 
         if (requireExistingFile && !File.Exists(filePath))
@@ -658,6 +689,10 @@ public class DataTransferService : IDataTransferService
 
         return OperationResult.Success();
     }
+
+    // ==========================================
+    // DTO MAPPING (Preserve the existing JSON format)
+    // ==========================================
 
     private static DrinkTransferDto MapDrinkToDto(Drink drink) => new()
     {
