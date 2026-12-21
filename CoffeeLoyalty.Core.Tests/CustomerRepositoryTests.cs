@@ -7,9 +7,13 @@
 // 6. Rolling back bonus balance updates inside a transaction.
 // 7. Committing bonus balance updates inside a transaction.
 // 8. Rolling back customer creation inside a transaction.
-// 9. Rejecting non-SQLite external transactions.
+// 9. Rejecting invalid and completed external transactions.
+// 10. Generating new IDs and preserving nullable birth dates and inactive status.
+// 11. Rejecting invalid category changes without changing the saved customer.
+// 12. Creating and updating a customer with a card in one shared transaction.
+// 13. Returning null or false for missing and invalid identifiers.
 
-// command for this file:
+// Command for this file:
 // dotnet test CoffeeLoyalty.Core.Tests/CoffeeLoyalty.Core.Tests.csproj --filter "FullyQualifiedName~CoffeeLoyalty.Core.Tests.CustomerRepositoryTests" --logger "console;verbosity=detailed"
 
 using CoffeeLoyalty.Core.Data;
@@ -17,16 +21,21 @@ using CoffeeLoyalty.Core.Models;
 using CoffeeLoyalty.Core.Repositories;
 using CoffeeLoyalty.Core.resources;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Xunit;
 using Xunit.Abstractions;
 
 namespace CoffeeLoyalty.Core.Tests;
 
-// Integration tests for CustomerRepository on real CATEGORIES, CUSTOMERS, and CARDS schemas.
+// Integration tests for CustomerRepository on the CATEGORIES, CUSTOMERS, and CARDS schemas created by EF Core migrations.
 public class CustomerRepositoryTests(ITestOutputHelper output)
 {
     // Prints test tables into console output.
     private readonly ITestOutputHelper _output = output;
+
+    // ==========================================
+    // CREATE AND READ (Customer data and generated ID)
+    // ==========================================
 
     // Adds a customer with all fields (padded name, bonuses, birth date, registration timestamp) and reads it back.
     // All fields return intact, name is trimmed to "O'Brien", customer is active, and table has one row.
@@ -58,6 +67,7 @@ public class CustomerRepositoryTests(ITestOutputHelper output)
             Assert.Equal(25, saved.BonusBalance);
             Assert.Equal(new DateOnly(1996, 5, 20), saved.BirthDate);
             Assert.Equal(registered, saved.TimeStamp);
+            Assert.Equal(DateTimeKind.Utc, saved.TimeStamp.Kind);
             Assert.True(saved.IsActive);
             Assert.Single(all);
 
@@ -68,32 +78,34 @@ public class CustomerRepositoryTests(ITestOutputHelper output)
                 ("Trimmed name", $"'{saved.CustomerName}'", "TRIMMED OK"),
                 ("Category / Balance", $"{saved.CategoryId} / {saved.BonusBalance}", "MATCHED OK"),
                 ("Birth / Registered", $"{saved.BirthDate:yyyy-MM-dd} / {saved.TimeStamp:O}", "ROUNDTRIP OK"),
-                ("Active / Rows", $"{saved.IsActive} / {all.Count}", "VERIFIED OK")
+                ("Active / Rows", $"{saved.IsActive} / {all.Count}", "VERIFIED OK"),
+                ("Timestamp kind", saved.TimeStamp.Kind.ToString(), "UTC PRESERVED")
             ]));
         });
     }
 
-    // Adds a customer, manually inserts an inactive card, and looks up the owner by card ID.
-    // Owner is found even for an inactive card; unknown card 999 returns null.
+    // ==========================================
+    // CARD LOOKUP (LINQ join and inactive records)
+    // ==========================================
+
+    // Finds the owner even when both the customer and the loyalty card are inactive.
     [Fact]
     public async Task GetByCard_ReturnsOwnerForInactiveCard()
     {
         await WithDatabaseAsync(async (repository, factory, categoryId) =>
         {
-            // Save a customer first.
-            Customer customer = new(categoryId, "Card Owner");
+            // Save an inactive customer and create an inactive card using EF Core.
+            Customer customer = new(categoryId, "Card Owner", isActive: false);
             await repository.AddAsync(customer);
 
-            // Manually insert an inactive card linked to this customer.
-            await using SqliteConnection connection = factory.OpenConnection();
-            await using SqliteCommand command = connection.CreateCommand();
-            command.CommandText = """
-                INSERT INTO CARDS (customerID, isActive)
-                VALUES (@customerId, 0);
-                SELECT last_insert_rowid();
-                """;
-            command.Parameters.Add("@customerId", SqliteType.Integer).Value = customer.Id;
-            int cardId = Convert.ToInt32(await command.ExecuteScalarAsync());
+            int cardId;
+            await using (var context = factory.CreateDbContext())
+            {
+                LoyaltyCard card = new(customer.Id, isActive: false);
+                context.Cards.Add(card);
+                await context.SaveChangesAsync();
+                cardId = card.Id;
+            }
 
             // Look up owner by the inactive card ID and by missing card ID 999.
             Customer? owner = await repository.GetByCardAsync(cardId);
@@ -102,6 +114,7 @@ public class CustomerRepositoryTests(ITestOutputHelper output)
             // Check owner matches customer and unknown card returns null.
             Assert.NotNull(owner);
             Assert.Equal(customer.Id, owner.Id);
+            Assert.False(owner.IsActive);
             Assert.Null(unknownOwner);
 
             // Print summary table for this test.
@@ -109,10 +122,15 @@ public class CustomerRepositoryTests(ITestOutputHelper output)
             [
                 ("Inactive card ID", cardId.ToString(), "INSERTED OK"),
                 ("Owner ID by card", owner.Id.ToString(), "FOUND OK"),
+                ("Owner active status", owner.IsActive.ToString(), "FALSE PRESERVED"),
                 ("Unknown card 999", unknownOwner is null ? "null" : "found", "NULL OK")
             ]));
         });
     }
+
+    // ==========================================
+    // UPDATE (Profile, category, balance and timestamp)
+    // ==========================================
 
     // Changes customer name, bonuses, birth date, and active status, saves and re-reads the record.
     // Update returns true, and all new values persist in the database.
@@ -125,19 +143,36 @@ public class CustomerRepositoryTests(ITestOutputHelper output)
             Customer customer = new(categoryId, "Original", 10);
             await repository.AddAsync(customer);
 
-            // Update profile fields, bonus balance, and active status.
+            // Create a second category to verify foreign key changes.
+            int newCategoryId;
+            await using (var context = factory.CreateDbContext())
+            {
+                CustomerCategory category = new("Updated category");
+                context.Categories.Add(category);
+                await context.SaveChangesAsync();
+                newCategoryId = category.Id;
+            }
+
+            // Update profile fields, category, bonus balance and active status.
             customer.CustomerName = "Updated";
+            customer.CategoryId = newCategoryId;
             customer.BonusBalance = 75;
             customer.BirthDate = new DateOnly(2000, 1, 15);
             customer.IsActive = false;
+            customer.TimeStamp = new DateTime(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc);
 
             bool updated = await repository.UpdateAsync(customer);
+            bool unchangedUpdate = await repository.UpdateAsync(customer);
             Customer? saved = await repository.GetByIdAsync(customer.Id);
 
             // Check update succeeded and all updated values were saved.
             Assert.True(updated);
+            Assert.True(unchangedUpdate);
             Assert.NotNull(saved);
             Assert.Equal("Updated", saved.CustomerName);
+            Assert.Equal(newCategoryId, saved.CategoryId);
+            Assert.Equal(customer.TimeStamp, saved.TimeStamp);
+            Assert.Equal(DateTimeKind.Utc, saved.TimeStamp.Kind);
             Assert.Equal(75, saved.BonusBalance);
             Assert.Equal(new DateOnly(2000, 1, 15), saved.BirthDate);
             Assert.False(saved.IsActive);
@@ -148,10 +183,17 @@ public class CustomerRepositoryTests(ITestOutputHelper output)
                 ("Update result", updated.ToString(), "UPDATED OK"),
                 ("Name / Balance", $"{saved.CustomerName} / {saved.BonusBalance}", "PERSISTED OK"),
                 ("Birth date", saved.BirthDate?.ToString("yyyy-MM-dd") ?? "null", "PERSISTED OK"),
-                ("Active status", saved.IsActive.ToString(), "INACTIVE OK")
+                ("Active status", saved.IsActive.ToString(), "INACTIVE OK"),
+                ("Updated category ID", saved.CategoryId.ToString(), $"{newCategoryId} EXPECTED"),
+                ("Updated timestamp", saved.TimeStamp.ToString("O"), "PERSISTED OK"),
+                ("Unchanged update success", unchangedUpdate.ToString(), "TRUE EXPECTED")
             ]));
         });
     }
+
+    // ==========================================
+    // ACTIVE STATUS (Update only the account flag)
+    // ==========================================
 
     // Blocks an existing customer and tries to block customer ID 999.
     // Existing customer returns true and becomes inactive; missing ID 999 returns false.
@@ -161,10 +203,11 @@ public class CustomerRepositoryTests(ITestOutputHelper output)
         await WithDatabaseAsync(async (repository, factory, categoryId) =>
         {
             // Create active customer and block them.
-            Customer customer = new(categoryId, "Active Customer");
+            Customer customer = new(categoryId, "Active Customer", bonusBalance: 25);
             await repository.AddAsync(customer);
 
             bool blocked = await repository.SetActiveStatusAsync(customer.Id, false);
+            bool blockedAgain = await repository.SetActiveStatusAsync(customer.Id, false);
             Customer? saved = await repository.GetByIdAsync(customer.Id);
 
             // Try blocking non-existent customer ID 999.
@@ -175,6 +218,10 @@ public class CustomerRepositoryTests(ITestOutputHelper output)
             Assert.True(blocked);
             Assert.NotNull(saved);
             Assert.False(saved.IsActive);
+            Assert.True(blockedAgain);
+            Assert.Equal(25, saved.BonusBalance);
+            Assert.Equal(customer.CustomerName, saved.CustomerName);
+            Assert.Equal(categoryId, saved.CategoryId);
             Assert.False(missingResult);
             Assert.Null(missing);
 
@@ -182,14 +229,20 @@ public class CustomerRepositoryTests(ITestOutputHelper output)
             _output.WriteLine(TestReportTableBuilder.Build("Customer Set Active Status Check",
             [
                 ("Block existing customer", $"{blocked} (active={saved.IsActive})", "BLOCKED OK"),
+                ("Repeated block", blockedAgain.ToString(), "TRUE EXPECTED"),
+                ("Bonus balance after block", saved.BonusBalance.ToString(), "25 PRESERVED"),
                 ("Block missing ID 999", missingResult.ToString(), "FALSE OK"),
                 ("Customer 999 lookup", missing is null ? "null" : "found", "NULL OK")
             ]));
         });
     }
 
+    // ==========================================
+    // FOREIGN KEY CONSTRAINTS (Valid customer categories)
+    // ==========================================
+
     // Adds a customer with non-existent category 999999.
-    // Database rejects on foreign key (SqliteException, code 19), and no customers remain in table.
+    // Database rejects the invalid foreign key (DbUpdateException wrapping SqliteException), and no customers remain in table.
     [Fact]
     public async Task InvalidCategoryForeignKey_IsRejected()
     {
@@ -197,24 +250,32 @@ public class CustomerRepositoryTests(ITestOutputHelper output)
         {
             // Attempt to insert customer with invalid category ID.
             Customer customer = new(999999, "Invalid Category");
-            SqliteException exception = await Assert.ThrowsAsync<SqliteException>(
+            DbUpdateException exception = await Assert.ThrowsAsync<DbUpdateException>(
                 () => repository.AddAsync(customer));
+
+            SqliteException sqliteError = Assert.IsType<SqliteException>(exception.InnerException);
 
             IReadOnlyList<Customer> all = await repository.GetAllAsync();
 
             // Check SQLite constraint error code 19 and empty customers table.
-            Assert.Equal(19, exception.SqliteErrorCode);
+            Assert.Equal(19, sqliteError.SqliteErrorCode);
+            Assert.Equal(787, sqliteError.SqliteExtendedErrorCode);
             Assert.Empty(all);
 
             // Print summary table for this test.
             _output.WriteLine(TestReportTableBuilder.Build("Customer Invalid Category FK Check",
             [
                 ("Exception type", exception.GetType().Name, "THROWN OK"),
-                ("SQLite error code", exception.SqliteErrorCode.ToString(), "CODE 19 OK"),
+                ("SQLite error code", sqliteError.SqliteErrorCode.ToString(), "CODE 19 OK"),
+                ("SQLite extended error", sqliteError.SqliteExtendedErrorCode.ToString(), "787, FOREIGN KEY OK"),
                 ("Saved customers", all.Count.ToString(), "NONE SAVED OK")
             ]));
         });
     }
+
+    // ==========================================
+    // EXTERNAL TRANSACTIONS (Commit and rollback)
+    // ==========================================
 
     // Changes customer bonuses inside a transaction and rolls it back.
     // UpdateAsync returns true inside transaction, but balance stays unchanged (12) after rollback.
@@ -234,6 +295,7 @@ public class CustomerRepositoryTests(ITestOutputHelper output)
 
             customer.BonusBalance = 82;
             bool updated = await repository.UpdateAsync(customer, transaction);
+            Assert.Same(connection, transaction.Connection);
             await transaction.RollbackAsync();
 
             // Re-read customer from database.
@@ -271,6 +333,7 @@ public class CustomerRepositoryTests(ITestOutputHelper output)
 
             customer.BonusBalance = 95;
             bool updated = await repository.UpdateAsync(customer, transaction);
+            Assert.Same(connection, transaction.Connection);
             await transaction.CommitAsync();
 
             // Re-read customer from database.
@@ -304,6 +367,7 @@ public class CustomerRepositoryTests(ITestOutputHelper output)
 
             Customer customer = new(categoryId, "Temporary Customer");
             int id = await repository.AddAsync(customer, transaction);
+            Assert.Same(connection, transaction.Connection);
             await transaction.RollbackAsync();
 
             // Check customer is not found after rollback.
@@ -320,6 +384,10 @@ public class CustomerRepositoryTests(ITestOutputHelper output)
         });
     }
 
+    // ==========================================
+    // INVALID TRANSACTIONS (Preserve argument validation)
+    // ==========================================
+
     // Passes a non-SQLite transaction object to UpdateAsync.
     // ArgumentException is thrown with PurchaseExternalTransactionInvalid from resources.
     [Fact]
@@ -334,91 +402,221 @@ public class CustomerRepositoryTests(ITestOutputHelper output)
             ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(
                 () => repository.UpdateAsync(customer, new object()));
 
-            // Check exception message contains expected resource text.
-            Assert.Contains(
-                CoreResources.PurchaseExternalTransactionInvalid,
-                exception.Message);
+            // A completed transaction must also be rejected.
+            await using SqliteConnection connection = factory.OpenConnection();
+            await using SqliteTransaction transaction = connection.BeginTransaction();
+            await transaction.RollbackAsync();
+
+            ArgumentException completedError = await Assert.ThrowsAsync<ArgumentException>(
+                () => repository.AddAsync(new Customer(categoryId, "Completed transaction"), transaction));
+
+            Assert.Contains(CoreResources.PurchaseExternalTransactionInvalid, exception.Message);
+            Assert.Contains(CoreResources.PurchaseExternalTransactionInvalid, completedError.Message);
+
+            IReadOnlyList<Customer> all = await repository.GetAllAsync();
+            Assert.Single(all);
 
             // Print summary table for this test.
             _output.WriteLine(TestReportTableBuilder.Build("Customer Invalid External Transaction Check",
             [
                 ("Exception type", exception.GetType().Name, "THROWN OK"),
-                ("Resource message match", "True", "VERIFIED OK")
+                ("Resource message match", exception.Message.Contains(CoreResources.PurchaseExternalTransactionInvalid).ToString(), "VERIFIED OK"),
+                ("Completed transaction error", completedError.GetType().Name, "ArgumentException"),
+                ("Rows stored", all.Count.ToString(), "1 EXPECTED")
             ]));
         });
     }
 
-    // Creates an isolated database using the real category, customer, and card schemas and deletes it after the test.
+    // ==========================================
+    // GENERATED IDS (Nullable fields and inactive status)
+    // ==========================================
+
+    [Fact]
+    public async Task AddCustomer_GeneratesIdAndPreservesNullableAndInactiveValues()
+    {
+        await WithDatabaseAsync(async (repository, factory, categoryId) =>
+        {
+            Customer first = new(categoryId, "Zebra", birthDate: null, isActive: false) { Id = 999 };
+            Customer second = new(categoryId, "Alpha", bonusBalance: 10);
+
+            int firstId = await repository.AddAsync(first);
+            int secondId = await repository.AddAsync(second);
+
+            IReadOnlyList<Customer> all = await repository.GetAllAsync();
+
+            Assert.True(firstId > 0);
+            Assert.NotEqual(999, firstId);
+            Assert.Equal(firstId, first.Id);
+            Assert.True(secondId > firstId);
+            Assert.Equal(new[] { firstId, secondId }, all.Select(customer => customer.Id));
+            Assert.Null(all[0].BirthDate);
+            Assert.False(all[0].IsActive);
+            Assert.Equal(DateTimeKind.Utc, all[0].TimeStamp.Kind);
+
+            _output.WriteLine(TestReportTableBuilder.Build("Customer ID and optional fields check",
+            [
+                ("Supplied ID", "999", "IGNORED OK"),
+                ("Generated ID", firstId.ToString(), "CREATED OK"),
+                ("Returned IDs", string.Join(", ", all.Select(customer => customer.Id)), "ID ORDER OK"),
+                ("Optional birth date", all[0].BirthDate?.ToString("yyyy-MM-dd") ?? "null", "NULL PRESERVED"),
+                ("Inactive status", all[0].IsActive.ToString(), "FALSE PRESERVED"),
+                ("Timestamp kind", all[0].TimeStamp.Kind.ToString(), "UTC PRESERVED")
+            ]));
+        });
+    }
+
+    // ==========================================
+    // FAILED UPDATE (Preserve stored customer after invalid category)
+    // ==========================================
+
+    [Fact]
+    public async Task UpdateCustomer_InvalidCategory_PreservesExistingRecord()
+    {
+        await WithDatabaseAsync(async (repository, factory, categoryId) =>
+        {
+            Customer customer = new(categoryId, "Original", 25);
+            await repository.AddAsync(customer);
+
+            customer.CategoryId = 999999;
+            customer.CustomerName = "Changed";
+            customer.BonusBalance = 80;
+
+            DbUpdateException error = await Assert.ThrowsAsync<DbUpdateException>(
+                () => repository.UpdateAsync(customer));
+
+            SqliteException sqliteError = Assert.IsType<SqliteException>(error.InnerException);
+            Assert.Equal(19, sqliteError.SqliteErrorCode);
+            Assert.Equal(787, sqliteError.SqliteExtendedErrorCode);
+
+            Customer? saved = await repository.GetByIdAsync(customer.Id);
+            Assert.NotNull(saved);
+            Assert.Equal(categoryId, saved.CategoryId);
+            Assert.Equal("Original", saved.CustomerName);
+            Assert.Equal(25, saved.BonusBalance);
+
+            _output.WriteLine(TestReportTableBuilder.Build("Customer invalid category update check",
+            [
+                ("SQLite extended error", sqliteError.SqliteExtendedErrorCode.ToString(), "787, FOREIGN KEY"),
+                ("Stored category ID", saved.CategoryId.ToString(), $"{categoryId} PRESERVED"),
+                ("Customer name", saved.CustomerName, "Original preserved"),
+                ("Bonus balance", saved.BonusBalance.ToString(), "25 PRESERVED")
+            ]));
+        });
+    }
+
+    // ==========================================
+    // SHARED TRANSACTION (Customer and loyalty card)
+    // ==========================================
+
+    [Fact]
+    public async Task AddAndUpdateCustomerWithCard_SharedTransaction_CommitsAllRecords()
+    {
+        await WithDatabaseAsync(async (repository, factory, categoryId) =>
+        {
+            CardRepository cards = new(factory);
+
+            await using SqliteConnection connection = factory.OpenConnection();
+            await using SqliteTransaction transaction = connection.BeginTransaction();
+
+            Customer customer = new(categoryId, "New customer");
+            int customerId = await repository.AddAsync(customer, transaction);
+
+            // The new customer is not committed yet. Its card must use the same transaction.
+            LoyaltyCard card = new(customerId);
+            int cardId = await cards.AddAsync(card, transaction);
+
+            // Updating the new customer must also use the uncommitted record.
+            customer.BonusBalance = 30;
+            bool updated = await repository.UpdateAsync(customer, transaction);
+
+            Assert.True(updated);
+            Assert.True(customerId > 0);
+            Assert.True(cardId > 0);
+            Assert.Same(connection, transaction.Connection);
+
+            await transaction.CommitAsync();
+
+            Customer? owner = await repository.GetByCardAsync(cardId);
+            Assert.NotNull(owner);
+            Assert.Equal(customerId, owner.Id);
+            Assert.Equal(30, owner.BonusBalance);
+
+            IReadOnlyList<Customer> all = await repository.GetAllAsync();
+            Assert.Single(all);
+
+            _output.WriteLine(TestReportTableBuilder.Build("Shared customer and card transaction check",
+            [
+                ("Generated customer ID", customerId.ToString(), "CREATED OK"),
+                ("Generated card ID", cardId.ToString(), "CREATED OK"),
+                ("Uncommitted customer update", updated.ToString(), "TRUE EXPECTED"),
+                ("Owner ID after commit", owner.Id.ToString(), $"{customerId} EXPECTED"),
+                ("Bonus balance after commit", owner.BonusBalance.ToString(), "30 EXPECTED"),
+                ("Customers after commit", all.Count.ToString(), "1 EXPECTED")
+            ]));
+        });
+    }
+
+    // ==========================================
+    // MISSING IDENTIFIERS (Null and false results)
+    // ==========================================
+
+    [Fact]
+    public async Task MissingCustomer_ReturnsNullOrFalse()
+    {
+        await WithDatabaseAsync(async (repository, factory, categoryId) =>
+        {
+            Customer? missing = await repository.GetByIdAsync(999);
+            Customer? invalid = await repository.GetByIdAsync(0);
+            Customer? invalidCard = await repository.GetByCardAsync(0);
+
+            bool updatedMissing = await repository.UpdateAsync(new Customer(categoryId, "Missing") { Id = 999 });
+            bool updatedInvalid = await repository.UpdateAsync(new Customer(categoryId, "Invalid") { Id = 0 });
+            bool blockedInvalid = await repository.SetActiveStatusAsync(0, false);
+
+            Assert.Null(missing);
+            Assert.Null(invalid);
+            Assert.Null(invalidCard);
+            Assert.False(updatedMissing);
+            Assert.False(updatedInvalid);
+            Assert.False(blockedInvalid);
+
+            _output.WriteLine(TestReportTableBuilder.Build("Customer missing identifier check",
+            [
+                ("GetById(999)", missing is null ? "null" : "found", "NULL EXPECTED"),
+                ("GetById(0)", invalid is null ? "null" : "found", "NULL EXPECTED"),
+                ("GetByCard(0)", invalidCard is null ? "null" : "found", "NULL EXPECTED"),
+                ("Update(999)", updatedMissing.ToString(), "FALSE EXPECTED"),
+                ("Update(0)", updatedInvalid.ToString(), "FALSE EXPECTED"),
+                ("SetActiveStatus(0)", blockedInvalid.ToString(), "FALSE EXPECTED")
+            ]));
+        });
+    }
+
+    // ==========================================
+    // TEST DATABASE (EF Core migrations and test category)
+    // ==========================================
+
     private static async Task WithDatabaseAsync(
         Func<CustomerRepository, SqliteConnectionFactory, int, Task> test)
     {
-        // Build unique temporary SQLite database path.
-        string databasePath = Path.Combine(
-            Path.GetTempPath(),
-            $"coffeeloyalty_customer_{Guid.NewGuid():N}.db");
+        using var database = new EfTestDatabase();
 
-        try
+        int categoryId;
+        await using (var context = database.Factory.CreateDbContext())
         {
-            SqliteConnectionFactory factory = new(databasePath);
-            int categoryId;
+            // Apply the actual migrations; add only the category required by these tests.
+            await context.Database.MigrateAsync();
 
-            await using (SqliteConnection connection =
-                factory.OpenConnection())
-            {
-                // Execute embedded SQL schemas in dependency order.
-                string[] schemas =
-                [
-                    "CategoriesSchema.sql",
-                    "CustomersSchema.sql",
-                    "CardsSchema.sql"
-                ];
-
-                foreach (string schemaName in schemas)
-                {
-                    await using Stream schemaStream =
-                        typeof(DatabaseInitializer).Assembly
-                            .GetManifestResourceStream(
-                                $"CoffeeLoyalty.Core.data.schemas.{schemaName}")
-                        ?? throw new InvalidOperationException();
-
-                    using StreamReader reader = new(schemaStream);
-
-                    await using SqliteCommand command =
-                        connection.CreateCommand();
-
-                    command.CommandText = await reader.ReadToEndAsync();
-                    await command.ExecuteNonQueryAsync();
-                }
-
-                // Seed a test category and read its generated ID.
-                await using SqliteCommand seedCommand =
-                    connection.CreateCommand();
-
-                seedCommand.CommandText = """
-                    INSERT INTO CATEGORIES (
-                        categoryName, bonusAccrualRate, upgradeThreshold
-                    )
-                    VALUES ('Test', 0, 0);
-                    SELECT last_insert_rowid();
-                    """;
-
-                categoryId = Convert.ToInt32(
-                    await seedCommand.ExecuteScalarAsync());
-            }
-
-            // Create repository and execute test callback.
-            CustomerRepository repository = new(factory);
-            await test(repository, factory, categoryId);
+            CustomerCategory category = new("Test");
+            context.Categories.Add(category);
+            await context.SaveChangesAsync();
+            categoryId = category.Id;
         }
-        finally
-        {
-            // Release connection pool and delete temporary database file.
-            TestDatabasePool.Clear(databasePath);
 
-            if (File.Exists(databasePath))
-            {
-                File.Delete(databasePath);
-            }
-        }
+        // Keep the connection factory for caller-owned SQLite transactions during migration.
+        SqliteConnectionFactory factory = new(database.DatabasePath);
+        CustomerRepository repository = new(database.Factory);
+
+        await test(repository, factory, categoryId);
     }
 }
