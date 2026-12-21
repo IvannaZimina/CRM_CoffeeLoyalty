@@ -1,47 +1,41 @@
-﻿
-using System.Globalization;
-using CoffeeLoyalty.Core.Data;
-using CoffeeLoyalty.Core.Enums;
+﻿using CoffeeLoyalty.Core.Data;
 using CoffeeLoyalty.Core.Interfaces.Repositories;
 using CoffeeLoyalty.Core.Models;
 using CoffeeLoyalty.Core.resources;
-using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 
 namespace CoffeeLoyalty.Core.Repositories;
 
-// Provides SQLite data access for employee accounts.
-public sealed class EmployeeRepository : BaseRepository, IEmployeeRepository
+// Provides EF Core data access for employee accounts.
+public sealed class EmployeeRepository : IEmployeeRepository
 {
-    // Creates a repository using the shared connection factory.
-    public EmployeeRepository(SqliteConnectionFactory connectionFactory)
-        : base(connectionFactory)
+    // ==========================================
+    // DEPENDENCIES (Database context factory)
+    // ==========================================
+
+    private readonly IDbContextFactory<CoffeeLoyaltyDbContext> _contextFactory;
+
+    public EmployeeRepository(IDbContextFactory<CoffeeLoyaltyDbContext> contextFactory)
     {
+        _contextFactory = contextFactory
+            ?? throw new ArgumentNullException(nameof(contextFactory));
     }
 
-    // Returns all employees, including inactive accounts.
+    // ==========================================
+    // READ OPERATIONS (Employee listing and lookup)
+    // ==========================================
+
+    // Returns all employees ordered by ID, including inactive accounts.
     public async Task<IReadOnlyList<Employee>> GetAllAsync(
         CancellationToken cancellationToken = default)
     {
-        const string sql = """
-            SELECT employeeID, employeeName, employeeRole,
-                   employeePassword, isActive
-            FROM EMPLOYEES
-            ORDER BY employeeID;
-            """;
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-        await using SqliteConnection connection = OpenConnection();
-        await using SqliteCommand command = connection.CreateCommand();
-        command.CommandText = sql;
-
-        List<Employee> employees = [];
-
-        await using SqliteDataReader reader =
-            await command.ExecuteReaderAsync(cancellationToken);
-
-        while (await reader.ReadAsync(cancellationToken))
-        {
-            employees.Add(MapEmployee(reader));
-        }
+        // Account lookup does not require change tracking.
+        List<Employee> employees = await context.Employees
+            .AsNoTracking()
+            .OrderBy(employee => employee.Id)
+            .ToListAsync(cancellationToken);
 
         return employees.AsReadOnly();
     }
@@ -56,28 +50,14 @@ public sealed class EmployeeRepository : BaseRepository, IEmployeeRepository
             return null;
         }
 
-        const string sql = """
-            SELECT employeeID, employeeName, employeeRole,
-                   employeePassword, isActive
-            FROM EMPLOYEES
-            WHERE employeeID = @id;
-            """;
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-        await using SqliteConnection connection = OpenConnection();
-        await using SqliteCommand command = connection.CreateCommand();
-
-        command.CommandText = sql;
-        command.Parameters.Add("@id", SqliteType.Integer).Value = id;
-
-        await using SqliteDataReader reader =
-            await command.ExecuteReaderAsync(cancellationToken);
-
-        return await reader.ReadAsync(cancellationToken)
-            ? MapEmployee(reader)
-            : null;
+        return await context.Employees
+            .AsNoTracking()
+            .FirstOrDefaultAsync(employee => employee.Id == id, cancellationToken);
     }
 
-    // Finds an employee by name or login.
+    // Finds an employee by exact name or login, including inactive accounts.
     public async Task<Employee?> GetByNameAsync(
         string employeeName,
         CancellationToken cancellationToken = default)
@@ -87,29 +67,23 @@ public sealed class EmployeeRepository : BaseRepository, IEmployeeRepository
             return null;
         }
 
-        const string sql = """
-            SELECT employeeID, employeeName, employeeRole,
-                   employeePassword, isActive
-            FROM EMPLOYEES
-            WHERE employeeName = @name;
-            """;
+        // Preserve the original lookup behavior without changing case sensitivity.
+        string normalizedName = employeeName.Trim();
 
-        await using SqliteConnection connection = OpenConnection();
-        await using SqliteCommand command = connection.CreateCommand();
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-        command.CommandText = sql;
-        command.Parameters.Add("@name", SqliteType.Text).Value =
-            employeeName.Trim();
-
-        await using SqliteDataReader reader =
-            await command.ExecuteReaderAsync(cancellationToken);
-
-        return await reader.ReadAsync(cancellationToken)
-            ? MapEmployee(reader)
-            : null;
+        return await context.Employees
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                employee => employee.EmployeeName == normalizedName,
+                cancellationToken);
     }
 
-    // Adds an employee and returns the generated ID.
+    // ==========================================
+    // WRITE OPERATIONS (Create and update accounts)
+    // ==========================================
+
+    // Adds an employee and returns the database-generated ID.
     public async Task<int> AddAsync(
         Employee employee,
         CancellationToken cancellationToken = default)
@@ -118,30 +92,23 @@ public sealed class EmployeeRepository : BaseRepository, IEmployeeRepository
 
         string passwordHash = RequirePasswordHash(employee);
 
-        const string sql = """
-            INSERT INTO EMPLOYEES (
-                employeeName,
-                employeeRole,
-                employeePassword,
-                isActive
-            )
-            VALUES (@name, @role, @password, @isActive);
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-            SELECT last_insert_rowid();
-            """;
+        // Preserve the original insert behavior: SQLite generates the ID.
+        // Store the already-computed password hash exactly as supplied.
+        Employee newEmployee = new(
+            employee.EmployeeName,
+            employee.EmployeeRole,
+            passwordHash,
+            employee.IsActive);
 
-        await using SqliteConnection connection = OpenConnection();
-        await using SqliteCommand command = connection.CreateCommand();
+        context.Employees.Add(newEmployee);
+        await context.SaveChangesAsync(cancellationToken);
 
-        command.CommandText = sql;
-        AddEmployeeParameters(command, employee, passwordHash);
+        // Assign the database-generated key only after a successful insert.
+        employee.Id = newEmployee.Id;
 
-        object? result = await command.ExecuteScalarAsync(cancellationToken);
-
-        int id = Convert.ToInt32(result, CultureInfo.InvariantCulture);
-        employee.Id = id;
-
-        return id;
+        return employee.Id;
     }
 
     // Updates employee details and returns whether a row matched.
@@ -158,28 +125,42 @@ public sealed class EmployeeRepository : BaseRepository, IEmployeeRepository
 
         string passwordHash = RequirePasswordHash(employee);
 
-        const string sql = """
-            UPDATE EMPLOYEES
-            SET employeeName = @name,
-                employeeRole = @role,
-                employeePassword = @password,
-                isActive = @isActive
-            WHERE employeeID = @id;
-            """;
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-        await using SqliteConnection connection = OpenConnection();
-        await using SqliteCommand command = connection.CreateCommand();
+        // Load a tracked employee so EF Core can detect and persist changes.
+        Employee? existing = await context.Employees
+            .FirstOrDefaultAsync(item => item.Id == employee.Id, cancellationToken);
 
-        command.CommandText = sql;
-        command.Parameters.Add("@id", SqliteType.Integer).Value = employee.Id;
+        if (existing is null)
+        {
+            return false;
+        }
 
-        AddEmployeeParameters(command, employee, passwordHash);
+        existing.EmployeeName = employee.EmployeeName;
+        existing.EmployeeRole = employee.EmployeeRole;
+        existing.EmployeePassword = passwordHash;
+        existing.IsActive = employee.IsActive;
 
-        int affectedRows = await command.ExecuteNonQueryAsync(cancellationToken);
-        return affectedRows > 0;
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // The employee may have been removed after the lookup.
+            return false;
+        }
+
+        // An existing employee is a successful update even if no values changed.
+        return true;
     }
 
-    // Rejects missing password hashes before SQLite persistence.
+    // ==========================================
+    // VALIDATION (Required password hash)
+    // ==========================================
+
+    // Rejects missing password hashes before database persistence.
+    // Hash creation and password verification remain in the authentication layer.
     private static string RequirePasswordHash(Employee employee)
     {
         if (string.IsNullOrWhiteSpace(employee.EmployeePassword))
@@ -190,46 +171,5 @@ public sealed class EmployeeRepository : BaseRepository, IEmployeeRepository
         }
 
         return employee.EmployeePassword;
-    }
-
-    // Adds parameterized values without altering the password hash.
-    private static void AddEmployeeParameters(
-        SqliteCommand command,
-        Employee employee,
-        string passwordHash)
-    {
-        command.Parameters.Add("@name", SqliteType.Text).Value =
-            employee.EmployeeName;
-
-        command.Parameters.Add("@role", SqliteType.Text).Value =
-            employee.EmployeeRole.ToString();
-
-        command.Parameters.Add("@password", SqliteType.Text).Value =
-            passwordHash;
-
-        command.Parameters.Add("@isActive", SqliteType.Integer).Value =
-            employee.IsActive ? 1 : 0;
-    }
-
-    // Converts a database row into an Employee domain model.
-    private static Employee MapEmployee(SqliteDataReader reader)
-    {
-        Employee employee = new(
-            employeeName: reader.GetString(
-                reader.GetOrdinal("employeeName")),
-
-            employeeRole: Enum.Parse<UserRole>(
-                reader.GetString(reader.GetOrdinal("employeeRole"))),
-
-            employeePassword: reader.GetString(
-                reader.GetOrdinal("employeePassword")),
-
-            isActive: reader.GetInt32(
-                reader.GetOrdinal("isActive")) == 1)
-        {
-            Id = reader.GetInt32(reader.GetOrdinal("employeeID"))
-        };
-
-        return employee;
     }
 }

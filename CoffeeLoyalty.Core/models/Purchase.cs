@@ -14,6 +14,11 @@ public class Purchase : BaseEntity
     private int _bonusesEarned;
     private DateTime _timeStamp;
 
+    // Used by EF Core to materialize an existing database record.
+    private Purchase()
+    {
+    }
+
     // Creates a purchase record with required employee, total amount, and bonuses.
     // CardId is optional so walk-in purchases without a loyalty card are supported.
     public Purchase(

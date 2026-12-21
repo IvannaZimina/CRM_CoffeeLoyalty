@@ -1,45 +1,41 @@
-﻿
-using System.Globalization;
-using CoffeeLoyalty.Core.Data;
+﻿using CoffeeLoyalty.Core.Data;
 using CoffeeLoyalty.Core.Interfaces.Repositories;
 using CoffeeLoyalty.Core.Models;
 using CoffeeLoyalty.Core.resources;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 
 namespace CoffeeLoyalty.Core.Repositories;
 
-// Provides SQLite operations for customer loyalty cards.
-public sealed class CardRepository : BaseRepository, ICardRepository
+// Provides EF Core operations for customer loyalty cards.
+public sealed class CardRepository : ICardRepository
 {
-    public CardRepository(SqliteConnectionFactory connectionFactory)
-        : base(connectionFactory)
+    // ==========================================
+    // DEPENDENCIES (Database context factory)
+    // ==========================================
+
+    private readonly IDbContextFactory<CoffeeLoyaltyDbContext> _contextFactory;
+
+    public CardRepository(IDbContextFactory<CoffeeLoyaltyDbContext> contextFactory)
     {
+        _contextFactory = contextFactory
+            ?? throw new ArgumentNullException(nameof(contextFactory));
     }
 
-    // Returns all cards, including blocked cards.
+    // ==========================================
+    // READ OPERATIONS (Card listing and lookup)
+    // ==========================================
+
+    // Returns all cards in ID order, including blocked cards.
     public async Task<IReadOnlyList<LoyaltyCard>> GetAllAsync(
         CancellationToken cancellationToken = default)
     {
-        const string sql = """
-            SELECT cardID, customerID, isActive
-            FROM CARDS
-            ORDER BY cardID;
-            """;
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-        await using SqliteConnection connection = OpenConnection();
-        await using SqliteCommand command = connection.CreateCommand();
-
-        command.CommandText = sql;
-
-        List<LoyaltyCard> cards = [];
-
-        await using SqliteDataReader reader =
-            await command.ExecuteReaderAsync(cancellationToken);
-
-        while (await reader.ReadAsync(cancellationToken))
-        {
-            cards.Add(MapCard(reader));
-        }
+        List<LoyaltyCard> cards = await context.Cards
+            .AsNoTracking()
+            .OrderBy(card => card.Id)
+            .ToListAsync(cancellationToken);
 
         return cards.AsReadOnly();
     }
@@ -54,27 +50,14 @@ public sealed class CardRepository : BaseRepository, ICardRepository
             return null;
         }
 
-        const string sql = """
-            SELECT cardID, customerID, isActive
-            FROM CARDS
-            WHERE cardID = @cardId;
-            """;
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-        await using SqliteConnection connection = OpenConnection();
-        await using SqliteCommand command = connection.CreateCommand();
-
-        command.CommandText = sql;
-        command.Parameters.Add("@cardId", SqliteType.Integer).Value = cardId;
-
-        await using SqliteDataReader reader =
-            await command.ExecuteReaderAsync(cancellationToken);
-
-        return await reader.ReadAsync(cancellationToken)
-            ? MapCard(reader)
-            : null;
+        return await context.Cards
+            .AsNoTracking()
+            .FirstOrDefaultAsync(card => card.Id == cardId, cancellationToken);
     }
 
-    // Returns every card owned by a customer.
+    // Returns every card belonging to a customer, including blocked cards.
     public async Task<IReadOnlyList<LoyaltyCard>> GetByCustomerIdAsync(
         int customerId,
         CancellationToken cancellationToken = default)
@@ -84,42 +67,28 @@ public sealed class CardRepository : BaseRepository, ICardRepository
             return Array.Empty<LoyaltyCard>();
         }
 
-        const string sql = """
-            SELECT cardID, customerID, isActive
-            FROM CARDS
-            WHERE customerID = @customerId
-            ORDER BY cardID;
-            """;
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-        await using SqliteConnection connection = OpenConnection();
-        await using SqliteCommand command = connection.CreateCommand();
-
-        command.CommandText = sql;
-        command.Parameters.Add("@customerId", SqliteType.Integer).Value =
-            customerId;
-
-        List<LoyaltyCard> cards = [];
-
-        await using SqliteDataReader reader =
-            await command.ExecuteReaderAsync(cancellationToken);
-
-        while (await reader.ReadAsync(cancellationToken))
-        {
-            cards.Add(MapCard(reader));
-        }
+        List<LoyaltyCard> cards = await context.Cards
+            .AsNoTracking()
+            .Where(card => card.CustomerId == customerId)
+            .OrderBy(card => card.Id)
+            .ToListAsync(cancellationToken);
 
         return cards.AsReadOnly();
     }
 
-    // Issues a card using a standalone connection.
+    // ==========================================
+    // CREATE OPERATIONS (Issue cards with optional transaction)
+    // ==========================================
+
+    // Issues a card without an external transaction.
     public Task<int> AddAsync(
         LoyaltyCard card,
-        CancellationToken cancellationToken = default)
-    {
-        return AddAsync(card, null, cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        AddAsync(card, null, cancellationToken);
 
-    // Issues a card inside an optional external transaction.
+    // Issues a card inside the caller's transaction when supplied.
     public async Task<int> AddAsync(
         LoyaltyCard card,
         object? transaction,
@@ -127,43 +96,26 @@ public sealed class CardRepository : BaseRepository, ICardRepository
     {
         ArgumentNullException.ThrowIfNull(card);
 
-        const string sql = """
-            INSERT INTO CARDS (customerID, isActive)
-            VALUES (@customerId, @isActive);
+        await using var context = await CreateContextAsync(transaction, cancellationToken);
 
-            SELECT last_insert_rowid();
-            """;
+        // Preserve the original insert behavior: SQLite generates a new card ID.
+        // Foreign key validation is handled by the mapped database constraint.
+        LoyaltyCard created = new(card.CustomerId, card.IsActive);
 
-        return await WithConnectionAsync(
-            transaction,
-            async (connection, activeTransaction) =>
-            {
-                await using SqliteCommand command =
-                    connection.CreateCommand();
+        context.Cards.Add(created);
+        await context.SaveChangesAsync(cancellationToken);
 
-                command.Transaction = activeTransaction;
-                command.CommandText = sql;
-
-                command.Parameters.Add(
-                    "@customerId", SqliteType.Integer).Value =
-                    card.CustomerId;
-
-                command.Parameters.Add(
-                    "@isActive", SqliteType.Integer).Value =
-                    card.IsActive ? 1 : 0;
-
-                object? result =
-                    await command.ExecuteScalarAsync(cancellationToken);
-
-                int id = Convert.ToInt32(
-                    result, CultureInfo.InvariantCulture);
-
-                card.Id = id;
-                return id;
-            });
+        // Assign the generated ID after a successful insert.
+        // The caller still controls the final commit of an external transaction.
+        card.Id = created.Id;
+        return card.Id;
     }
 
-    // Changes card status without deleting purchase history.
+    // ==========================================
+    // ACTIVE STATUS (Block or reactivate a card)
+    // ==========================================
+
+    // Changes only the active flag without deleting the card or its purchase history.
     public async Task<bool> SetActiveStatusAsync(
         int cardId,
         bool isActive,
@@ -174,38 +126,29 @@ public sealed class CardRepository : BaseRepository, ICardRepository
             return false;
         }
 
-        const string sql = """
-            UPDATE CARDS
-            SET isActive = @isActive
-            WHERE cardID = @cardId;
-            """;
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-        await using SqliteConnection connection = OpenConnection();
-        await using SqliteCommand command = connection.CreateCommand();
-
-        command.CommandText = sql;
-
-        command.Parameters.Add("@cardId", SqliteType.Integer).Value =
-            cardId;
-
-        command.Parameters.Add("@isActive", SqliteType.Integer).Value =
-            isActive ? 1 : 0;
-
-        int affectedRows =
-            await command.ExecuteNonQueryAsync(cancellationToken);
+        // Update the flag directly in SQLite without tracking or modifying the owner.
+        int affectedRows = await context.Cards
+            .Where(card => card.Id == cardId)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(card => card.IsActive, isActive),
+                cancellationToken);
 
         return affectedRows > 0;
     }
 
-    // Uses the caller's transaction without committing or disposing it.
-    private async Task<T> WithConnectionAsync<T>(
+    // ==========================================
+    // TRANSACTION SUPPORT (Share the caller's database transaction)
+    // ==========================================
+
+    private async Task<CoffeeLoyaltyDbContext> CreateContextAsync(
         object? transaction,
-        Func<SqliteConnection, SqliteTransaction?, Task<T>> action)
+        CancellationToken cancellationToken)
     {
         if (transaction is null)
         {
-            await using SqliteConnection connection = OpenConnection();
-            return await action(connection, null);
+            return await _contextFactory.CreateDbContextAsync(cancellationToken);
         }
 
         if (transaction is not SqliteTransaction activeTransaction ||
@@ -216,22 +159,9 @@ public sealed class CardRepository : BaseRepository, ICardRepository
                 nameof(transaction));
         }
 
-        return await action(
-            activeTransaction.Connection,
-            activeTransaction);
-    }
-
-    // Converts a SQLite record into a LoyaltyCard model.
-    private static LoyaltyCard MapCard(SqliteDataReader reader)
-    {
-        return new LoyaltyCard(
-            customerId: reader.GetInt32(
-                reader.GetOrdinal("customerID")),
-
-            isActive: reader.GetInt32(
-                reader.GetOrdinal("isActive")) == 1)
-        {
-            Id = reader.GetInt32(reader.GetOrdinal("cardID"))
-        };
+        // Join the same transaction used by CustomerRepository or DataTransferService.
+        // The caller owns the connection, commit and rollback.
+        return await ExternalTransactionDbContextFactory.CreateAsync(
+            activeTransaction, cancellationToken);
     }
 }

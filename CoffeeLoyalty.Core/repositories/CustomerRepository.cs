@@ -1,45 +1,41 @@
-﻿
-using System.Globalization;
-using CoffeeLoyalty.Core.Data;
+﻿using CoffeeLoyalty.Core.Data;
 using CoffeeLoyalty.Core.Interfaces.Repositories;
 using CoffeeLoyalty.Core.Models;
 using CoffeeLoyalty.Core.resources;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 
 namespace CoffeeLoyalty.Core.Repositories;
 
-// Provides SQLite access to customer accounts and loyalty balances.
-public sealed class CustomerRepository : BaseRepository, ICustomerRepository
+// Provides EF Core access to customer accounts and loyalty balances.
+public sealed class CustomerRepository : ICustomerRepository
 {
-    public CustomerRepository(SqliteConnectionFactory connectionFactory)
-        : base(connectionFactory)
+    // ==========================================
+    // DEPENDENCIES (Database context factory)
+    // ==========================================
+
+    private readonly IDbContextFactory<CoffeeLoyaltyDbContext> _contextFactory;
+
+    public CustomerRepository(IDbContextFactory<CoffeeLoyaltyDbContext> contextFactory)
     {
+        _contextFactory = contextFactory
+            ?? throw new ArgumentNullException(nameof(contextFactory));
     }
 
-    // Returns all customers, including inactive accounts.
+    // ==========================================
+    // READ OPERATIONS (Customer listing and lookup)
+    // ==========================================
+
+    // Returns all customers in ID order, including inactive accounts.
     public async Task<IReadOnlyList<Customer>> GetAllAsync(
         CancellationToken cancellationToken = default)
     {
-        const string sql = """
-            SELECT customerID, categoryID, customerName, bonusBalance,
-                   birthDate, isActive, timeStamp
-            FROM CUSTOMERS
-            ORDER BY customerID;
-            """;
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-        await using SqliteConnection connection = OpenConnection();
-        await using SqliteCommand command = connection.CreateCommand();
-        command.CommandText = sql;
-
-        List<Customer> customers = [];
-
-        await using SqliteDataReader reader =
-            await command.ExecuteReaderAsync(cancellationToken);
-
-        while (await reader.ReadAsync(cancellationToken))
-        {
-            customers.Add(MapCustomer(reader));
-        }
+        List<Customer> customers = await context.Customers
+            .AsNoTracking()
+            .OrderBy(customer => customer.Id)
+            .ToListAsync(cancellationToken);
 
         return customers.AsReadOnly();
     }
@@ -54,23 +50,18 @@ public sealed class CustomerRepository : BaseRepository, ICustomerRepository
             return null;
         }
 
-        const string sql = """
-            SELECT customerID, categoryID, customerName, bonusBalance,
-                   birthDate, isActive, timeStamp
-            FROM CUSTOMERS
-            WHERE customerID = @id;
-            """;
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-        await using SqliteConnection connection = OpenConnection();
-        await using SqliteCommand command = connection.CreateCommand();
-
-        command.CommandText = sql;
-        command.Parameters.Add("@id", SqliteType.Integer).Value = id;
-
-        return await ReadCustomerAsync(command, cancellationToken);
+        return await context.Customers
+            .AsNoTracking()
+            .FirstOrDefaultAsync(customer => customer.Id == id, cancellationToken);
     }
 
-    // Finds the owner of a card, regardless of the card's active status.
+    // ==========================================
+    // CARD LOOKUP (Find the customer linked to a loyalty card)
+    // ==========================================
+
+    // Finds the owner of a card, regardless of customer or card active status.
     public async Task<Customer?> GetByCardAsync(
         int cardId,
         CancellationToken cancellationToken = default)
@@ -80,32 +71,31 @@ public sealed class CustomerRepository : BaseRepository, ICustomerRepository
             return null;
         }
 
-        const string sql = """
-            SELECT c.customerID, c.categoryID, c.customerName,
-                   c.bonusBalance, c.birthDate, c.isActive, c.timeStamp
-            FROM CUSTOMERS c
-            INNER JOIN CARDS card ON card.customerID = c.customerID
-            WHERE card.cardID = @cardId;
-            """;
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-        await using SqliteConnection connection = OpenConnection();
-        await using SqliteCommand command = connection.CreateCommand();
+        // EF Core translates the LINQ join into a database query.
+        // Active status and role restrictions remain in the service layer.
+        var query =
+            from customer in context.Customers.AsNoTracking()
+            join card in context.Cards.AsNoTracking()
+                on customer.Id equals card.CustomerId
+            where card.Id == cardId
+            select customer;
 
-        command.CommandText = sql;
-        command.Parameters.Add("@cardId", SqliteType.Integer).Value = cardId;
-
-        return await ReadCustomerAsync(command, cancellationToken);
+        return await query.FirstOrDefaultAsync(cancellationToken);
     }
 
-    // Adds a customer using a standalone database connection.
+    // ==========================================
+    // CREATE OPERATIONS (Standalone or external transaction)
+    // ==========================================
+
+    // Adds a customer without an external transaction.
     public Task<int> AddAsync(
         Customer customer,
-        CancellationToken cancellationToken = default)
-    {
-        return AddAsync(customer, null, cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        AddAsync(customer, null, cancellationToken);
 
-    // Adds a customer using an optional external transaction.
+    // Adds a customer and returns the generated database ID.
     public async Task<int> AddAsync(
         Customer customer,
         object? transaction,
@@ -113,50 +103,31 @@ public sealed class CustomerRepository : BaseRepository, ICustomerRepository
     {
         ArgumentNullException.ThrowIfNull(customer);
 
-        const string sql = """
-            INSERT INTO CUSTOMERS (
-                categoryID, customerName, bonusBalance,
-                birthDate, isActive, timeStamp
-            )
-            VALUES (
-                @categoryId, @name, @balance,
-                @birthDate, @isActive, @timeStamp
-            );
+        await using var context = await CreateContextAsync(transaction, cancellationToken);
 
-            SELECT last_insert_rowid();
-            """;
+        // Insert a new record without a caller-supplied ID.
+        Customer created = CopyCustomer(customer);
 
-        return await WithConnectionAsync(
-            transaction,
-            async (connection, activeTransaction) =>
-            {
-                await using SqliteCommand command =
-                    connection.CreateCommand();
+        context.Customers.Add(created);
+        await context.SaveChangesAsync(cancellationToken);
 
-                command.Transaction = activeTransaction;
-                command.CommandText = sql;
-                AddCustomerParameters(command, customer);
-
-                object? result =
-                    await command.ExecuteScalarAsync(cancellationToken);
-
-                int id = Convert.ToInt32(
-                    result, CultureInfo.InvariantCulture);
-
-                customer.Id = id;
-                return id;
-            });
+        // Assign the generated ID only after the insert succeeds.
+        // If an external transaction is supplied, final commit belongs to its caller.
+        customer.Id = created.Id;
+        return customer.Id;
     }
 
-    // Updates a customer using a standalone connection.
+    // ==========================================
+    // UPDATE OPERATIONS (Customer details and loyalty balance)
+    // ==========================================
+
+    // Updates a customer without an external transaction.
     public Task<bool> UpdateAsync(
         Customer customer,
-        CancellationToken cancellationToken = default)
-    {
-        return UpdateAsync(customer, null, cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        UpdateAsync(customer, null, cancellationToken);
 
-    // Updates customer details within an optional external transaction.
+    // Updates customer details in the supplied transaction when present.
     public async Task<bool> UpdateAsync(
         Customer customer,
         object? transaction,
@@ -169,40 +140,32 @@ public sealed class CustomerRepository : BaseRepository, ICustomerRepository
             return false;
         }
 
-        const string sql = """
-            UPDATE CUSTOMERS
-            SET categoryID = @categoryId,
-                customerName = @name,
-                bonusBalance = @balance,
-                birthDate = @birthDate,
-                isActive = @isActive,
-                timeStamp = @timeStamp
-            WHERE customerID = @id;
-            """;
+        await using var context = await CreateContextAsync(transaction, cancellationToken);
 
-        return await WithConnectionAsync(
-            transaction,
-            async (connection, activeTransaction) =>
-            {
-                await using SqliteCommand command =
-                    connection.CreateCommand();
+        // Preserve the original full-row update, including category, balance and timestamp.
+        // A detached copy prevents EF Core from tracking changes to the caller's object.
+        Customer updated = CopyCustomer(customer);
+        updated.Id = customer.Id;
 
-                command.Transaction = activeTransaction;
-                command.CommandText = sql;
+        context.Customers.Update(updated);
 
-                command.Parameters.Add("@id", SqliteType.Integer).Value =
-                    customer.Id;
-
-                AddCustomerParameters(command, customer);
-
-                int affectedRows =
-                    await command.ExecuteNonQueryAsync(cancellationToken);
-
-                return affectedRows > 0;
-            });
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // EF Core reports a concurrency exception if the target ID no longer exists.
+            return false;
+        }
     }
 
-    // Activates or deactivates a customer without deleting history.
+    // ==========================================
+    // ACTIVE STATUS (Change only the active flag)
+    // ==========================================
+
+    // Activates or deactivates an account without modifying other customer fields.
     public async Task<bool> SetActiveStatusAsync(
         int customerId,
         bool isActive,
@@ -213,37 +176,31 @@ public sealed class CustomerRepository : BaseRepository, ICustomerRepository
             return false;
         }
 
-        const string sql = """
-            UPDATE CUSTOMERS
-            SET isActive = @isActive
-            WHERE customerID = @id;
-            """;
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-        await using SqliteConnection connection = OpenConnection();
-        await using SqliteCommand command = connection.CreateCommand();
-
-        command.CommandText = sql;
-        command.Parameters.Add("@id", SqliteType.Integer).Value =
-            customerId;
-
-        command.Parameters.Add("@isActive", SqliteType.Integer).Value =
-            isActive ? 1 : 0;
-
-        int affectedRows =
-            await command.ExecuteNonQueryAsync(cancellationToken);
+        // ExecuteUpdateAsync sends a single UPDATE statement directly to SQLite.
+        // No tracked entity or additional SaveChangesAsync call is required.
+        int affectedRows = await context.Customers
+            .Where(customer => customer.Id == customerId)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(customer => customer.IsActive, isActive),
+                cancellationToken);
 
         return affectedRows > 0;
     }
 
-    // Reuses the caller's transaction without committing or disposing it.
-    private async Task<T> WithConnectionAsync<T>(
+    // ==========================================
+    // TRANSACTION SUPPORT (Share the caller's database transaction)
+    // ==========================================
+
+    // Selects a normal EF Core context or joins an existing SQLite transaction.
+    private async Task<CoffeeLoyaltyDbContext> CreateContextAsync(
         object? transaction,
-        Func<SqliteConnection, SqliteTransaction?, Task<T>> action)
+        CancellationToken cancellationToken)
     {
         if (transaction is null)
         {
-            await using SqliteConnection connection = OpenConnection();
-            return await action(connection, null);
+            return await _contextFactory.CreateDbContextAsync(cancellationToken);
         }
 
         if (transaction is not SqliteTransaction activeTransaction ||
@@ -254,78 +211,23 @@ public sealed class CustomerRepository : BaseRepository, ICustomerRepository
                 nameof(transaction));
         }
 
-        return await action(activeTransaction.Connection, activeTransaction);
+        // Reuse the adapter introduced for DrinkRepository.
+        // The repository must not commit, roll back or dispose the caller's transaction.
+        return await ExternalTransactionDbContextFactory.CreateAsync(
+            activeTransaction, cancellationToken);
     }
 
-    // Executes a customer lookup and maps the first matching record.
-    private static async Task<Customer?> ReadCustomerAsync(
-        SqliteCommand command,
-        CancellationToken cancellationToken)
-    {
-        await using SqliteDataReader reader =
-            await command.ExecuteReaderAsync(cancellationToken);
+    // ==========================================
+    // ENTITY HELPERS (Preserve validated customer values)
+    // ==========================================
 
-        return await reader.ReadAsync(cancellationToken)
-            ? MapCustomer(reader)
-            : null;
-    }
-
-    // Binds model fields to SQL parameters.
-    private static void AddCustomerParameters(
-        SqliteCommand command,
-        Customer customer)
-    {
-        command.Parameters.Add("@categoryId", SqliteType.Integer).Value =
-            customer.CategoryId;
-
-        command.Parameters.Add("@name", SqliteType.Text).Value =
-            customer.CustomerName;
-
-        command.Parameters.Add("@balance", SqliteType.Integer).Value =
-            customer.BonusBalance;
-
-        command.Parameters.Add("@birthDate", SqliteType.Text).Value =
-            customer.BirthDate is DateOnly date
-                ? date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
-                : (object)DBNull.Value;
-
-        command.Parameters.Add("@isActive", SqliteType.Integer).Value =
-            customer.IsActive ? 1 : 0;
-
-        command.Parameters.Add("@timeStamp", SqliteType.Text).Value =
-            customer.TimeStamp.ToString("O", CultureInfo.InvariantCulture);
-    }
-
-    // Converts a SQLite row into a Customer domain model.
-    private static Customer MapCustomer(SqliteDataReader reader)
-    {
-        int birthDateIndex = reader.GetOrdinal("birthDate");
-
-        DateOnly? birthDate = reader.IsDBNull(birthDateIndex)
-            ? null
-            : DateOnly.ParseExact(
-                reader.GetString(birthDateIndex),
-                "yyyy-MM-dd",
-                CultureInfo.InvariantCulture);
-
-        DateTime timeStamp = DateTime.Parse(
-            reader.GetString(reader.GetOrdinal("timeStamp")),
-            CultureInfo.InvariantCulture,
-            DateTimeStyles.RoundtripKind);
-
-        return new Customer(
-            categoryId: reader.GetInt32(
-                reader.GetOrdinal("categoryID")),
-            customerName: reader.GetString(
-                reader.GetOrdinal("customerName")),
-            bonusBalance: reader.GetInt32(
-                reader.GetOrdinal("bonusBalance")),
-            birthDate: birthDate,
-            isActive: reader.GetInt32(
-                reader.GetOrdinal("isActive")) == 1,
-            timeStamp: timeStamp)
-        {
-            Id = reader.GetInt32(reader.GetOrdinal("customerID"))
-        };
-    }
+    // Creates an independent customer entity without copying its database ID.
+    private static Customer CopyCustomer(Customer customer) =>
+        new(
+            customer.CategoryId,
+            customer.CustomerName,
+            customer.BonusBalance,
+            customer.BirthDate,
+            customer.IsActive,
+            customer.TimeStamp);
 }

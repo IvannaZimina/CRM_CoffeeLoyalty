@@ -807,4 +807,97 @@
   <data name="ErrorJsonExportRepository" xml:space="preserve">
     <value>Failed to load {0} for export.</value>
   </data>
+  <data name="LogPurchaseCompletedDetails" xml:space="preserve">
+    <value>Purchase #{0} completed (Total: {1:0.00}, Spent: {2}, Earned: {3}).</value>
+  </data>
+  <data name="LogPurchaseCancelled" xml:space="preserve">
+    <value>Purchase cancelled.</value>
+  </data>
+  <data name="ErrorPurchaseAuditFailed" xml:space="preserve">
+    <value>PurchaseService: audit write failed.</value>
+  </data>
+  <data name="ErrorJsonTransferAccessDenied" xml:space="preserve">
+    <value>Access denied. Only an authenticated Manager can perform data transfer operations.</value>
+  </data>
+  <data name="ErrorJsonExportInvalidPath" xml:space="preserve">
+    <value>Invalid export file path.</value>
+  </data>
+  <data name="ErrorJsonImportInvalidPath" xml:space="preserve">
+    <value>Invalid import file path.</value>
+  </data>
+  <data name="ErrorJsonImportEmpty" xml:space="preserve">
+    <value>Import JSON file is empty.</value>
+  </data>
+  <data name="ErrorJsonImportInvalidPayload" xml:space="preserve">
+    <value>JSON payload could not be parsed into a valid transfer object.</value>
+  </data>
+  <data name="LogJsonExportCompleted" xml:space="preserve">
+    <value>Exported {0} records to '{1}' (Drinks: {2}, Customers: {3}, Cards: {4}, Purchases: {5}, Logs: {6}).</value>
+  </data>
+  <data name="ErrorJsonImportVersion" xml:space="preserve">
+    <value>Unsupported payload version '{0}'. Expected '{1}'.</value>
+  </data>
+  <data name="ErrorJsonImportCollections" xml:space="preserve">
+    <value>Payload must contain Drinks, Customers, and Cards collections.</value>
+  </data>
+  <data name="ErrorJsonImportNullRecord" xml:space="preserve">
+    <value>{0}[{1}]: Record cannot be null.</value>
+  </data>
+  <data name="ErrorJsonImportFieldRequired" xml:space="preserve">
+    <value>{0}[{1}]: {2} is required.</value>
+  </data>
+  <data name="ErrorJsonImportDuplicateDrink" xml:space="preserve">
+    <value>Drinks[{0}]: Duplicate DrinkName '{1}' inside import file.</value>
+  </data>
+  <data name="ErrorJsonImportDrinkExists" xml:space="preserve">
+    <value>Drinks[{0}]: Drink '{1}' already exists in database.</value>
+  </data>
+  <data name="ErrorJsonImportDrinkPrice" xml:space="preserve">
+    <value>Drinks[{0}]: DrinkPrice must be greater than zero.</value>
+  </data>
+  <data name="ErrorJsonImportCategoryId" xml:space="preserve">
+    <value>Customers[{0}]: CategoryId must be a positive integer.</value>
+  </data>
+  <data name="ErrorJsonImportBonusBalance" xml:space="preserve">
+    <value>Customers[{0}]: BonusBalance cannot be negative.</value>
+  </data>
+  <data name="ErrorJsonImportIdPositive" xml:space="preserve">
+    <value>{0}[{1}]: Id must be positive when specified.</value>
+  </data>
+  <data name="ErrorJsonImportDuplicateId" xml:space="preserve">
+    <value>{0}[{1}]: Duplicate Id {2} inside import file.</value>
+  </data>
+  <data name="ErrorJsonImportIdExists" xml:space="preserve">
+    <value>{0}[{1}]: {2} with Id {3} already exists.</value>
+  </data>
+  <data name="ErrorJsonImportCardCustomer" xml:space="preserve">
+    <value>Cards[{0}]: CustomerId {1} does not reference a valid existing or imported customer.</value>
+  </data>
+  <data name="WarningJsonImportIgnoredHistory" xml:space="preserve">
+    <value>Purchases and Logs sections in import files are ignored to preserve receipt and audit history.</value>
+  </data>
+  <data name="LogJsonImportValidationFailed" xml:space="preserve">
+    <value>Validation failed for '{0}': {1}</value>
+  </data>
+  <data name="JsonTransferUnauthenticated" xml:space="preserve">
+    <value>Unauthenticated</value>
+  </data>
+  <data name="LogJsonTransferAccessDenied" xml:space="preserve">
+    <value>Access denied for {0}. Required role: {1}, current: {2}.</value>
+  </data>
+  <data name="ErrorJsonPathEmpty" xml:space="preserve">
+    <value>File path cannot be empty.</value>
+  </data>
+  <data name="ErrorJsonPathInvalidCharacters" xml:space="preserve">
+    <value>File path contains invalid characters.</value>
+  </data>
+  <data name="ErrorJsonFileExtension" xml:space="preserve">
+    <value>File must have a .json extension.</value>
+  </data>
+  <data name="ErrorApplicationStartupFailed" xml:space="preserve">
+    <value>CoffeeLoyalty could not start. Check the database configuration and try again.</value>
+  </data>
+  <data name="TitleStartupError" xml:space="preserve">
+    <value>CoffeeLoyalty - Startup Error</value>
+  </data>
 </root>

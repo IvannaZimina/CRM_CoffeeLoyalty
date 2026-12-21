@@ -1,43 +1,40 @@
-﻿
-using System.Globalization;
-using CoffeeLoyalty.Core.Data;
+﻿using CoffeeLoyalty.Core.Data;
 using CoffeeLoyalty.Core.Interfaces.Repositories;
 using CoffeeLoyalty.Core.Models;
-using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 
 namespace CoffeeLoyalty.Core.Repositories;
 
-// Provides SQLite operations for customer loyalty categories.
-public sealed class CategoryRepository : BaseRepository, ICategoryRepository
+// Provides EF Core operations for customer loyalty categories.
+public sealed class CategoryRepository : ICategoryRepository
 {
-    public CategoryRepository(SqliteConnectionFactory connectionFactory)
-        : base(connectionFactory)
+    // ==========================================
+    // DEPENDENCIES (Database context factory)
+    // ==========================================
+
+    private readonly IDbContextFactory<CoffeeLoyaltyDbContext> _contextFactory;
+
+    public CategoryRepository(IDbContextFactory<CoffeeLoyaltyDbContext> contextFactory)
     {
+        _contextFactory = contextFactory
+            ?? throw new ArgumentNullException(nameof(contextFactory));
     }
 
-    // Returns all categories ordered by ID.
+    // ==========================================
+    // READ OPERATIONS (Category lookup and listing)
+    // ==========================================
+
+    // Returns all categories ordered by ID as a read-only collection.
     public async Task<IReadOnlyList<CustomerCategory>> GetAllAsync(
         CancellationToken cancellationToken = default)
     {
-        const string sql = """
-            SELECT categoryID, categoryName, bonusAccrualRate, upgradeThreshold
-            FROM CATEGORIES
-            ORDER BY categoryID;
-            """;
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-        await using SqliteConnection connection = OpenConnection();
-        await using SqliteCommand command = connection.CreateCommand();
-        command.CommandText = sql;
-
-        List<CustomerCategory> categories = [];
-
-        await using SqliteDataReader reader =
-            await command.ExecuteReaderAsync(cancellationToken);
-
-        while (await reader.ReadAsync(cancellationToken))
-        {
-            categories.Add(MapCategory(reader));
-        }
+        // Read-only queries do not need change tracking.
+        List<CustomerCategory> categories = await context.Categories
+            .AsNoTracking()
+            .OrderBy(category => category.Id)
+            .ToListAsync(cancellationToken);
 
         return categories.AsReadOnly();
     }
@@ -52,59 +49,42 @@ public sealed class CategoryRepository : BaseRepository, ICategoryRepository
             return null;
         }
 
-        const string sql = """
-            SELECT categoryID, categoryName, bonusAccrualRate, upgradeThreshold
-            FROM CATEGORIES
-            WHERE categoryID = @id;
-            """;
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-        await using SqliteConnection connection = OpenConnection();
-        await using SqliteCommand command = connection.CreateCommand();
-
-        command.CommandText = sql;
-        command.Parameters.Add("@id", SqliteType.Integer).Value = id;
-
-        await using SqliteDataReader reader =
-            await command.ExecuteReaderAsync(cancellationToken);
-
-        return await reader.ReadAsync(cancellationToken)
-            ? MapCategory(reader)
-            : null;
+        return await context.Categories
+            .AsNoTracking()
+            .FirstOrDefaultAsync(category => category.Id == id, cancellationToken);
     }
 
-    // Creates a category and returns its generated ID.
+    // ==========================================
+    // WRITE OPERATIONS (Create and update categories)
+    // ==========================================
+
+    // Creates a category and returns its database-generated ID.
     public async Task<int> AddAsync(
         CustomerCategory category,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(category);
 
-        const string sql = """
-            INSERT INTO CATEGORIES (
-                categoryName,
-                bonusAccrualRate,
-                upgradeThreshold
-            )
-            VALUES (@name, @rate, @threshold);
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-            SELECT last_insert_rowid();
-            """;
+        // Preserve the original insert behavior: SQLite always generates a new ID.
+        // Do not insert a caller-supplied ID or change the input until saving succeeds.
+        CustomerCategory newCategory = new(
+            category.CategoryName,
+            category.BonusAccrualRate,
+            category.UpgradeThreshold);
 
-        await using SqliteConnection connection = OpenConnection();
-        await using SqliteCommand command = connection.CreateCommand();
+        context.Categories.Add(newCategory);
+        await context.SaveChangesAsync(cancellationToken);
 
-        command.CommandText = sql;
-        AddCategoryParameters(command, category);
-
-        object? result = await command.ExecuteScalarAsync(cancellationToken);
-
-        int id = Convert.ToInt32(result, CultureInfo.InvariantCulture);
-        category.Id = id;
-
-        return id;
+        // EF Core populates the generated key after a successful insert.
+        category.Id = newCategory.Id;
+        return category.Id;
     }
 
-    // Updates a category and reports whether it was found.
+    // Updates an existing category and reports whether it was found.
     public async Task<bool> UpdateAsync(
         CustomerCategory category,
         CancellationToken cancellationToken = default)
@@ -116,58 +96,32 @@ public sealed class CategoryRepository : BaseRepository, ICategoryRepository
             return false;
         }
 
-        const string sql = """
-            UPDATE CATEGORIES
-            SET categoryName = @name,
-                bonusAccrualRate = @rate,
-                upgradeThreshold = @threshold
-            WHERE categoryID = @id;
-            """;
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-        await using SqliteConnection connection = OpenConnection();
-        await using SqliteCommand command = connection.CreateCommand();
+        // Load a tracked entity so EF Core can detect and persist changes.
+        CustomerCategory? existing = await context.Categories
+            .FirstOrDefaultAsync(item => item.Id == category.Id, cancellationToken);
 
-        command.CommandText = sql;
-        command.Parameters.Add("@id", SqliteType.Integer).Value = category.Id;
-        AddCategoryParameters(command, category);
-
-        int affectedRows = await command.ExecuteNonQueryAsync(cancellationToken);
-
-        return affectedRows > 0;
-    }
-
-    // Binds validated model values to SQL parameters.
-    private static void AddCategoryParameters(
-        SqliteCommand command,
-        CustomerCategory category)
-    {
-        command.Parameters.Add("@name", SqliteType.Text).Value =
-            category.CategoryName;
-
-        command.Parameters.Add("@rate", SqliteType.Real).Value =
-            (double)category.BonusAccrualRate;
-
-        command.Parameters.Add("@threshold", SqliteType.Integer).Value =
-            category.UpgradeThreshold;
-    }
-
-    // Converts a database row into a domain model.
-    private static CustomerCategory MapCategory(SqliteDataReader reader)
-    {
-        CustomerCategory category = new(
-            categoryName: reader.GetString(
-                reader.GetOrdinal("categoryName")),
-
-            bonusAccrualRate: Convert.ToDecimal(
-                reader.GetValue(reader.GetOrdinal("bonusAccrualRate")),
-                CultureInfo.InvariantCulture),
-
-            upgradeThreshold: reader.GetInt32(
-                reader.GetOrdinal("upgradeThreshold")))
+        if (existing is null)
         {
-            Id = reader.GetInt32(reader.GetOrdinal("categoryID"))
-        };
+            return false;
+        }
 
-        return category;
+        existing.CategoryName = category.CategoryName;
+        existing.BonusAccrualRate = category.BonusAccrualRate;
+        existing.UpgradeThreshold = category.UpgradeThreshold;
+
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // A category removed after lookup is no longer available to update.
+            return false;
+        }
+
+        // An existing category is a successful update even if no values changed.
+        return true;
     }
 }

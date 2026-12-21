@@ -24,7 +24,6 @@ using CoffeeLoyalty.Core.Models;
 using CoffeeLoyalty.Core.Repositories;
 using CoffeeLoyalty.Core.Services;
 using CoffeeLoyalty.Core.Validation;
-using Microsoft.Data.Sqlite;
 using System.Security.Cryptography;
 using System.Text;
 using Xunit;
@@ -282,59 +281,75 @@ public class AuthServiceTests(ITestOutputHelper output)
     [Fact]
     public async Task SeededManager_UsesModernHashOnFreshDatabase()
     {
-        // Create temp SQLite database file path.
-        string file = Path.Combine(Path.GetTempPath(), $"coffee_auth68_{Guid.NewGuid():N}.db");
-        try
-        {
-            // Create tables and seed data, then load seeded manager from database.
-            SqliteConnectionFactory factory = new(file);
-            new DatabaseInitializer(factory, new SeedDataFactory()).Initialize();
-            EmployeeRepository employees = new(factory);
-            Employee? manager = await employees.GetByNameAsync("manager");
+        // Create an isolated project-local SQLite database.
+        using var database = new EfTestDatabase();
 
-            // Check seeded manager exists and password is stored as PBKDF2.
-            Assert.NotNull(manager);
-            Assert.True(PasswordHasher.VerifyPassword("ChangeMe!Manager123", manager.EmployeePassword));
+        // Apply EF Core migrations and seed data, then load the seeded manager.
+        CoffeeLoyaltyDbContextFactory factory = database.Factory;
+        new DatabaseInitializer(factory, new SeedDataFactory()).Initialize();
 
-            // Wire real repositories and services to the SQLite database.
-            EmployeeSession session = new();
-            LogRepository logRepository = new(factory);
-            LogService logs = new(logRepository, session);
-            AuthService auth = new(employees, logs, session);
+        EmployeeRepository employees = new(factory);
+        Employee? manager = await employees.GetByNameAsync("manager");
 
-            // Log in as seeded manager and check session state.
-            OperationResult login = await auth.LoginAsync("manager", UserRole.Manager, "ChangeMe!Manager123");
-            Assert.True(login.IsSuccess);
-            Assert.True(session.IsAuthenticated);
+        // Check seeded manager exists and password is stored as PBKDF2.
+        Assert.NotNull(manager);
+        Assert.True(PasswordHasher.VerifyPassword(
+            "ChangeMe!Manager123",
+            manager.EmployeePassword));
 
-            // Log out and check session is closed.
-            OperationResult logout = await auth.LogoutAsync();
-            Assert.True(logout.IsSuccess);
-            Assert.False(session.IsAuthenticated);
+        // Wire real repositories and services to the SQLite database.
+        EmployeeSession session = new();
+        LogRepository logRepository = new(factory);
+        LogService logs = new(logRepository, session);
+        AuthService auth = new(employees, logs, session);
 
-            // Load LogLogin and LogLogout rows from SQLite and check manager id is saved.
-            LogEntry loginLog = Assert.Single(await logRepository.GetByActionTypeAsync("LogLogin"));
-            LogEntry logoutLog = Assert.Single(await logRepository.GetByActionTypeAsync("LogLogout"));
-            Assert.Equal(manager.Id, loginLog.EmployeeId);
-            Assert.Equal(manager.Id, logoutLog.EmployeeId);
-            Assert.Equal(manager.Id, loginLog.ObjectId);
-            Assert.Equal(manager.Id, logoutLog.ObjectId);
+        // Log in as seeded manager and check session state.
+        OperationResult login = await auth.LoginAsync(
+            "manager",
+            UserRole.Manager,
+            "ChangeMe!Manager123");
 
-            // Print summary table for this test.
-            _output.WriteLine(TestReportTableBuilder.Build("Fresh SQLite database with seed data: PBKDF2 hash valid, login/logout succeed, logs store manager ID",
+        Assert.True(login.IsSuccess);
+        Assert.True(session.IsAuthenticated);
+
+        // Log out and check session is closed.
+        OperationResult logout = await auth.LogoutAsync();
+
+        Assert.True(logout.IsSuccess);
+        Assert.False(session.IsAuthenticated);
+
+        // Load audit records and verify that the manager ID is saved.
+        LogEntry loginLog = Assert.Single(
+            await logRepository.GetByActionTypeAsync("LogLogin"));
+
+        LogEntry logoutLog = Assert.Single(
+            await logRepository.GetByActionTypeAsync("LogLogout"));
+
+        Assert.Equal(manager.Id, loginLog.EmployeeId);
+        Assert.Equal(manager.Id, logoutLog.EmployeeId);
+        Assert.Equal(manager.Id, loginLog.ObjectId);
+        Assert.Equal(manager.Id, logoutLog.ObjectId);
+
+        // Print summary table for this test.
+        _output.WriteLine(TestReportTableBuilder.Build(
+            "Fresh SQLite database with seed data: PBKDF2 hash valid, login/logout succeed, logs store manager ID",
             [
-                ("Seeded manager ID", manager.Id.ToString(), "Seeded manager"),
-                ("Login and logout results", $"{login.IsSuccess} / {logout.IsSuccess}", "True / True (ok)"),
-                ("LogLogin EmployeeId / ObjectId", $"{loginLog.EmployeeId} / {loginLog.ObjectId}", $"Both {manager.Id}"),
-                ("LogLogout EmployeeId / ObjectId", $"{logoutLog.EmployeeId} / {logoutLog.ObjectId}", $"Both {manager.Id}")
+                ("Seeded manager ID",
+                manager.Id.ToString(),
+                "Seeded manager"),
+
+            ("Login and logout results",
+                $"{login.IsSuccess} / {logout.IsSuccess}",
+                "True / True (ok)"),
+
+            ("LogLogin EmployeeId / ObjectId",
+                $"{loginLog.EmployeeId} / {loginLog.ObjectId}",
+                $"Both {manager.Id}"),
+
+            ("LogLogout EmployeeId / ObjectId",
+                $"{logoutLog.EmployeeId} / {logoutLog.ObjectId}",
+                $"Both {manager.Id}")
             ]));
-        }
-        finally
-        {
-            // Release SQLite pool and delete temp database file.
-            TestDatabasePool.Clear(file);
-            if (File.Exists(file)) File.Delete(file);
-        }
     }
 
     // Manager logs in, then logs in as Cashier without calling Logout first.

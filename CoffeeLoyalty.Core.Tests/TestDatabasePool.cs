@@ -1,22 +1,31 @@
 using CoffeeLoyalty.Core.Data;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 
 namespace CoffeeLoyalty.Core.Tests;
 
-// Test helper that releases pooled SQLite connections for a single test database file before cleanup.
+// Releases pooled SQLite connections for an isolated test database before file cleanup.
 internal static class TestDatabasePool
 {
-    // Clears only the connection pool associated with the specified test database file.
+    // ==========================================
+    // CONNECTION POOL CLEANUP (Releases database file handles)
+    // ==========================================
+
+    // Clears only the pool associated with the specified test database.
     public static void Clear(string databasePath)
     {
-        // Skip cleanup when the temporary test database file does not exist on disk.
+        // Skip cleanup if the test database does not exist.
         if (!File.Exists(databasePath))
         {
             return;
         }
 
-        // Open a connection to this specific database path and clear its connection pool.
-        using SqliteConnection connection = new SqliteConnectionFactory(databasePath).OpenConnection();
+        // Reuse the EF Core factory to obtain the configured SQLite connection.
+        var factory = new CoffeeLoyaltyDbContextFactory(databasePath);
+        using var context = factory.CreateDbContext();
+
+        // Clear this database's pool without opening a new connection.
+        var connection = (SqliteConnection)context.Database.GetDbConnection();
         SqliteConnection.ClearPool(connection);
     }
 }
