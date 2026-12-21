@@ -646,6 +646,15 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to CoffeeLoyalty could not start. Check the database configuration and try again..
+        /// </summary>
+        public static string ErrorApplicationStartupFailed {
+            get {
+                return ResourceManager.GetString("ErrorApplicationStartupFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Authentication could not be completed..
         /// </summary>
         public static string ErrorAuthFailed {
@@ -2136,6 +2145,15 @@ namespace CoffeeLoyalty.Core.resources {
         public static string TitleSettings {
             get {
                 return ResourceManager.GetString("TitleSettings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to CoffeeLoyalty - Startup Error.
+        /// </summary>
+        public static string TitleStartupError {
+            get {
+                return ResourceManager.GetString("TitleStartupError", resourceCulture);
             }
         }
         

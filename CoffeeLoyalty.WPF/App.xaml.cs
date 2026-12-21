@@ -1,92 +1,48 @@
-﻿using System;
-using System.Diagnostics;
-using System.Globalization;
+﻿using System.Diagnostics;
 using System.Windows;
 using CoffeeLoyalty.Core.Data;
+using CoffeeLoyalty.Core.resources;
 
 namespace CoffeeLoyalty.WPF;
 
-// Starts the WPF application and initializes the SQLite database before showing the main window.
+// Initializes the EF Core database before opening the WPF window.
 public partial class App : Application
 {
-    // Prepares the database on startup and shows a clear error dialog if initialization fails.
+    // ==========================================
+    // APPLICATION STARTUP (Database initialization and window creation)
+    // ==========================================
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
         try
         {
-            // Create shared database infrastructure for startup initialization.
-            var connectionFactory = new SqliteConnectionFactory();
+            // Create the EF Core context factory and the original seed data provider.
+            var contextFactory = new CoffeeLoyaltyDbContextFactory();
             var seedDataFactory = new SeedDataFactory();
 
-            var initializer = new DatabaseInitializer(
-                connectionFactory,
-                seedDataFactory);
-
-            // Create or open the SQLite database, run registered schemas, and seed initial data.
+            // Apply migrations and initialize seed data before opening the UI.
+            var initializer = new DatabaseInitializer(contextFactory, seedDataFactory);
             initializer.Initialize();
 
-            // Verify repeated initialization idempotency and seeded DRINKS rows during development.
-            VerifyDrinksInitialization(connectionFactory, initializer);
-
-            // Open the main window only after database setup completes successfully.
+            // Open the initial window only after successful database initialization.
             var window = new MainWindow();
             MainWindow = window;
             window.Show();
         }
         catch (Exception ex)
         {
-            // Log full diagnostic details for debugging.
-            Trace.TraceError(ex.ToString());
+            // Keep technical diagnostics separate from the user-facing message.
+            Trace.TraceError("Application startup failed: {0}", ex.GetType().Name);
 
-            // Inform the user and exit cleanly when database startup fails.
             MessageBox.Show(
-                $"Database initialization failed:\n{ex.Message}",
-                "CoffeeLoyalty - Startup Error",
+                CoreResources.ErrorApplicationStartupFailed,
+                CoreResources.TitleStartupError,
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
 
             Shutdown(1);
         }
-    }
-
-    // Checks that DRINKS exists, seeded menu rows are present, and repeated Initialize calls do not duplicate them.
-    private static void VerifyDrinksInitialization(
-        SqliteConnectionFactory connectionFactory,
-        DatabaseInitializer initializer)
-    {
-        using var connection = connectionFactory.OpenConnection();
-        using var command = connection.CreateCommand();
-
-        // Confirm DRINKS exists in SQLite metadata.
-        command.CommandText =
-            "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='DRINKS';";
-        long tableCount = Convert.ToInt64(
-            command.ExecuteScalar(),
-            CultureInfo.InvariantCulture);
-
-        // Count seeded rows before running Initialize a second time.
-        command.CommandText = "SELECT COUNT(*) FROM DRINKS;";
-        long countBefore = Convert.ToInt64(
-            command.ExecuteScalar(),
-            CultureInfo.InvariantCulture);
-
-        // Run initialization again to verify idempotency.
-        initializer.Initialize();
-
-        long countAfter = Convert.ToInt64(
-            command.ExecuteScalar(),
-            CultureInfo.InvariantCulture);
-
-        if (tableCount != 1 || countBefore <= 0 || countBefore != countAfter)
-        {
-            throw new InvalidOperationException(
-                $"DRINKS check failed: Table={tableCount}, " +
-                $"CountBefore={countBefore}, CountAfter={countAfter}");
-        }
-
-        Debug.WriteLine(
-            $"DRINKS check PASSED: table exists, rows={countAfter}, repeated Initialize idempotent.");
     }
 }

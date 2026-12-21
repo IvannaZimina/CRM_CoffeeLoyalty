@@ -816,7 +816,7 @@
   <data name="ErrorPurchaseAuditFailed" xml:space="preserve">
     <value>PurchaseService: audit write failed.</value>
   </data>
-    <data name="ErrorJsonTransferAccessDenied" xml:space="preserve">
+  <data name="ErrorJsonTransferAccessDenied" xml:space="preserve">
     <value>Access denied. Only an authenticated Manager can perform data transfer operations.</value>
   </data>
   <data name="ErrorJsonExportInvalidPath" xml:space="preserve">
@@ -893,5 +893,11 @@
   </data>
   <data name="ErrorJsonFileExtension" xml:space="preserve">
     <value>File must have a .json extension.</value>
+  </data>
+  <data name="ErrorApplicationStartupFailed" xml:space="preserve">
+    <value>CoffeeLoyalty could not start. Check the database configuration and try again.</value>
+  </data>
+  <data name="TitleStartupError" xml:space="preserve">
+    <value>CoffeeLoyalty - Startup Error</value>
   </data>
 </root>
