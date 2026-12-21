@@ -808,6 +808,15 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to PurchaseService: audit write failed..
+        /// </summary>
+        public static string ErrorPurchaseAuditFailed {
+            get {
+                return ResourceManager.GetString("ErrorPurchaseAuditFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Purchase items could not be retrieved..
         /// </summary>
         public static string ErrorPurchaseItemsReadFailed {
@@ -1339,11 +1348,29 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Purchase cancelled..
+        /// </summary>
+        public static string LogPurchaseCancelled {
+            get {
+                return ResourceManager.GetString("LogPurchaseCancelled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Purchase completed.
         /// </summary>
         public static string LogPurchaseCompleted {
             get {
                 return ResourceManager.GetString("LogPurchaseCompleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Purchase #{0} completed (Total: {1:0.00}, Spent: {2}, Earned: {3})..
+        /// </summary>
+        public static string LogPurchaseCompletedDetails {
+            get {
+                return ResourceManager.GetString("LogPurchaseCompletedDetails", resourceCulture);
             }
         }
         

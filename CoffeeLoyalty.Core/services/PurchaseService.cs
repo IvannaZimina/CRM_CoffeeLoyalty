@@ -7,7 +7,9 @@ using CoffeeLoyalty.Core.Interfaces.Services;
 using CoffeeLoyalty.Core.Models;
 using CoffeeLoyalty.Core.resources;
 using CoffeeLoyalty.Core.Validation;
-using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using System.Data;
 using System.Diagnostics;
 
 namespace CoffeeLoyalty.Core.Services;
@@ -15,6 +17,10 @@ namespace CoffeeLoyalty.Core.Services;
 // Coordinates checkout validation, atomic persistence, bonus updates and audit logging.
 public class PurchaseService : IPurchaseService
 {
+    // ==========================================
+    // DEPENDENCIES (Repositories, business services and EF Core context factory)
+    // ==========================================
+
     private const string AuditObjectType = "Purchase";
 
     private readonly IPurchaseRepository _purchaseRepository;
@@ -26,7 +32,7 @@ public class PurchaseService : IPurchaseService
     private readonly IBonusService _bonusService;
     private readonly IAuthService _authService;
     private readonly ILogService _logService;
-    private readonly SqliteConnectionFactory? _connectionFactory;
+    private readonly IDbContextFactory<CoffeeLoyaltyDbContext>? _contextFactory;
 
     // Preserve the existing constructor contract. Checkout requires a connection factory.
     // All repositories must use the same database as this factory.
@@ -40,7 +46,7 @@ public class PurchaseService : IPurchaseService
         IBonusService bonusService,
         IAuthService authService,
         ILogService logService,
-        SqliteConnectionFactory? connectionFactory = null)
+        IDbContextFactory<CoffeeLoyaltyDbContext>? connectionFactory = null)
     {
         _purchaseRepository = purchaseRepository ?? throw new ArgumentNullException(nameof(purchaseRepository));
         _purchaseItemRepository = purchaseItemRepository ?? throw new ArgumentNullException(nameof(purchaseItemRepository));
@@ -51,8 +57,12 @@ public class PurchaseService : IPurchaseService
         _bonusService = bonusService ?? throw new ArgumentNullException(nameof(bonusService));
         _authService = authService ?? throw new ArgumentNullException(nameof(authService));
         _logService = logService ?? throw new ArgumentNullException(nameof(logService));
-        _connectionFactory = connectionFactory;
+        _contextFactory = connectionFactory;
     }
+
+    // ==========================================
+    // CHECKOUT ENTRY POINT (Structured results, cancellation and audit)
+    // ==========================================
 
     // Audit only after the transaction and its connection have been released.
     public async Task<PurchaseResult> ProcessPurchaseAsync(
@@ -67,7 +77,7 @@ public class PurchaseService : IPurchaseService
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            await AuditAsync(true, LogActionType.ErrorPurchaseFailed, "Purchase cancelled.");
+            await AuditAsync(true, LogActionType.ErrorPurchaseFailed, CoreResources.LogPurchaseCancelled);
             throw;
         }
         catch (Exception ex)
@@ -80,7 +90,8 @@ public class PurchaseService : IPurchaseService
         if (result.IsSuccess)
         {
             await AuditAsync(false, LogActionType.LogPurchase,
-                $"Purchase #{result.PurchaseId} completed (Total: {result.TotalAmount:0.00}, Spent: {result.BonusesSpent}, Earned: {result.BonusesEarned}).",
+                string.Format(CoreResources.LogPurchaseCompletedDetails,
+                    result.PurchaseId, result.TotalAmount, result.BonusesSpent, result.BonusesEarned),
                 result.PurchaseId);
         }
         else
@@ -105,6 +116,10 @@ public class PurchaseService : IPurchaseService
         return result;
     }
 
+    // ==========================================
+    // ATOMIC CHECKOUT (Validation, receipt, loyalty updates and commit)
+    // ==========================================
+
     // Validate the request and execute all checkout writes inside one transaction.
     private async Task<PurchaseResult> ProcessCoreAsync(
         PurchaseRequest request, CancellationToken cancellationToken)
@@ -127,17 +142,22 @@ public class PurchaseService : IPurchaseService
             return PurchaseResult.Failure(CoreResources.PurchaseItemCollectionEmpty, "EMPTY_CART");
 
         // Never permit persistence without a transaction, even if the optional factory was omitted.
-        if (_connectionFactory is null)
+        if (_contextFactory is null)
             return PurchaseResult.Failure(CoreResources.ErrorPurchaseProcessingFailed, "PURCHASE_PROCESS_ERROR");
 
         cancellationToken.ThrowIfCancellationRequested();
-        await using SqliteConnection connection = _connectionFactory.OpenConnection();
+        await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
         // Reserve the SQLite writer before reading prices, cards or balances.
         // Existing read methods use separate connections to the same database.
         // The reservation prevents another writer from changing those committed rows.
         // Disposing an uncommitted transaction rolls back all its writes.
-        await using SqliteTransaction transaction = connection.BeginTransaction(deferred: false);
+        // Serializable uses a non-deferred SQLite transaction, preserving the writer reservation.
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.Serializable, cancellationToken);
+
+        // Enlist all repository writes in the EF Core-owned provider transaction.
+        var sharedTransaction = transaction.GetDbTransaction();
         cancellationToken.ThrowIfCancellationRequested();
 
         List<CartItem> lineItems = [];
@@ -227,7 +247,7 @@ public class PurchaseService : IPurchaseService
             timeStamp: DateTime.UtcNow);
 
         OperationResult<Purchase> addPurchaseResult = await _purchaseRepository.AddAsync(
-            purchase, transaction, cancellationToken);
+            purchase, sharedTransaction, cancellationToken);
         if (!addPurchaseResult.IsSuccess || addPurchaseResult.Value is null || addPurchaseResult.Value.Id <= 0)
             return PurchaseResult.Failure(
                 addPurchaseResult.ErrorMessage ?? CoreResources.PurchaseSaveFailed,
@@ -243,7 +263,7 @@ public class PurchaseService : IPurchaseService
             .ToList();
 
         OperationResult addItemsResult = await _purchaseItemRepository.AddRangeAsync(
-            receiptItems, transaction, cancellationToken);
+            receiptItems, sharedTransaction, cancellationToken);
         if (!addItemsResult.IsSuccess)
             return PurchaseResult.Failure(
                 addItemsResult.ErrorMessage ?? CoreResources.PurchaseItemsSaveFailed,
@@ -255,7 +275,7 @@ public class PurchaseService : IPurchaseService
             foreach (CartItem ci in lineItems)
             {
                 OperationResult<UserDrink> upsertResult = await _userDrinkRepository.UpsertQuantityAsync(
-                    card.Id, ci.Drink.Id, ci.Quantity, transaction, cancellationToken);
+                    card.Id, ci.Drink.Id, ci.Quantity, sharedTransaction, cancellationToken);
                 if (!upsertResult.IsSuccess)
                     return PurchaseResult.Failure(
                         upsertResult.ErrorMessage ?? CoreResources.UserDrinkUpdateFailed,
@@ -264,7 +284,7 @@ public class PurchaseService : IPurchaseService
 
             customer.BonusBalance = updatedBalance;
             bool customerUpdated = await _customerRepository.UpdateAsync(
-                customer, transaction, cancellationToken);
+                customer, sharedTransaction, cancellationToken);
             if (!customerUpdated)
                 return PurchaseResult.Failure(CoreResources.ErrorCustomerOperationFailed, "CUSTOMER_UPDATE_FAILED");
         }
@@ -285,6 +305,10 @@ public class PurchaseService : IPurchaseService
         return result;
     }
 
+    // ==========================================
+    // AUDIT (Best-effort logging after transaction disposal)
+    // ==========================================
+
     // Audit is best-effort and must never change the outcome of a completed checkout.
     private async Task AuditAsync(bool error, LogActionType action, string description, int? objectId = null)
     {
@@ -294,7 +318,7 @@ public class PurchaseService : IPurchaseService
                 ? await _logService.LogErrorAsync(AuditObjectType, action, description, objectId, CancellationToken.None)
                 : await _logService.LogInfoAsync(AuditObjectType, action, description, objectId, CancellationToken.None);
             if (result.IsFailure)
-                Trace.TraceWarning("PurchaseService: audit write failed.");
+                Trace.TraceWarning(CoreResources.ErrorPurchaseAuditFailed);
         }
         catch (Exception ex)
         {

@@ -807,4 +807,13 @@
   <data name="ErrorJsonExportRepository" xml:space="preserve">
     <value>Failed to load {0} for export.</value>
   </data>
+  <data name="LogPurchaseCompletedDetails" xml:space="preserve">
+    <value>Purchase #{0} completed (Total: {1:0.00}, Spent: {2}, Earned: {3}).</value>
+  </data>
+  <data name="LogPurchaseCancelled" xml:space="preserve">
+    <value>Purchase cancelled.</value>
+  </data>
+  <data name="ErrorPurchaseAuditFailed" xml:space="preserve">
+    <value>PurchaseService: audit write failed.</value>
+  </data>
 </root>
