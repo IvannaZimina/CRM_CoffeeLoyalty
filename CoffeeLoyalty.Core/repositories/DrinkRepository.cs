@@ -1,46 +1,63 @@
-﻿using System.Data;
-using CoffeeLoyalty.Core.Data;
+﻿using CoffeeLoyalty.Core.Data;
 using CoffeeLoyalty.Core.DTOs;
 using CoffeeLoyalty.Core.Interfaces.Repositories;
 using CoffeeLoyalty.Core.Models;
 using CoffeeLoyalty.Core.resources;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using System.Diagnostics;
 
 namespace CoffeeLoyalty.Core.Repositories;
 
-// Implements SQLite data access operations for menu drinks (DRINKS).
-// Inherits connection and transaction helpers from BaseRepository and implements IDrinkRepository.
-public class DrinkRepository : BaseRepository, IDrinkRepository
+// Provides EF Core data access operations for menu drinks.
+public class DrinkRepository : IDrinkRepository
 {
-    // Creates a DrinkRepository instance backed by the provided SQLite connection factory.
-    public DrinkRepository(SqliteConnectionFactory connectionFactory)
-        : base(connectionFactory)
+    // ==========================================
+    // DEPENDENCIES (Database context factory)
+    // ==========================================
+
+    private readonly IDbContextFactory<CoffeeLoyaltyDbContext> _contextFactory;
+
+    public DrinkRepository(IDbContextFactory<CoffeeLoyaltyDbContext> contextFactory)
     {
+        _contextFactory = contextFactory
+            ?? throw new ArgumentNullException(nameof(contextFactory));
     }
 
-    // Retrieves all drinks from DRINKS, including inactive items.
-    public async Task<OperationResult<IReadOnlyList<Drink>>> GetAllAsync(
-        CancellationToken cancellationToken = default)
-    {
-        const string sql = """
-            SELECT drinkID, drinkName, drinkPrice, isActive, drinkType, drinkImageLink
-            FROM DRINKS
-            ORDER BY drinkID;
-            """;
+    // ==========================================
+    // READ OPERATIONS (Menu and available drinks)
+    // ==========================================
 
+    // Returns all drinks, including inactive menu items.
+    public Task<OperationResult<IReadOnlyList<Drink>>> GetAllAsync(
+        CancellationToken cancellationToken = default) =>
+        ReadDrinksAsync(availableOnly: false, cancellationToken);
+
+    // Returns active drinks only, for cashier sales.
+    public Task<OperationResult<IReadOnlyList<Drink>>> GetAvailableAsync(
+        CancellationToken cancellationToken = default) =>
+        ReadDrinksAsync(availableOnly: true, cancellationToken);
+
+    // Reuses a single EF Core query for both menu lists.
+    private async Task<OperationResult<IReadOnlyList<Drink>>> ReadDrinksAsync(
+        bool availableOnly,
+        CancellationToken cancellationToken)
+    {
         try
         {
-            await using SqliteConnection connection = OpenConnection();
-            await using SqliteCommand command = connection.CreateCommand();
-            command.CommandText = sql;
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-            List<Drink> drinks = new();
-            await using SqliteDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
+            IQueryable<Drink> query = context.Drinks.AsNoTracking();
 
-            while (await reader.ReadAsync(cancellationToken))
+            if (availableOnly)
             {
-                drinks.Add(MapDrink(reader));
+                query = query.Where(drink => drink.IsActive);
             }
+
+            // Filtering and ordering are executed by SQLite.
+            List<Drink> drinks = await query
+                .OrderBy(drink => drink.Id)
+                .ToListAsync(cancellationToken);
 
             return OperationResult<IReadOnlyList<Drink>>.Success(drinks.AsReadOnly());
         }
@@ -50,80 +67,30 @@ public class DrinkRepository : BaseRepository, IDrinkRepository
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Trace.TraceWarning("DrinkRepository: {0}", ex.GetType().Name);
-            return OperationResult<IReadOnlyList<Drink>>.Failure(
-                CoreResources.ErrorDatabaseConnection,
-                nameof(CoreResources.ErrorDatabaseConnection));
+            return DatabaseFailure<IReadOnlyList<Drink>>(ex);
         }
     }
 
-    // Retrieves only active drinks (isActive = 1) from DRINKS.
-    public async Task<OperationResult<IReadOnlyList<Drink>>> GetAvailableAsync(
-        CancellationToken cancellationToken = default)
-    {
-        const string sql = """
-            SELECT drinkID, drinkName, drinkPrice, isActive, drinkType, drinkImageLink
-            FROM DRINKS
-            WHERE isActive = 1
-            ORDER BY drinkID;
-            """;
-
-        try
-        {
-            await using SqliteConnection connection = OpenConnection();
-            await using SqliteCommand command = connection.CreateCommand();
-            command.CommandText = sql;
-
-            List<Drink> drinks = new();
-            await using SqliteDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
-
-            while (await reader.ReadAsync(cancellationToken))
-            {
-                drinks.Add(MapDrink(reader));
-            }
-
-            return OperationResult<IReadOnlyList<Drink>>.Success(drinks.AsReadOnly());
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Trace.TraceWarning("DrinkRepository: {0}", ex.GetType().Name);
-            return OperationResult<IReadOnlyList<Drink>>.Failure(
-                CoreResources.ErrorDatabaseConnection,
-                nameof(CoreResources.ErrorDatabaseConnection));
-        }
-    }
-
-    // Retrieves a single drink by drinkID.
+    // Returns a drink by ID, including inactive menu items.
     public async Task<OperationResult<Drink>> GetByIdAsync(
         int drinkId,
         CancellationToken cancellationToken = default)
     {
-        const string sql = """
-            SELECT drinkID, drinkName, drinkPrice, isActive, drinkType, drinkImageLink
-            FROM DRINKS
-            WHERE drinkID = @drinkId;
-            """;
-
         try
         {
-            await using SqliteConnection connection = OpenConnection();
-            await using SqliteCommand command = connection.CreateCommand();
-            command.CommandText = sql;
-            command.Parameters.Add("@drinkId", SqliteType.Integer).Value = drinkId;
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-            await using SqliteDataReader reader = await command.ExecuteReaderAsync(cancellationToken);
-            if (!await reader.ReadAsync(cancellationToken))
+            Drink? drink = await context.Drinks
+                .AsNoTracking()
+                .FirstOrDefaultAsync(item => item.Id == drinkId, cancellationToken);
+
+            if (drink is null)
             {
                 return OperationResult<Drink>.Failure(
                     string.Format(CoreResources.DrinkValNameRequired, nameof(drinkId)),
                     nameof(GetByIdAsync));
             }
 
-            Drink drink = MapDrink(reader);
             return OperationResult<Drink>.Success(drink);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -132,20 +99,21 @@ public class DrinkRepository : BaseRepository, IDrinkRepository
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Trace.TraceWarning("DrinkRepository: {0}", ex.GetType().Name);
-            return OperationResult<Drink>.Failure(
-                CoreResources.ErrorDatabaseConnection,
-                nameof(CoreResources.ErrorDatabaseConnection));
+            return DatabaseFailure<Drink>(ex);
         }
     }
 
-    // Inserts a new drink into DRINKS and returns the created record with its assigned drinkID.
+    // ==========================================
+    // CREATE OPERATIONS (Insert with optional external transaction)
+    // ==========================================
+
+    // Adds a drink without an external transaction.
     public Task<OperationResult<Drink>> AddAsync(
         Drink drink,
         CancellationToken cancellationToken = default) =>
         AddAsync(drink, null, cancellationToken);
 
-    // Reuses an external SQLite transaction without committing or disposing it.
+    // Adds a drink using the caller's SQLite transaction when supplied.
     public async Task<OperationResult<Drink>> AddAsync(
         Drink drink,
         object? transaction,
@@ -161,32 +129,26 @@ public class DrinkRepository : BaseRepository, IDrinkRepository
                 CoreResources.PurchaseExternalTransactionInvalid, "INVALID_TRANSACTION");
         }
 
-        SqliteTransaction? activeTransaction = transaction as SqliteTransaction;
-        const string sql = """
-            INSERT INTO DRINKS (drinkName, drinkPrice, isActive, drinkType, drinkImageLink)
-            VALUES (@drinkName, @drinkPrice, @isActive, @drinkType, @drinkImageLink);
-            SELECT last_insert_rowid();
-            """;
-
-        SqliteConnection? ownedConnection = null;
         try
         {
-            SqliteConnection connection = activeTransaction?.Connection
-                ?? (ownedConnection = OpenConnection());
-            await using SqliteCommand command = connection.CreateCommand();
-            command.Transaction = activeTransaction;
-            command.CommandText = sql;
+            // Preserve the outer import transaction until DataTransferService is migrated.
+            await using var context = transaction is SqliteTransaction activeTransaction
+                ? await ExternalTransactionDbContextFactory.CreateAsync(activeTransaction, cancellationToken)
+                : await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-            command.Parameters.Add("@drinkName", SqliteType.Text).Value = drink.DrinkName;
-            command.Parameters.Add("@drinkPrice", SqliteType.Real).Value = Convert.ToDouble(drink.DrinkPrice);
-            command.Parameters.Add("@isActive", SqliteType.Integer).Value = drink.IsActive ? 1 : 0;
-            command.Parameters.Add("@drinkType", SqliteType.Text).Value = drink.DrinkType;
-            command.Parameters.Add("@drinkImageLink", SqliteType.Text).Value =
-                (object?)drink.DrinkImageLink ?? DBNull.Value;
+            // Match the original API: return a new object with a generated ID.
+            // Do not modify the caller's drink or insert a caller-supplied ID.
+            Drink created = new(
+                drink.DrinkName,
+                drink.DrinkPrice,
+                drink.DrinkType,
+                drink.IsActive,
+                drink.DrinkImageLink);
 
-            int newId = Convert.ToInt32(await command.ExecuteScalarAsync(cancellationToken));
-            Drink created = new(drink.DrinkName, drink.DrinkPrice, drink.DrinkType,
-                drink.IsActive, drink.DrinkImageLink) { Id = newId };
+            context.Drinks.Add(created);
+            await context.SaveChangesAsync(cancellationToken);
+
+            // The caller decides whether an external transaction is committed or rolled back.
             return OperationResult<Drink>.Success(created);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -195,100 +157,79 @@ public class DrinkRepository : BaseRepository, IDrinkRepository
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Trace.TraceWarning("DrinkRepository: {0}", ex.GetType().Name);
-            return OperationResult<Drink>.Failure(
-                CoreResources.ErrorDatabaseConnection,
-                nameof(CoreResources.ErrorDatabaseConnection));
-        }
-        finally
-        {
-            if (ownedConnection is not null)
-                await ownedConnection.DisposeAsync();
+            return DatabaseFailure<Drink>(ex);
         }
     }
 
-    // Updates an existing drink record in DRINKS by drinkID.
+    // ==========================================
+    // UPDATE OPERATIONS (Drink details and menu availability)
+    // ==========================================
+
+    // Updates an existing drink without changing its ID.
     public async Task<OperationResult> UpdateAsync(
         Drink drink,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(drink);
 
-        const string sql = """
-            UPDATE DRINKS
-            SET drinkName = @drinkName,
-                drinkPrice = @drinkPrice,
-                isActive = @isActive,
-                drinkType = @drinkType,
-                drinkImageLink = @drinkImageLink
-            WHERE drinkID = @drinkId;
-            """;
-
         try
         {
-            await using SqliteConnection connection = OpenConnection();
-            await using SqliteCommand command = connection.CreateCommand();
-            command.CommandText = sql;
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-            command.Parameters.Add("@drinkId", SqliteType.Integer).Value = drink.Id;
-            command.Parameters.Add("@drinkName", SqliteType.Text).Value = drink.DrinkName;
-            command.Parameters.Add("@drinkPrice", SqliteType.Real).Value = Convert.ToDouble(drink.DrinkPrice);
-            command.Parameters.Add("@isActive", SqliteType.Integer).Value = drink.IsActive ? 1 : 0;
-            command.Parameters.Add("@drinkType", SqliteType.Text).Value = drink.DrinkType;
-            command.Parameters.Add("@drinkImageLink", SqliteType.Text).Value =
-                (object?)drink.DrinkImageLink ?? DBNull.Value;
+            Drink? existing = await context.Drinks
+                .FirstOrDefaultAsync(item => item.Id == drink.Id, cancellationToken);
 
-            int rowsAffected = await command.ExecuteNonQueryAsync(cancellationToken);
-            if (rowsAffected == 0)
+            if (existing is null)
             {
-                return OperationResult.Failure(
-                    string.Format(CoreResources.DrinkValNameRequired, nameof(drink.Id)),
-                    nameof(UpdateAsync));
+                return MissingDrink(nameof(drink.Id), nameof(UpdateAsync));
             }
 
+            // EF Core applies the existing mappings for price, status and nullable image paths.
+            existing.DrinkName = drink.DrinkName;
+            existing.DrinkPrice = drink.DrinkPrice;
+            existing.DrinkType = drink.DrinkType;
+            existing.IsActive = drink.IsActive;
+            existing.DrinkImageLink = drink.DrinkImageLink;
+
+            await context.SaveChangesAsync(cancellationToken);
+
+            // An unchanged existing record still counts as a successful update.
             return OperationResult.Success();
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             throw;
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            return MissingDrink(nameof(drink.Id), nameof(UpdateAsync));
+        }
         catch (Exception ex)
         {
-            System.Diagnostics.Trace.TraceWarning("DrinkRepository: {0}", ex.GetType().Name);
-            return OperationResult.Failure(
-                CoreResources.ErrorDatabaseConnection,
-                nameof(CoreResources.ErrorDatabaseConnection));
+            return DatabaseFailure(ex);
         }
     }
 
-    // Updates the isActive flag of a drink in DRINKS by drinkID.
+    // Updates only the availability flag, preserving all other drink fields.
     public async Task<OperationResult> SetActiveStatusAsync(
         int drinkId,
         bool isActive,
         CancellationToken cancellationToken = default)
     {
-        const string sql = """
-            UPDATE DRINKS
-            SET isActive = @isActive
-            WHERE drinkID = @drinkId;
-            """;
-
         try
         {
-            await using SqliteConnection connection = OpenConnection();
-            await using SqliteCommand command = connection.CreateCommand();
-            command.CommandText = sql;
+            await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-            command.Parameters.Add("@drinkId", SqliteType.Integer).Value = drinkId;
-            command.Parameters.Add("@isActive", SqliteType.Integer).Value = isActive ? 1 : 0;
+            Drink? drink = await context.Drinks
+                .FirstOrDefaultAsync(item => item.Id == drinkId, cancellationToken);
 
-            int rowsAffected = await command.ExecuteNonQueryAsync(cancellationToken);
-            if (rowsAffected == 0)
+            if (drink is null)
             {
-                return OperationResult.Failure(
-                    string.Format(CoreResources.DrinkValNameRequired, nameof(drinkId)),
-                    nameof(SetActiveStatusAsync));
+                return MissingDrink(nameof(drinkId), nameof(SetActiveStatusAsync));
             }
+
+            drink.IsActive = isActive;
+            await context.SaveChangesAsync(cancellationToken);
 
             return OperationResult.Success();
         }
@@ -296,36 +237,38 @@ public class DrinkRepository : BaseRepository, IDrinkRepository
         {
             throw;
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            return MissingDrink(nameof(drinkId), nameof(SetActiveStatusAsync));
+        }
         catch (Exception ex)
         {
-            System.Diagnostics.Trace.TraceWarning("DrinkRepository: {0}", ex.GetType().Name);
-            return OperationResult.Failure(
-                CoreResources.ErrorDatabaseConnection,
-                nameof(CoreResources.ErrorDatabaseConnection));
+            return DatabaseFailure(ex);
         }
     }
 
-    // Safely maps a DRINKS row to a Drink model, handling nullable drinkImageLink values.
-    private static Drink MapDrink(SqliteDataReader reader)
+    // ==========================================
+    // RESULT HELPERS (Preserve existing error contracts)
+    // ==========================================
+
+    private static OperationResult MissingDrink(string argument, string operation) =>
+        OperationResult.Failure(
+            string.Format(CoreResources.DrinkValNameRequired, argument),
+            operation);
+
+    private static OperationResult DatabaseFailure(Exception exception)
     {
-        int idOrdinal = reader.GetOrdinal("drinkID");
-        int nameOrdinal = reader.GetOrdinal("drinkName");
-        int priceOrdinal = reader.GetOrdinal("drinkPrice");
-        int activeOrdinal = reader.GetOrdinal("isActive");
-        int typeOrdinal = reader.GetOrdinal("drinkType");
-        int imageOrdinal = reader.GetOrdinal("drinkImageLink");
+        Trace.TraceWarning("DrinkRepository: {0}", exception.GetType().Name);
+        return OperationResult.Failure(
+            CoreResources.ErrorDatabaseConnection,
+            nameof(CoreResources.ErrorDatabaseConnection));
+    }
 
-        string drinkName = reader.GetString(nameOrdinal);
-        decimal drinkPrice = Convert.ToDecimal(reader.GetDouble(priceOrdinal));
-        bool isActive = reader.GetInt32(activeOrdinal) != 0;
-        string drinkType = reader.GetString(typeOrdinal);
-        string? drinkImageLink = reader.IsDBNull(imageOrdinal)
-            ? null
-            : reader.GetString(imageOrdinal);
-
-        return new Drink(drinkName, drinkPrice, drinkType, isActive, drinkImageLink)
-        {
-            Id = reader.GetInt32(idOrdinal)
-        };
+    private static OperationResult<T> DatabaseFailure<T>(Exception exception)
+    {
+        Trace.TraceWarning("DrinkRepository: {0}", exception.GetType().Name);
+        return OperationResult<T>.Failure(
+            CoreResources.ErrorDatabaseConnection,
+            nameof(CoreResources.ErrorDatabaseConnection));
     }
 }
