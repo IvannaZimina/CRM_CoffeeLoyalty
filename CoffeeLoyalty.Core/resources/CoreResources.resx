@@ -900,4 +900,67 @@
   <data name="TitleStartupError" xml:space="preserve">
     <value>CoffeeLoyalty - Startup Error</value>
   </data>
+  <data name="BtnActivate" xml:space="preserve">
+    <value>Activate</value>
+  </data>
+  <data name="BtnExportData" xml:space="preserve">
+    <value>Export Data</value>
+  </data>
+  <data name="BtnImportData" xml:space="preserve">
+    <value>Import Data</value>
+  </data>
+  <data name="BtnSearch" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="LblActionType" xml:space="preserve">
+    <value>Action type</value>
+  </data>
+  <data name="LblBirthDate" xml:space="preserve">
+    <value>Date of birth</value>
+  </data>
+  <data name="LblCategory" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="LblDrink" xml:space="preserve">
+    <value>Drink</value>
+  </data>
+  <data name="LblEmployee" xml:space="preserve">
+    <value>Employee</value>
+  </data>
+  <data name="LblFilePath" xml:space="preserve">
+    <value>File path</value>
+  </data>
+  <data name="LblObjectId" xml:space="preserve">
+    <value>Object ID</value>
+  </data>
+  <data name="LblObjectType" xml:space="preserve">
+    <value>Object type</value>
+  </data>
+  <data name="LblPrice" xml:space="preserve">
+    <value>Price</value>
+  </data>
+  <data name="LblUnitPrice" xml:space="preserve">
+    <value>Unit price</value>
+  </data>
+  <data name="MsgNoResults" xml:space="preserve">
+    <value>No results found.</value>
+  </data>
+  <data name="StatusAvailable" xml:space="preserve">
+    <value>Available</value>
+  </data>
+  <data name="StatusUnavailable" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
+  <data name="TitleApplication" xml:space="preserve">
+    <value>CoffeeLoyalty</value>
+  </data>
+  <data name="TitleConfirmation" xml:space="preserve">
+    <value>Confirmation</value>
+  </data>
+  <data name="TitleError" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="TitleInformation" xml:space="preserve">
+    <value>Information</value>
+  </data>
 </root>
