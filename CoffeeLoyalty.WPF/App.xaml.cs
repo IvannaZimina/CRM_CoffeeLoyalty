@@ -1,33 +1,49 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
+using System.Globalization;
 using System.Windows;
-using CoffeeLoyalty.Infrastructure.Data;
+using CoffeeLoyalty.Core.Interfaces.Data;
+using CoffeeLoyalty.Core.Interfaces.Repositories;
+using CoffeeLoyalty.Core.Interfaces.Services;
+using CoffeeLoyalty.Core.interfaces.services;
 using CoffeeLoyalty.Core.resources;
+using CoffeeLoyalty.Core.Services;
+using CoffeeLoyalty.Infrastructure.Data;
+using CoffeeLoyalty.Infrastructure.Repositories;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CoffeeLoyalty.WPF;
 
-// Initializes the EF Core database before opening the WPF window.
+// Application composition root: creates and owns shared application dependencies.
 public partial class App : Application
 {
+    private ServiceProvider? _serviceProvider;
+
     // ==========================================
-    // APPLICATION STARTUP (Database initialization and window creation)
+    // APPLICATION STARTUP
     // ==========================================
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // Use English UI resources while keeping the user's regional formats.
+        var uiCulture = CultureInfo.GetCultureInfo("en-US");
+        CultureInfo.DefaultThreadCurrentUICulture = uiCulture;
+        CultureInfo.CurrentUICulture = uiCulture;
+
         base.OnStartup(e);
 
         try
         {
-            // Create the EF Core context factory and the original seed data provider.
-            var contextFactory = new CoffeeLoyaltyDbContextFactory();
-            var seedDataFactory = new SeedDataFactory();
+            _serviceProvider = ConfigureServices();
 
-            // Apply migrations and initialize seed data before opening the UI.
-            var initializer = new DatabaseInitializer(contextFactory, seedDataFactory);
-            initializer.Initialize();
+            // Resolve business services and their dependencies before opening the UI.
+            ValidateServices(_serviceProvider);
 
-            // Open the initial window only after successful database initialization.
-            var window = new MainWindow();
+            // Preserve migrations and seed data initialization.
+            _serviceProvider.GetRequiredService<DatabaseInitializer>().Initialize();
+
+            // The temporary shell remains in use until authentication UI is integrated.
+            var window = _serviceProvider.GetRequiredService<MainWindow>();
             MainWindow = window;
             window.Show();
         }
@@ -43,6 +59,85 @@ public partial class App : Application
                 MessageBoxImage.Error);
 
             Shutdown(1);
+        }
+    }
+
+    // ==========================================
+    // DEPENDENCY REGISTRATION
+    // ==========================================
+
+    private static ServiceProvider ConfigureServices()
+    {
+        var services = new ServiceCollection();
+
+        // Shared factory creates short-lived contexts; no DbContext is held globally.
+        services.AddSingleton<IDbContextFactory<CoffeeLoyaltyDbContext>>(
+            _ => new CoffeeLoyaltyDbContextFactory());
+        services.AddSingleton<SeedDataFactory>();
+        services.AddSingleton<DatabaseInitializer>();
+        services.AddSingleton<ITransactionFactory, EfTransactionFactory>();
+
+        // Repositories share the same database configuration.
+        services.AddSingleton<ICategoryRepository, CategoryRepository>();
+        services.AddSingleton<ICustomerRepository, CustomerRepository>();
+        services.AddSingleton<ICardRepository, CardRepository>();
+        services.AddSingleton<IDrinkRepository, DrinkRepository>();
+        services.AddSingleton<IEmployeeRepository, EmployeeRepository>();
+        services.AddSingleton<IPurchaseRepository, PurchaseRepository>();
+        services.AddSingleton<IPurchaseItemRepository, PurchaseItemRepository>();
+        services.AddSingleton<IUserDrinkRepository, UserDrinkRepository>();
+        services.AddSingleton<ILogRepository, LogRepository>();
+
+        // Register one session and expose that same instance through its read-only interface.
+        services.AddSingleton<EmployeeSession>();
+        services.AddSingleton<ICurrentEmployeeContext>(
+            provider => provider.GetRequiredService<EmployeeSession>());
+
+        // Application-wide business services.
+        services.AddSingleton<IAuthService, AuthService>();
+        services.AddSingleton<ILogService, LogService>();
+        services.AddSingleton<ICustomerService, CustomerService>();
+        services.AddSingleton<IDrinkService, DrinkService>();
+        services.AddSingleton<IBonusService, BonusService>();
+        services.AddSingleton<IPurchaseService, PurchaseService>();
+        services.AddSingleton<IDataTransferService, DataTransferService>();
+
+        // Temporary startup window. Other views are registered when implemented.
+        services.AddSingleton<MainWindow>();
+
+        return services.BuildServiceProvider(new ServiceProviderOptions
+        {
+            ValidateOnBuild = true,
+            ValidateScopes = true
+        });
+    }
+
+    private static void ValidateServices(IServiceProvider provider)
+    {
+        // Resolve all business services, including their transitive dependencies.
+        provider.GetRequiredService<IAuthService>();
+        provider.GetRequiredService<ILogService>();
+        provider.GetRequiredService<ICustomerService>();
+        provider.GetRequiredService<IDrinkService>();
+        provider.GetRequiredService<IBonusService>();
+        provider.GetRequiredService<IPurchaseService>();
+        provider.GetRequiredService<IDataTransferService>();
+    }
+
+    // ==========================================
+    // APPLICATION SHUTDOWN
+    // ==========================================
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        try
+        {
+            _serviceProvider?.Dispose();
+            _serviceProvider = null;
+        }
+        finally
+        {
+            base.OnExit(e);
         }
     }
 }
