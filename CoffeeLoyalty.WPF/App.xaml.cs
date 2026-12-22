@@ -9,6 +9,8 @@ using CoffeeLoyalty.Core.resources;
 using CoffeeLoyalty.Core.Services;
 using CoffeeLoyalty.Infrastructure.Data;
 using CoffeeLoyalty.Infrastructure.Repositories;
+using CoffeeLoyalty.WPF.ViewModels;
+using CoffeeLoyalty.WPF.Views;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -42,9 +44,22 @@ public partial class App : Application
             // Preserve migrations and seed data initialization.
             _serviceProvider.GetRequiredService<DatabaseInitializer>().Initialize();
 
-            // The temporary shell remains in use until authentication UI is integrated.
+            // Keep the application alive while moving from the modal sign-in to the main shell.
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var login = _serviceProvider.GetRequiredService<LoginWindow>();
+            MainWindow = login;
+
+            if (login.ShowDialog() != true ||
+                !_serviceProvider.GetRequiredService<IAuthService>().IsAuthenticated)
+            {
+                Shutdown();
+                return;
+            }
+
+            // Only a successful authenticated session can open the main application window.
             var window = _serviceProvider.GetRequiredService<MainWindow>();
             MainWindow = window;
+            ShutdownMode = ShutdownMode.OnMainWindowClose;
             window.Show();
         }
         catch (Exception ex)
@@ -102,7 +117,9 @@ public partial class App : Application
         services.AddSingleton<IPurchaseService, PurchaseService>();
         services.AddSingleton<IDataTransferService, DataTransferService>();
 
-        // Temporary startup window. Other views are registered when implemented.
+        // Each login attempt uses a new presentation instance and the same shared auth service.
+        services.AddTransient<LoginViewModel>();
+        services.AddTransient<LoginWindow>();
         services.AddSingleton<MainWindow>();
 
         return services.BuildServiceProvider(new ServiceProviderOptions

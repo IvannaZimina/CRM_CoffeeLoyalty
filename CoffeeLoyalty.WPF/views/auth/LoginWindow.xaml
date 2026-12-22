@@ -149,7 +149,7 @@
                             <Grid Margin="0,0,0,7">
                                 <TextBlock Text="{x:Static res:CoreResources.LblPassword}"
                                            FontWeight="SemiBold" VerticalAlignment="Center" />
-                                <CheckBox Content="{x:Static res:CoreResources.BtnShow}"
+                                <CheckBox x:Name="PasswordVisibilityToggle" Content="{x:Static res:CoreResources.BtnShow}"
                                           HorizontalAlignment="Right"
                                           VerticalAlignment="Center"
                                           IsChecked="{Binding IsPasswordVisible, Mode=OneWay}"
@@ -167,7 +167,7 @@
                                 </CheckBox>
                             </Grid>
 
-                            <!-- PasswordBox synchronization belongs to issue #90. -->
+                            <!-- PasswordBox is synchronized with the ViewModel in code-behind. -->
                             <Grid>
                                 <PasswordBox x:Name="ManagerPasswordBox"
                                              MinHeight="40" Padding="11,8"
@@ -207,12 +207,12 @@
                             </Grid>
                         </StackPanel>
 
-                        <TextBlock Text="{Binding ErrorMessage}"
+                        <TextBlock x:Name="AuthenticationError" Text="{Binding ErrorMessage}"
                                    Visibility="{Binding HasError, Converter={StaticResource BooleanToVisibility}, FallbackValue=Collapsed}"
                                    Foreground="{DynamicResource ErrorBrush}"
                                    TextWrapping="Wrap" Margin="0,5,0,10" />
 
-                        <Button Content="{x:Static res:CoreResources.BtnLogin}"
+                        <Button x:Name="SignInButton" Content="{x:Static res:CoreResources.BtnLogin}"
                                 Command="{Binding SignInCommand}"
                                 Style="{StaticResource SignInButtonStyle}"
                                 IsDefault="True" Margin="0,7,0,0" />
