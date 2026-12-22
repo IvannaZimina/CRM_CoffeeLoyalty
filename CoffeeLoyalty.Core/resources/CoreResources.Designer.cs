@@ -2597,5 +2597,29 @@ namespace CoffeeLoyalty.Core.resources {
                 return ResourceManager.GetString("WarningJsonImportIgnoredHistory", resourceCulture);
             }
         }
+
+        public static string LblCategoryId {
+            get {
+                return ResourceManager.GetString("LblCategoryId", resourceCulture);
+            }
+        }
+
+        public static string TitleLoyaltyCards {
+            get {
+                return ResourceManager.GetString("TitleLoyaltyCards", resourceCulture);
+            }
+        }
+
+        public static string BtnLoadCards {
+            get {
+                return ResourceManager.GetString("BtnLoadCards", resourceCulture);
+            }
+        }
+
+        public static string MsgSelectCustomer {
+            get {
+                return ResourceManager.GetString("MsgSelectCustomer", resourceCulture);
+            }
+        }
     }
 }

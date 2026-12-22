@@ -963,4 +963,16 @@
   <data name="TitleInformation" xml:space="preserve">
     <value>Information</value>
   </data>
+  <data name="LblCategoryId" xml:space="preserve">
+    <value>Category ID</value>
+  </data>
+  <data name="TitleLoyaltyCards" xml:space="preserve">
+    <value>Loyalty cards</value>
+  </data>
+  <data name="BtnLoadCards" xml:space="preserve">
+    <value>Show cards</value>
+  </data>
+  <data name="MsgSelectCustomer" xml:space="preserve">
+    <value>Select a customer to see details.</value>
+  </data>
 </root>
