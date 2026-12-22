@@ -196,7 +196,7 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to + New customer.
+        ///   Looks up a localized string similar to New customer.
         /// </summary>
         public static string BtnAddCustomer {
             get {
@@ -2619,6 +2619,66 @@ namespace CoffeeLoyalty.Core.resources {
         public static string MsgSelectCustomer {
             get {
                 return ResourceManager.GetString("MsgSelectCustomer", resourceCulture);
+            }
+        }
+
+        public static string TitleNewCustomer {
+            get {
+                return ResourceManager.GetString("TitleNewCustomer", resourceCulture);
+            }
+        }
+
+        public static string TitleEditCustomer {
+            get {
+                return ResourceManager.GetString("TitleEditCustomer", resourceCulture);
+            }
+        }
+
+        public static string LblFullName {
+            get {
+                return ResourceManager.GetString("LblFullName", resourceCulture);
+            }
+        }
+
+        public static string LblBirthDateOptional {
+            get {
+                return ResourceManager.GetString("LblBirthDateOptional", resourceCulture);
+            }
+        }
+
+        public static string HintBirthDateFormat {
+            get {
+                return ResourceManager.GetString("HintBirthDateFormat", resourceCulture);
+            }
+        }
+
+        public static string BtnChooseBirthDate {
+            get {
+                return ResourceManager.GetString("BtnChooseBirthDate", resourceCulture);
+            }
+        }
+
+        public static string BtnRegisterIssueCard {
+            get {
+                return ResourceManager.GetString("BtnRegisterIssueCard", resourceCulture);
+            }
+        }
+
+        public static string MsgCustomerRegistrationDefaults {
+            get {
+                return ResourceManager.GetString("MsgCustomerRegistrationDefaults", resourceCulture);
+            }
+        }
+
+        public static string ValCustomerBirthDateInvalid {
+            get {
+                return ResourceManager.GetString("ValCustomerBirthDateInvalid", resourceCulture);
+            }
+        }
+
+        public static string ValCustomerBirthDateFuture {
+            get {
+                return ResourceManager.GetString("ValCustomerBirthDateFuture", resourceCulture);
             }
         }
     }

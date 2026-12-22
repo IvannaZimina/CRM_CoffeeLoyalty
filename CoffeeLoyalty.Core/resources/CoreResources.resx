@@ -178,7 +178,7 @@
     <value>Add</value>
   </data>
   <data name="BtnAddCustomer" xml:space="preserve">
-    <value>+ New customer</value>
+    <value>New customer</value>
   </data>
   <data name="BtnEdit" xml:space="preserve">
     <value>Edit</value>
@@ -974,5 +974,35 @@
   </data>
   <data name="MsgSelectCustomer" xml:space="preserve">
     <value>Select a customer to see details.</value>
+  </data>
+  <data name="TitleNewCustomer" xml:space="preserve">
+    <value>New customer</value>
+  </data>
+  <data name="TitleEditCustomer" xml:space="preserve">
+    <value>Edit customer</value>
+  </data>
+  <data name="LblFullName" xml:space="preserve">
+    <value>Full name</value>
+  </data>
+  <data name="LblBirthDateOptional" xml:space="preserve">
+    <value>Date of birth (optional)</value>
+  </data>
+  <data name="HintBirthDateFormat" xml:space="preserve">
+    <value>dd.mm.yyyy</value>
+  </data>
+  <data name="BtnChooseBirthDate" xml:space="preserve">
+    <value>Choose date of birth</value>
+  </data>
+  <data name="BtnRegisterIssueCard" xml:space="preserve">
+    <value>Register &amp; issue card</value>
+  </data>
+  <data name="MsgCustomerRegistrationDefaults" xml:space="preserve">
+    <value>The initial loyalty category and first card are assigned automatically.</value>
+  </data>
+  <data name="ValCustomerBirthDateInvalid" xml:space="preserve">
+    <value>Enter a valid date of birth (dd.mm.yyyy).</value>
+  </data>
+  <data name="ValCustomerBirthDateFuture" xml:space="preserve">
+    <value>Date of birth cannot be in the future.</value>
   </data>
 </root>
