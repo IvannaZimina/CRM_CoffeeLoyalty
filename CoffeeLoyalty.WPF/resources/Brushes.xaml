@@ -1,0 +1,20 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Colors.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <SolidColorBrush x:Key="EspressoBrush" Color="{StaticResource EspressoColor}" />
+    <SolidColorBrush x:Key="CoffeePrimaryBrush" Color="{StaticResource CoffeePrimaryColor}" />
+    <SolidColorBrush x:Key="CoffeePrimaryHoverBrush" Color="{StaticResource CoffeePrimaryHoverColor}" />
+    <SolidColorBrush x:Key="CoffeePrimaryPressedBrush" Color="{StaticResource CoffeePrimaryPressedColor}" />
+    <SolidColorBrush x:Key="CaramelBrush" Color="{StaticResource CaramelColor}" />
+    <SolidColorBrush x:Key="CreamBrush" Color="{StaticResource CreamColor}" />
+    <SolidColorBrush x:Key="MilkBrush" Color="{StaticResource MilkColor}" />
+    <SolidColorBrush x:Key="LatteBrush" Color="{StaticResource LatteColor}" />
+    <SolidColorBrush x:Key="LatteHoverBrush" Color="{StaticResource LatteHoverColor}" />
+    <SolidColorBrush x:Key="MutedTextBrush" Color="{StaticResource MutedTextColor}" />
+    <SolidColorBrush x:Key="FocusBrush" Color="{StaticResource FocusColor}" />
+    <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}" />
+    <SolidColorBrush x:Key="ErrorBrush" Color="{StaticResource ErrorColor}" />
+</ResourceDictionary>

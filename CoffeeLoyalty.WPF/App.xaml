@@ -1,8 +1,14 @@
-﻿<Application x:Class="CoffeeLoyalty.WPF.App"
+<Application x:Class="CoffeeLoyalty.WPF.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:CoffeeLoyalty.WPF">
+             ShutdownMode="OnMainWindowClose">
     <Application.Resources>
-         
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- Brushes.xaml includes the shared color palette. -->
+                <ResourceDictionary Source="resources/Brushes.xaml" />
+                <ResourceDictionary Source="resources/Buttons.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>
