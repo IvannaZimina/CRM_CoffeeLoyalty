@@ -3,10 +3,19 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:CoffeeLoyalty.WPF"
+        xmlns:res="clr-namespace:CoffeeLoyalty.Core.resources;assembly=CoffeeLoyalty.Core"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
+        Title="{x:Static res:CoreResources.TitleApplication}"
+        Height="450" Width="800"
+        Background="{DynamicResource CreamBrush}">
     <Grid>
-
+        <TextBlock Text="{x:Static res:CoreResources.TitleWelcome}"
+                   Foreground="{DynamicResource EspressoBrush}"
+                   FontSize="26"
+                   FontWeight="SemiBold"
+                   Margin="24"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center"
+                   TextWrapping="Wrap" />
     </Grid>
 </Window>
