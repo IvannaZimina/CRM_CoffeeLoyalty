@@ -5,7 +5,7 @@ namespace CoffeeLoyalty.WPF.Helpers;
 // A detached input draft: the dialog never edits a customer from the grid directly.
 public sealed record CustomerInput(string CustomerName, DateOnly? BirthDate);
 
-// The WPF dialog adapter will be implemented with CustomerDialogWindow in #110.
+// Keeps modal interaction behind a presentation-only contract.
 public interface ICustomerDialogService
 {
     // Null initial input means create; a null result means cancel.

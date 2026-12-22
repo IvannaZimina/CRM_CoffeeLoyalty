@@ -9,6 +9,7 @@ using CoffeeLoyalty.Core.resources;
 using CoffeeLoyalty.Core.Services;
 using CoffeeLoyalty.Infrastructure.Data;
 using CoffeeLoyalty.Infrastructure.Repositories;
+using CoffeeLoyalty.WPF.Helpers;
 using CoffeeLoyalty.WPF.ViewModels;
 using CoffeeLoyalty.WPF.Views;
 using Microsoft.EntityFrameworkCore;
@@ -116,6 +117,10 @@ public partial class App : Application
         services.AddSingleton<IBonusService, BonusService>();
         services.AddSingleton<IPurchaseService, PurchaseService>();
         services.AddSingleton<IDataTransferService, DataTransferService>();
+
+        // Customer management uses a fresh ViewModel and modal editor.
+        services.AddTransient<ICustomerDialogService, CustomerDialogService>();
+        services.AddTransient<CustomersViewModel>();
 
         // Each login attempt uses a new presentation instance and the same shared auth service.
         services.AddTransient<LoginViewModel>();
