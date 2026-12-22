@@ -1,0 +1,333 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Linq;
+using System.Threading.Tasks;
+using CoffeeLoyalty.Core.DTOs;
+using CoffeeLoyalty.Core.Enums;
+using CoffeeLoyalty.Core.Interfaces.Services;
+using CoffeeLoyalty.Core.Models;
+using CoffeeLoyalty.Core.resources;
+using CoffeeLoyalty.WPF.Commands;
+using CoffeeLoyalty.WPF.Helpers;
+
+namespace CoffeeLoyalty.WPF.ViewModels;
+
+public sealed class CustomersViewModel : ViewModelBase
+{
+    private readonly ICustomerService _customers;
+    private readonly IAuthService _auth;
+    private readonly ICustomerDialogService _dialogs;
+    private string _searchQuery = string.Empty;
+    private Customer? _selectedCustomer;
+    private string? _statusMessage;
+    private string? _errorMessage;
+    private bool _isBusy;
+
+    public CustomersViewModel(
+        ICustomerService customers,
+        IAuthService auth,
+        ICustomerDialogService dialogs)
+    {
+        _customers = customers ?? throw new ArgumentNullException(nameof(customers));
+        _auth = auth ?? throw new ArgumentNullException(nameof(auth));
+        _dialogs = dialogs ?? throw new ArgumentNullException(nameof(dialogs));
+
+        SearchCommand = new AsyncRelayCommand(
+            _ => RunAsync(() => ReloadCustomersAsync(SelectedCustomer?.Id)),
+            _ => CanRead);
+        LoadCardsCommand = new AsyncRelayCommand(
+            _ => RunAsync(LoadSelectedCardsAsync),
+            _ => CanRead && SelectedCustomer is not null);
+        AddCustomerCommand = new AsyncRelayCommand(
+            _ => RunAsync(AddCustomerAsync),
+            _ => CanRead);
+        EditCustomerCommand = new AsyncRelayCommand(
+            _ => RunAsync(EditCustomerAsync),
+            _ => CanEditCustomer);
+        DeactivateCustomerCommand = new AsyncRelayCommand(
+            _ => RunAsync(DeactivateCustomerAsync),
+            _ => CanDeactivateCustomer);
+    }
+
+    public ObservableCollection<Customer> Customers { get; } = new();
+    public ObservableCollection<LoyaltyCard> SelectedCustomerCards { get; } = new();
+
+    public AsyncRelayCommand SearchCommand { get; }
+    public AsyncRelayCommand LoadCardsCommand { get; }
+    public AsyncRelayCommand AddCustomerCommand { get; }
+    public AsyncRelayCommand EditCustomerCommand { get; }
+    public AsyncRelayCommand DeactivateCustomerCommand { get; }
+
+    public string SearchQuery
+    {
+        get => _searchQuery;
+        set
+        {
+            if (SetProperty(ref _searchQuery, value ?? string.Empty))
+                SearchCommand.RaiseCanExecuteChanged();
+        }
+    }
+
+    public Customer? SelectedCustomer
+    {
+        get => _selectedCustomer;
+        set
+        {
+            // Accept only a row from the current list.
+            if (value is not null && !Customers.Contains(value))
+                return;
+
+            if (SetProperty(ref _selectedCustomer, value))
+            {
+                SelectedCustomerCards.Clear();
+                RefreshCommands();
+            }
+        }
+    }
+
+    public bool IsManager => _auth.HasPermission(UserRole.Manager);
+    public bool CanEditCustomer => !IsBusy && IsManager && SelectedCustomer is not null;
+    public bool CanDeactivateCustomer => CanEditCustomer && SelectedCustomer?.IsActive == true;
+    private bool CanRead => !IsBusy && _auth.HasPermission(UserRole.Cashier);
+
+    public bool IsBusy
+    {
+        get => _isBusy;
+        private set
+        {
+            if (SetProperty(ref _isBusy, value))
+                RefreshCommands();
+        }
+    }
+
+    public string? StatusMessage
+    {
+        get => _statusMessage;
+        private set => SetProperty(ref _statusMessage, value);
+    }
+
+    public string? ErrorMessage
+    {
+        get => _errorMessage;
+        private set
+        {
+            if (SetProperty(ref _errorMessage, value))
+                OnPropertyChanged(nameof(HasError));
+        }
+    }
+
+    public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
+
+    // The host can call this when opening the view or changing the employee session.
+    public Task LoadAsync() => SearchCommand.ExecuteAsync();
+
+    public void RefreshPermissions()
+    {
+        if (!_auth.HasPermission(UserRole.Cashier))
+        {
+            ClearCustomers();
+            StatusMessage = null;
+            ErrorMessage = null;
+        }
+
+        RefreshCommands();
+    }
+
+    private void RefreshCommands()
+    {
+        OnPropertyChanged(nameof(IsManager));
+        OnPropertyChanged(nameof(CanEditCustomer));
+        OnPropertyChanged(nameof(CanDeactivateCustomer));
+        SearchCommand.RaiseCanExecuteChanged();
+        LoadCardsCommand.RaiseCanExecuteChanged();
+        AddCustomerCommand.RaiseCanExecuteChanged();
+        EditCustomerCommand.RaiseCanExecuteChanged();
+        DeactivateCustomerCommand.RaiseCanExecuteChanged();
+    }
+
+    // One busy state prevents overlapping searches, writes and modal dialogs.
+    private async Task RunAsync(Func<Task> action)
+    {
+        if (!CanRead)
+            return;
+
+        IsBusy = true;
+        StatusMessage = null;
+        ErrorMessage = null;
+        try
+        {
+            await action();
+        }
+        catch (Exception exception)
+        {
+            // Never display raw technical exception messages to the employee.
+            Trace.TraceError("Customer presentation operation failed: {0}", exception.GetType().Name);
+            ErrorMessage = CoreResources.ErrorCustomerOperationFailed;
+        }
+        finally
+        {
+            IsBusy = false;
+            if (!_auth.HasPermission(UserRole.Cashier))
+                RefreshPermissions();
+        }
+    }
+
+    // An empty query loads all accounts, including inactive accounts.
+    private async Task ReloadCustomersAsync(int? preferredId)
+    {
+        string query = SearchQuery.Trim();
+        var result = query.Length == 0
+            ? await _customers.GetAllCustomersAsync()
+            : await _customers.SearchCustomersAsync(query);
+
+        if (!_auth.HasPermission(UserRole.Cashier))
+            return;
+
+        if (!Succeeded(result))
+        {
+            ClearCustomers();
+            return;
+        }
+
+        ClearCustomers();
+        foreach (var customer in result.Value!)
+            Customers.Add(customer);
+
+        SelectedCustomer = Customers.FirstOrDefault(customer => customer.Id == preferredId);
+        if (Customers.Count == 0 && StatusMessage is null)
+            StatusMessage = CoreResources.MsgNoResults;
+    }
+
+    private void ClearCustomers()
+    {
+        SelectedCustomer = null;
+        SelectedCustomerCards.Clear();
+        Customers.Clear();
+    }
+
+    // The customer may have multiple cards. Load the selected customer's
+    // real card records on demand, not a guessed card number from Customer.Id.
+    private async Task LoadSelectedCardsAsync()
+    {
+        var selected = SelectedCustomer;
+        if (selected is null)
+            return;
+
+        SelectedCustomerCards.Clear();
+        var result = await _customers.GetCustomerCardsAsync(selected.Id);
+
+        // A selection changed while awaiting the service must not get stale cards.
+        if (!ReferenceEquals(selected, SelectedCustomer) ||
+            !_auth.HasPermission(UserRole.Cashier))
+            return;
+
+        if (!Succeeded(result))
+            return;
+
+        foreach (var card in result.Value!)
+            SelectedCustomerCards.Add(card);
+    }
+
+    private async Task AddCustomerAsync()
+    {
+        var input = _dialogs.ShowEditor(null);
+        if (input is null || !ValidateInput(input))
+            return;
+
+        // Core assigns the default category and creates the first card atomically.
+        var result = await _customers.RegisterCustomerAsync(
+            input.CustomerName.Trim(), input.BirthDate);
+
+        if (Succeeded(result))
+            await RefreshAfterSaveAsync(result.Value!.CustomerId);
+    }
+
+    private async Task EditCustomerAsync()
+    {
+        var selected = SelectedCustomer;
+        if (!IsManager || selected is null)
+            return;
+
+        var input = _dialogs.ShowEditor(new CustomerInput(
+            selected.CustomerName, selected.BirthDate));
+
+        if (input is null || !ValidateInput(input))
+            return;
+
+        // Send a separate model instance. Cancelled or failed edits leave the row unchanged.
+        var updated = new Customer(
+            selected.CategoryId, input.CustomerName.Trim(), selected.BonusBalance,
+            input.BirthDate, selected.IsActive, selected.TimeStamp)
+        {
+            Id = selected.Id
+        };
+
+        // Core updates only personal details, preserving balances/category/status.
+        var result = await _customers.UpdateCustomerAsync(updated);
+        if (Succeeded(result))
+            await RefreshAfterSaveAsync(selected.Id);
+    }
+
+    private async Task DeactivateCustomerAsync()
+    {
+        var selected = SelectedCustomer;
+        if (!IsManager || selected?.IsActive != true)
+            return;
+
+        if (!_dialogs.Confirm(CoreResources.DlgConfirmDeactivate, CoreResources.TitleConfirmation))
+            return;
+
+        // Deactivate the account, not its individual card records or purchase history.
+        var result = await _customers.SetCustomerActiveStatusAsync(selected.Id, false);
+        if (Succeeded(result))
+            await RefreshAfterSaveAsync(selected.Id);
+    }
+
+    private async Task RefreshAfterSaveAsync(int customerId)
+    {
+        // A committed write and a failed subsequent refresh are distinct outcomes.
+        StatusMessage = CoreResources.MsgSavedSuccessfully;
+        try
+        {
+            await ReloadCustomersAsync(customerId);
+            if (SelectedCustomer is not null)
+                await LoadSelectedCardsAsync();
+        }
+        catch
+        {
+            ClearCustomers();
+            throw;
+        }
+    }
+
+    private bool ValidateInput(CustomerInput input)
+    {
+        if (string.IsNullOrWhiteSpace(input.CustomerName))
+            ErrorMessage = CoreResources.ValCustomerNameRequired;
+        else if (input.BirthDate > DateOnly.FromDateTime(DateTime.Today))
+            ErrorMessage = CoreResources.ErrorCustomerInvalidInput;
+        else
+            return true;
+
+        return false;
+    }
+
+    private bool Succeeded(OperationResult result)
+    {
+        if (result.IsSuccess)
+            return true;
+
+        ErrorMessage = result.ErrorCode switch
+        {
+            "ACCESS_DENIED" => CoreResources.ErrorCustomerAccessDenied,
+            "INVALID_INPUT" => CoreResources.ErrorCustomerInvalidInput,
+            "NOT_FOUND" => CoreResources.ErrorCustomerNotFound,
+            "CATEGORY_NOT_FOUND" => CoreResources.ErrorCustomerCategoryMissing,
+            "CUSTOMER_INACTIVE" => CoreResources.ErrorCustomerInactive,
+            _ => CoreResources.ErrorCustomerOperationFailed
+        };
+        return false;
+    }
+}
