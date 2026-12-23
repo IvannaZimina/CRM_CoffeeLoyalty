@@ -1065,4 +1065,40 @@
   <data name="ErrorDrinkCatalogRefreshFailed" xml:space="preserve">
     <value>The changes were saved, but the drink catalog could not be refreshed.</value>
   </data>
+  <data name="LblDrinkName" xml:space="preserve">
+    <value>Drink name</value>
+  </data>
+  <data name="LblDrinkType" xml:space="preserve">
+    <value>Drink type</value>
+  </data>
+  <data name="LblDrinkImage" xml:space="preserve">
+    <value>Drink image</value>
+  </data>
+  <data name="LblPriceEuro" xml:space="preserve">
+    <value>Price (€)</value>
+  </data>
+  <data name="LblAvailableForSale" xml:space="preserve">
+    <value>Available for sale</value>
+  </data>
+  <data name="BtnBrowseImage" xml:space="preserve">
+    <value>Browse image</value>
+  </data>
+  <data name="BtnRemoveImage" xml:space="preserve">
+    <value>Remove image</value>
+  </data>
+  <data name="MsgNoDrinkImageSelected" xml:space="preserve">
+    <value>Default image</value>
+  </data>
+  <data name="TitleSelectDrinkImage" xml:space="preserve">
+    <value>Select drink image</value>
+  </data>
+  <data name="FilterDrinkImageFiles" xml:space="preserve">
+    <value>mage files (.png;.jpg;.jpeg)|.png;.jpg;.jpeg</value>
+  </data>
+  <data name="ErrorDrinkImageInvalid" xml:space="preserve">
+    <value>The selected image is invalid or cannot be opened.</value>
+  </data>
+  <data name="ErrorDrinkImageSaveFailed" xml:space="preserve">
+    <value>The selected image could not be saved.</value>
+  </data>
 </root>
