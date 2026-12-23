@@ -41,6 +41,14 @@ public sealed class CashierViewModel : ViewModelBase
     private string _selectedDrinkType =
         CoreResources.DrinkCategoryAll;
 
+    private bool _useBonuses;
+    private int _pointsToRedeem;
+    private int _maxRedeemableBonuses;
+
+    private decimal _bonusDiscount;
+    private decimal _finalTotal;
+    private int _estimatedBonusPoints;
+
     private bool _isBusy;
     private string? _statusMessage;
     private string? _errorMessage;
@@ -130,11 +138,13 @@ public sealed class CashierViewModel : ViewModelBase
             _ => ClearCart(),
             _ => CanOperate && HasCartItems);
 
-        // Refresh dependent properties whenever the cart changes.
+        // Refresh totals whenever the cart changes.
         CartItems.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(HasCartItems));
             OnPropertyChanged(nameof(Subtotal));
+
+            RecalculateTotals();
 
             RefreshCommands();
         };
@@ -193,6 +203,114 @@ public sealed class CashierViewModel : ViewModelBase
     // Each line subtotal is calculated by the Core model.
     public decimal Subtotal =>
         CartItems.Sum(item => item.Subtotal);
+
+    // ==========================================
+    // BONUS REDEMPTION STATE
+    // ==========================================
+
+    public bool UseBonuses
+    {
+        get => _useBonuses;
+        set
+        {
+            if (!CanOperate)
+                return;
+
+            if (value && !CanRedeemBonuses)
+            {
+                OnPropertyChanged(nameof(UseBonuses));
+                return;
+            }
+
+            if (SetProperty(ref _useBonuses, value))
+            {
+                RecalculateTotals();
+                RefreshCommands();
+            }
+        }
+    }
+
+    public int PointsToRedeem
+    {
+        get => _pointsToRedeem;
+        set
+        {
+            if (!CanOperate ||
+                !UseBonuses ||
+                !CanRedeemBonuses)
+            {
+                OnPropertyChanged(nameof(PointsToRedeem));
+                return;
+            }
+
+            // Restrict input to the maximum calculated by Core.
+            int allowedValue = Math.Clamp(
+                value,
+                0,
+                MaxRedeemableBonuses);
+
+            bool changed = SetProperty(
+                ref _pointsToRedeem,
+                allowedValue);
+
+            if (!changed && value != allowedValue)
+                OnPropertyChanged(nameof(PointsToRedeem));
+
+            if (changed)
+            {
+                RecalculateTotals();
+                RefreshCommands();
+            }
+        }
+    }
+
+    public int MaxRedeemableBonuses
+    {
+        get => _maxRedeemableBonuses;
+        private set
+        {
+            if (SetProperty(
+                ref _maxRedeemableBonuses,
+                value))
+            {
+                OnPropertyChanged(nameof(CanRedeemBonuses));
+            }
+        }
+    }
+
+    public bool CanRedeemBonuses =>
+        CanOperate &&
+        HasActiveCard &&
+        HasCartItems &&
+        MaxRedeemableBonuses > 0;
+
+    // ==========================================
+    // PURCHASE TOTALS
+    // ==========================================
+
+    public decimal BonusDiscount
+    {
+        get => _bonusDiscount;
+        private set => SetProperty(
+            ref _bonusDiscount,
+            value);
+    }
+
+    public decimal FinalTotal
+    {
+        get => _finalTotal;
+        private set => SetProperty(
+            ref _finalTotal,
+            value);
+    }
+
+    public int EstimatedBonusPoints
+    {
+        get => _estimatedBonusPoints;
+        private set => SetProperty(
+            ref _estimatedBonusPoints,
+            value);
+    }
 
     // ==========================================
     // DRINK FILTER STATE
@@ -256,6 +374,9 @@ public sealed class CashierViewModel : ViewModelBase
             {
                 OnPropertyChanged(nameof(HasCustomer));
                 OnPropertyChanged(nameof(AvailableBonuses));
+                OnPropertyChanged(nameof(HasActiveCard));
+
+                RecalculateTotals();
 
                 RefreshCommands();
             }
@@ -270,6 +391,8 @@ public sealed class CashierViewModel : ViewModelBase
             if (SetProperty(ref _selectedCard, value))
             {
                 OnPropertyChanged(nameof(HasActiveCard));
+
+                RecalculateTotals();
 
                 RefreshCommands();
             }
@@ -638,6 +761,115 @@ public sealed class CashierViewModel : ViewModelBase
     }
 
     // ==========================================
+    // BONUS AND TOTAL CALCULATIONS
+    // ==========================================
+
+    private void RecalculateTotals()
+    {
+        decimal subtotal = Subtotal;
+
+        bool loyaltyEligible =
+            HasActiveCard &&
+            _bonusService.CanUseBonuses(
+                SelectedCustomer,
+                SelectedCard).IsSuccess;
+
+        // Determine the allowed redemption amount through Core.
+        MaxRedeemableBonuses = loyaltyEligible
+            ? Math.Max(
+                0,
+                _bonusService.CalculateMaxRedeemableBonuses(
+                    subtotal,
+                    AvailableBonuses))
+            : 0;
+
+        // Reset redemption if it is no longer available.
+        if (!loyaltyEligible ||
+            !HasCartItems ||
+            MaxRedeemableBonuses == 0)
+        {
+            ResetBonusRedemption();
+        }
+
+        // Recalculate the requested points when the cart changes.
+        if (UseBonuses)
+        {
+            int adjustedPoints = Math.Clamp(
+                PointsToRedeem,
+                0,
+                MaxRedeemableBonuses);
+
+            SetProperty(
+                ref _pointsToRedeem,
+                adjustedPoints,
+                nameof(PointsToRedeem));
+        }
+        else
+        {
+            SetProperty(
+                ref _pointsToRedeem,
+                0,
+                nameof(PointsToRedeem));
+        }
+
+        int pointsToSpend =
+            UseBonuses ? PointsToRedeem : 0;
+
+        // Core remains authoritative for redemption validation.
+        if (pointsToSpend > 0)
+        {
+            var validationResult =
+                _bonusService.ValidateBonusRedemption(
+                    SelectedCustomer,
+                    SelectedCard,
+                    pointsToSpend,
+                    subtotal);
+
+            if (validationResult.IsFailure)
+            {
+                ResetBonusRedemption();
+
+                pointsToSpend = 0;
+
+                ErrorMessage =
+                    validationResult.ErrorMessage
+                    ?? CoreResources.BonusRedemptionInvalid;
+            }
+        }
+
+        // Financial calculations are delegated to Core.
+        FinalTotal =
+            _bonusService.CalculateFinalAmount(
+                subtotal,
+                pointsToSpend);
+
+        // Derive the displayed discount from calculated totals.
+        BonusDiscount = subtotal - FinalTotal;
+
+        // Only eligible customers receive loyalty bonuses.
+        EstimatedBonusPoints = loyaltyEligible && HasCartItems
+            ? _bonusService.CalculateEarnedBonuses(
+                FinalTotal,
+                null)
+            : 0;
+
+        OnPropertyChanged(nameof(CanRedeemBonuses));
+    }
+
+    private void ResetBonusRedemption()
+    {
+        SetProperty(
+            ref _useBonuses,
+            false,
+            nameof(UseBonuses));
+
+        SetProperty(
+            ref _pointsToRedeem,
+            0,
+            nameof(PointsToRedeem));
+    }
+
+    // ==========================================
     // CUSTOMER LOOKUP
     // ==========================================
 
@@ -805,8 +1037,12 @@ public sealed class CashierViewModel : ViewModelBase
 
     private void ClearSelectedCustomer()
     {
+        ResetBonusRedemption();
+
         SelectedCard = null;
         SelectedCustomer = null;
+
+        RecalculateTotals();
     }
 
     private void ResetCustomerState()
@@ -860,6 +1096,7 @@ public sealed class CashierViewModel : ViewModelBase
         OnPropertyChanged(nameof(CanOperate));
         OnPropertyChanged(nameof(CanFindCustomer));
         OnPropertyChanged(nameof(CanClearCustomer));
+        OnPropertyChanged(nameof(CanRedeemBonuses));
 
         FindCustomerCommand.RaiseCanExecuteChanged();
         ClearCustomerCommand.RaiseCanExecuteChanged();
