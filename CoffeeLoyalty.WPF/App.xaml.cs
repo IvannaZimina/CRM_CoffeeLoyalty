@@ -1,3 +1,4 @@
+using System;
 using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
@@ -39,43 +40,112 @@ public partial class App : Application
         {
             _serviceProvider = ConfigureServices();
 
-            // Resolve business services and their dependencies before opening the UI.
+            // Resolve business services and their dependencies.
             ValidateServices(_serviceProvider);
 
-            // Preserve migrations and seed data initialization.
-            _serviceProvider.GetRequiredService<DatabaseInitializer>().Initialize();
+            // Initialize the database once during application startup.
+            _serviceProvider
+                .GetRequiredService<DatabaseInitializer>()
+                .Initialize();
 
-            // Keep the application alive while moving from the modal sign-in to the main shell.
+            ShowLoginAndMainWindow();
+        }
+        catch (Exception exception)
+        {
+            HandleStartupFailure(exception);
+        }
+    }
+
+    // ==========================================
+    // APPLICATION WINDOW LIFECYCLE
+    // ==========================================
+
+    private void ShowLoginAndMainWindow()
+    {
+        try
+        {
+            var provider = _serviceProvider
+                ?? throw new InvalidOperationException(
+                    "Application services are not configured.");
+
+            // Keep the application alive during window transitions.
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            var login = _serviceProvider.GetRequiredService<LoginWindow>();
+
+            var login = provider.GetRequiredService<LoginWindow>();
+
             MainWindow = login;
 
+            // Only a successful authenticated session can open MainWindow.
             if (login.ShowDialog() != true ||
-                !_serviceProvider.GetRequiredService<IAuthService>().IsAuthenticated)
+                !provider.GetRequiredService<IAuthService>().IsAuthenticated)
             {
                 Shutdown();
                 return;
             }
 
-            // Only a successful authenticated session can open the main application window.
-            var window = _serviceProvider.GetRequiredService<MainWindow>();
+            // Create a new application shell for the authenticated session.
+            var window = provider.GetRequiredService<MainWindow>();
+
+            if (window.DataContext is not MainViewModel viewModel)
+            {
+                throw new InvalidOperationException(
+                    "MainWindow does not have a MainViewModel.");
+            }
+
+            viewModel.LogoutSucceeded += OnLogoutSucceeded;
+
+            // Release the logout event subscription when the window closes.
+            window.Closed += (_, _) =>
+            {
+                viewModel.LogoutSucceeded -= OnLogoutSucceeded;
+            };
+
             MainWindow = window;
+
             ShutdownMode = ShutdownMode.OnMainWindowClose;
+
             window.Show();
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
-            // Keep technical diagnostics separate from the user-facing message.
-            Trace.TraceError("Application startup failed: {0}", ex.GetType().Name);
-
-            MessageBox.Show(
-                CoreResources.ErrorApplicationStartupFailed,
-                CoreResources.TitleStartupError,
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
-
-            Shutdown(1);
+            HandleStartupFailure(exception);
         }
+    }
+
+    private void OnLogoutSucceeded(object? sender, EventArgs e)
+    {
+        var window = MainWindow;
+
+        if (window is null ||
+            !ReferenceEquals(window.DataContext, sender))
+        {
+            return;
+        }
+
+        // Prevent application shutdown when the old MainWindow is closed.
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+        window.Close();
+
+        // Open a new login dialog after the logout command has completed.
+        Dispatcher.BeginInvoke(
+            new Action(ShowLoginAndMainWindow));
+    }
+
+    private void HandleStartupFailure(Exception exception)
+    {
+        // Keep technical diagnostics separate from the user-facing message.
+        Trace.TraceError(
+            "Application startup failed: {0}",
+            exception.GetType().Name);
+
+        MessageBox.Show(
+            CoreResources.ErrorApplicationStartupFailed,
+            CoreResources.TitleStartupError,
+            MessageBoxButton.OK,
+            MessageBoxImage.Error);
+
+        Shutdown(1);
     }
 
     // ==========================================
@@ -89,6 +159,7 @@ public partial class App : Application
         // Shared factory creates short-lived contexts; no DbContext is held globally.
         services.AddSingleton<IDbContextFactory<CoffeeLoyaltyDbContext>>(
             _ => new CoffeeLoyaltyDbContextFactory());
+
         services.AddSingleton<SeedDataFactory>();
         services.AddSingleton<DatabaseInitializer>();
         services.AddSingleton<ITransactionFactory, EfTransactionFactory>();
@@ -106,6 +177,7 @@ public partial class App : Application
 
         // Register one session and expose that same instance through its read-only interface.
         services.AddSingleton<EmployeeSession>();
+
         services.AddSingleton<ICurrentEmployeeContext>(
             provider => provider.GetRequiredService<EmployeeSession>());
 
@@ -126,15 +198,16 @@ public partial class App : Application
         services.AddTransient<LoginViewModel>();
         services.AddTransient<LoginWindow>();
 
-        // Main application shell and navigation.
+        // Each authenticated session receives a new application shell.
         services.AddTransient<MainViewModel>();
         services.AddTransient<MainWindow>();
 
-        return services.BuildServiceProvider(new ServiceProviderOptions
-        {
-            ValidateOnBuild = true,
-            ValidateScopes = true
-        });
+        return services.BuildServiceProvider(
+            new ServiceProviderOptions
+            {
+                ValidateOnBuild = true,
+                ValidateScopes = true
+            });
     }
 
     private static void ValidateServices(IServiceProvider provider)
