@@ -37,7 +37,7 @@
 
     </Window.Resources>
 
-    <Grid>
+    <Grid IsEnabled="{Binding IsShellEnabled}">
 
         <Grid.ColumnDefinitions>
 
