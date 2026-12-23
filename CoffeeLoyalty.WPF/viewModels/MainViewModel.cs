@@ -19,12 +19,19 @@ public enum NavigationSection
 // Coordinates the main application navigation.
 public sealed class MainViewModel : ViewModelBase
 {
+    private readonly CustomersViewModel _customersViewModel;
+
     private NavigationSection _selectedSection;
     private ViewModelBase _currentViewModel;
 
-    public MainViewModel(IAuthService authService)
+    public MainViewModel(
+        IAuthService authService,
+        CustomersViewModel customersViewModel)
     {
         ArgumentNullException.ThrowIfNull(authService);
+
+        _customersViewModel = customersViewModel
+            ?? throw new ArgumentNullException(nameof(customersViewModel));
 
         CurrentRoleDisplay = authService.CurrentRole switch
         {
@@ -78,7 +85,7 @@ public sealed class MainViewModel : ViewModelBase
     // SECTION CREATION
     // ==========================================
 
-    private static ViewModelBase CreateSectionViewModel(
+    private ViewModelBase CreateSectionViewModel(
         NavigationSection section)
     {
         return section switch
@@ -88,8 +95,7 @@ public sealed class MainViewModel : ViewModelBase
                     CoreResources.TitleCashierPos),
 
             NavigationSection.Customers =>
-                new SectionPlaceholderViewModel(
-                    CoreResources.TitleCustomers),
+                _customersViewModel,
 
             NavigationSection.Drinks =>
                 new SectionPlaceholderViewModel(
