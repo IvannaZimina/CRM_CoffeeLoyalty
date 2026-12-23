@@ -1465,6 +1465,15 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to New balance.
+        /// </summary>
+        public static string LblNewBonusBalance {
+            get {
+                return ResourceManager.GetString("LblNewBonusBalance", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Your new bonuses.
         /// </summary>
         public static string LblNewBonuses {
@@ -1501,11 +1510,38 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Points earned.
+        /// </summary>
+        public static string LblPointsEarned {
+            get {
+                return ResourceManager.GetString("LblPointsEarned", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Points spent.
+        /// </summary>
+        public static string LblPointsSpent {
+            get {
+                return ResourceManager.GetString("LblPointsSpent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Price.
         /// </summary>
         public static string LblPrice {
             get {
                 return ResourceManager.GetString("LblPrice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Purchase #{0}.
+        /// </summary>
+        public static string LblPurchaseReference {
+            get {
+                return ResourceManager.GetString("LblPurchaseReference", resourceCulture);
             }
         }
         
@@ -1573,6 +1609,15 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Total paid.
+        /// </summary>
+        public static string LblTotalPaid {
+            get {
+                return ResourceManager.GetString("LblTotalPaid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Total (to pay).
         /// </summary>
         public static string LblTotalToPay {
@@ -1614,6 +1659,15 @@ namespace CoffeeLoyalty.Core.resources {
         public static string LblUser {
             get {
                 return ResourceManager.GetString("LblUser", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Walk-in customer.
+        /// </summary>
+        public static string LblWalkInCustomer {
+            get {
+                return ResourceManager.GetString("LblWalkInCustomer", resourceCulture);
             }
         }
         
@@ -2469,6 +2523,15 @@ namespace CoffeeLoyalty.Core.resources {
         public static string TitleNewCustomer {
             get {
                 return ResourceManager.GetString("TitleNewCustomer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to CoffeeLoyalty — Purchase completed!.
+        /// </summary>
+        public static string TitlePurchaseConfirmation {
+            get {
+                return ResourceManager.GetString("TitlePurchaseConfirmation", resourceCulture);
             }
         }
         

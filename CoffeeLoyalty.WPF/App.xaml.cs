@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
+using CoffeeLoyalty.Core.DTOs;
 using CoffeeLoyalty.Core.Interfaces.Data;
 using CoffeeLoyalty.Core.Interfaces.Repositories;
 using CoffeeLoyalty.Core.Interfaces.Services;
@@ -166,15 +167,41 @@ public partial class App : Application
     // POS PRESENTATION CALLBACKS
     // ==========================================
 
-    // Temporary purchase-success feedback.
-    // Dedicated receipt presentation will be
-    // integrated through issues #111–113.
-    private static void ShowPurchaseCompleted()
+    // Display the confirmation for an already
+    // committed purchase.
+    private static void ShowPurchaseCompleted(
+        PurchaseResult purchaseResult)
     {
-        ShowPosMessage(
-            CoreResources.MsgPurchaseCompleted,
-            CoreResources.TitleInformation,
-            MessageBoxImage.Information);
+        ArgumentNullException.ThrowIfNull(purchaseResult);
+
+        // Create an independent, read-only snapshot
+        // of the completed purchase.
+        var viewModel = new PurchaseConfirmationViewModel(
+            purchaseResult);
+
+        var dialog = new PurchaseConfirmationView(
+            viewModel);
+
+        // Keep the confirmation modal and centered
+        // over the current application shell.
+        var owner = Current?.MainWindow;
+
+        if (owner is not null && owner.IsLoaded)
+        {
+            dialog.Owner = owner;
+
+            dialog.WindowStartupLocation =
+                WindowStartupLocation.CenterOwner;
+        }
+        else
+        {
+            dialog.WindowStartupLocation =
+                WindowStartupLocation.CenterScreen;
+        }
+
+        // Closing the confirmation does not change
+        // the committed purchase result.
+        dialog.ShowDialog();
     }
 
     // Display checkout errors through the
@@ -359,9 +386,9 @@ public partial class App : Application
                 provider
                     .GetRequiredService<IPurchaseService>(),
 
-                // Temporary success feedback.
-                // Receipt integration is deferred to #111–113.
-                _ => ShowPurchaseCompleted(),
+                // Present the committed purchase result
+                // using the dedicated confirmation dialog.
+                ShowPurchaseCompleted,
 
                 // Checkout error presentation.
                 ShowCheckoutError
