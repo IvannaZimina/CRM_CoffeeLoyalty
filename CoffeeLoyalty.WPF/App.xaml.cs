@@ -18,7 +18,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace CoffeeLoyalty.WPF;
 
-// Application composition root: creates and owns shared application dependencies.
+// Application composition root:
+// creates and owns shared application dependencies.
 public partial class App : Application
 {
     private ServiceProvider? _serviceProvider;
@@ -29,8 +30,10 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
-        // Use English UI resources while keeping the user's regional formats.
+        // Use English UI resources while keeping
+        // the user's regional formats.
         var uiCulture = CultureInfo.GetCultureInfo("en-US");
+
         CultureInfo.DefaultThreadCurrentUICulture = uiCulture;
         CultureInfo.CurrentUICulture = uiCulture;
 
@@ -40,10 +43,11 @@ public partial class App : Application
         {
             _serviceProvider = ConfigureServices();
 
-            // Resolve business services and their dependencies.
+            // Resolve business services and dependencies.
             ValidateServices(_serviceProvider);
 
-            // Initialize the database once during application startup.
+            // Initialize the database once during
+            // application startup.
             _serviceProvider
                 .GetRequiredService<DatabaseInitializer>()
                 .Initialize();
@@ -68,23 +72,29 @@ public partial class App : Application
                 ?? throw new InvalidOperationException(
                     "Application services are not configured.");
 
-            // Keep the application alive during window transitions.
+            // Keep the application alive during
+            // window transitions.
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
-            var login = provider.GetRequiredService<LoginWindow>();
+            var login = provider
+                .GetRequiredService<LoginWindow>();
 
             MainWindow = login;
 
-            // Only a successful authenticated session can open MainWindow.
+            // Only a successful authenticated session
+            // can open MainWindow.
             if (login.ShowDialog() != true ||
-                !provider.GetRequiredService<IAuthService>().IsAuthenticated)
+                !provider.GetRequiredService<IAuthService>()
+                    .IsAuthenticated)
             {
                 Shutdown();
                 return;
             }
 
-            // Create a new application shell for the authenticated session.
-            var window = provider.GetRequiredService<MainWindow>();
+            // Create a new application shell
+            // for the authenticated session.
+            var window = provider
+                .GetRequiredService<MainWindow>();
 
             if (window.DataContext is not MainViewModel viewModel)
             {
@@ -94,7 +104,8 @@ public partial class App : Application
 
             viewModel.LogoutSucceeded += OnLogoutSucceeded;
 
-            // Release the logout event subscription when the window closes.
+            // Release the logout event subscription
+            // when the window closes.
             window.Closed += (_, _) =>
             {
                 viewModel.LogoutSucceeded -= OnLogoutSucceeded;
@@ -122,19 +133,22 @@ public partial class App : Application
             return;
         }
 
-        // Prevent application shutdown when the old MainWindow is closed.
+        // Prevent application shutdown when
+        // the old MainWindow is closed.
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
         window.Close();
 
-        // Open a new login dialog after the logout command has completed.
+        // Open a new login dialog after
+        // the logout command has completed.
         Dispatcher.BeginInvoke(
             new Action(ShowLoginAndMainWindow));
     }
 
     private void HandleStartupFailure(Exception exception)
     {
-        // Keep technical diagnostics separate from the user-facing message.
+        // Keep technical diagnostics separate
+        // from the user-facing message.
         Trace.TraceError(
             "Application startup failed: {0}",
             exception.GetType().Name);
@@ -149,6 +163,57 @@ public partial class App : Application
     }
 
     // ==========================================
+    // POS PRESENTATION CALLBACKS
+    // ==========================================
+
+    // Temporary purchase-success feedback.
+    // Dedicated receipt presentation will be
+    // integrated through issues #111–113.
+    private static void ShowPurchaseCompleted()
+    {
+        ShowPosMessage(
+            CoreResources.MsgPurchaseCompleted,
+            CoreResources.TitleInformation,
+            MessageBoxImage.Information);
+    }
+
+    // Display checkout errors through the
+    // presentation layer.
+    private static void ShowCheckoutError(string message)
+    {
+        ShowPosMessage(
+            message,
+            CoreResources.TitleError,
+            MessageBoxImage.Error);
+    }
+
+    private static void ShowPosMessage(
+        string message,
+        string title,
+        MessageBoxImage image)
+    {
+        var owner = Current?.MainWindow;
+
+        if (owner is not null && owner.IsLoaded)
+        {
+            MessageBox.Show(
+                owner,
+                message,
+                title,
+                MessageBoxButton.OK,
+                image);
+
+            return;
+        }
+
+        MessageBox.Show(
+            message,
+            title,
+            MessageBoxButton.OK,
+            image);
+    }
+
+    // ==========================================
     // DEPENDENCY REGISTRATION
     // ==========================================
 
@@ -156,50 +221,170 @@ public partial class App : Application
     {
         var services = new ServiceCollection();
 
-        // Shared factory creates short-lived contexts; no DbContext is held globally.
-        services.AddSingleton<IDbContextFactory<CoffeeLoyaltyDbContext>>(
-            _ => new CoffeeLoyaltyDbContextFactory());
+        // Shared factory creates short-lived contexts.
+        // No DbContext is held globally.
+        services.AddSingleton<
+            IDbContextFactory<CoffeeLoyaltyDbContext>>(
+                _ => new CoffeeLoyaltyDbContextFactory());
 
         services.AddSingleton<SeedDataFactory>();
+
         services.AddSingleton<DatabaseInitializer>();
-        services.AddSingleton<ITransactionFactory, EfTransactionFactory>();
 
-        // Repositories share the same database configuration.
-        services.AddSingleton<ICategoryRepository, CategoryRepository>();
-        services.AddSingleton<ICustomerRepository, CustomerRepository>();
-        services.AddSingleton<ICardRepository, CardRepository>();
-        services.AddSingleton<IDrinkRepository, DrinkRepository>();
-        services.AddSingleton<IEmployeeRepository, EmployeeRepository>();
-        services.AddSingleton<IPurchaseRepository, PurchaseRepository>();
-        services.AddSingleton<IPurchaseItemRepository, PurchaseItemRepository>();
-        services.AddSingleton<IUserDrinkRepository, UserDrinkRepository>();
-        services.AddSingleton<ILogRepository, LogRepository>();
+        services.AddSingleton<
+            ITransactionFactory,
+            EfTransactionFactory>();
 
-        // Register one session and expose that same instance through its read-only interface.
+        // ==========================================
+        // REPOSITORIES
+        // ==========================================
+
+        services.AddSingleton<
+            ICategoryRepository,
+            CategoryRepository>();
+
+        services.AddSingleton<
+            ICustomerRepository,
+            CustomerRepository>();
+
+        services.AddSingleton<
+            ICardRepository,
+            CardRepository>();
+
+        services.AddSingleton<
+            IDrinkRepository,
+            DrinkRepository>();
+
+        services.AddSingleton<
+            IEmployeeRepository,
+            EmployeeRepository>();
+
+        services.AddSingleton<
+            IPurchaseRepository,
+            PurchaseRepository>();
+
+        services.AddSingleton<
+            IPurchaseItemRepository,
+            PurchaseItemRepository>();
+
+        services.AddSingleton<
+            IUserDrinkRepository,
+            UserDrinkRepository>();
+
+        services.AddSingleton<
+            ILogRepository,
+            LogRepository>();
+
+        // ==========================================
+        // EMPLOYEE SESSION
+        // ==========================================
+
+        // Register one session and expose the same
+        // instance through its read-only interface.
         services.AddSingleton<EmployeeSession>();
 
         services.AddSingleton<ICurrentEmployeeContext>(
-            provider => provider.GetRequiredService<EmployeeSession>());
+            provider =>
+                provider.GetRequiredService<EmployeeSession>());
 
-        // Application-wide business services.
-        services.AddSingleton<IAuthService, AuthService>();
-        services.AddSingleton<ILogService, LogService>();
-        services.AddSingleton<ICustomerService, CustomerService>();
-        services.AddSingleton<IDrinkService, DrinkService>();
-        services.AddSingleton<IBonusService, BonusService>();
-        services.AddSingleton<IPurchaseService, PurchaseService>();
-        services.AddSingleton<IDataTransferService, DataTransferService>();
+        // ==========================================
+        // CORE BUSINESS SERVICES
+        // ==========================================
 
-        // Customer management uses a fresh ViewModel and modal editor.
-        services.AddTransient<ICustomerDialogService, CustomerDialogService>();
+        services.AddSingleton<
+            IAuthService,
+            AuthService>();
+
+        services.AddSingleton<
+            ILogService,
+            LogService>();
+
+        services.AddSingleton<
+            ICustomerService,
+            CustomerService>();
+
+        services.AddSingleton<
+            IDrinkService,
+            DrinkService>();
+
+        services.AddSingleton<
+            IBonusService,
+            BonusService>();
+
+        services.AddSingleton<
+            IPurchaseService,
+            PurchaseService>();
+
+        services.AddSingleton<
+            IDataTransferService,
+            DataTransferService>();
+
+        // ==========================================
+        // CUSTOMER MANAGEMENT
+        // ==========================================
+
+        services.AddTransient<
+            ICustomerDialogService,
+            CustomerDialogService>();
+
         services.AddTransient<CustomersViewModel>();
 
-        // Each login attempt uses a new presentation instance and the same shared auth service.
+        // ==========================================
+        // POS VIEWMODEL
+        // ==========================================
+
+        // Each application shell receives its own
+        // POS presentation state.
+        services.AddTransient<CashierViewModel>(
+            provider => new CashierViewModel(
+
+                provider
+                    .GetRequiredService<ICustomerService>(),
+
+                provider
+                    .GetRequiredService<IDrinkService>(),
+
+                provider
+                    .GetRequiredService<IBonusService>(),
+
+                provider
+                    .GetRequiredService<IAuthService>(),
+
+                provider
+                    .GetRequiredService<ICurrentEmployeeContext>(),
+
+                provider
+                    .GetRequiredService<ICustomerDialogService>(),
+
+                provider
+                    .GetRequiredService<IPurchaseService>(),
+
+                // Temporary success feedback.
+                // Receipt integration is deferred to #111–113.
+                _ => ShowPurchaseCompleted(),
+
+                // Checkout error presentation.
+                ShowCheckoutError
+            ));
+
+        // ==========================================
+        // LOGIN
+        // ==========================================
+
+        // Each login attempt uses a new presentation
+        // instance and the same shared auth service.
         services.AddTransient<LoginViewModel>();
+
         services.AddTransient<LoginWindow>();
 
-        // Each authenticated session receives a new application shell.
+        // ==========================================
+        // MAIN APPLICATION SHELL
+        // ==========================================
+
+        // Each authenticated session receives
+        // a new application shell.
         services.AddTransient<MainViewModel>();
+
         services.AddTransient<MainWindow>();
 
         return services.BuildServiceProvider(
@@ -210,15 +395,28 @@ public partial class App : Application
             });
     }
 
-    private static void ValidateServices(IServiceProvider provider)
+    // ==========================================
+    // SERVICE VALIDATION
+    // ==========================================
+
+    private static void ValidateServices(
+        IServiceProvider provider)
     {
-        // Resolve all business services, including their transitive dependencies.
+        // Resolve all business services,
+        // including their transitive dependencies.
+
         provider.GetRequiredService<IAuthService>();
+
         provider.GetRequiredService<ILogService>();
+
         provider.GetRequiredService<ICustomerService>();
+
         provider.GetRequiredService<IDrinkService>();
+
         provider.GetRequiredService<IBonusService>();
+
         provider.GetRequiredService<IPurchaseService>();
+
         provider.GetRequiredService<IDataTransferService>();
     }
 
@@ -231,6 +429,7 @@ public partial class App : Application
         try
         {
             _serviceProvider?.Dispose();
+
             _serviceProvider = null;
         }
         finally
