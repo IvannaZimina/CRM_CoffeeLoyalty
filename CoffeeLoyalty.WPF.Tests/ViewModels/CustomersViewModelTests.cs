@@ -17,6 +17,120 @@ namespace CoffeeLoyalty.WPF.Tests.ViewModels;
 public sealed class CustomersViewModelTests
 {
     [Fact]
+    public async Task ResumeLiveSearch_FirstOpenLoadsAllCustomers()
+    {
+        var context = new TestContext();
+        var anna = CreateCustomer(1, "Anna Tamm");
+        var mark = CreateCustomer(2, "Mark Kask");
+
+        context.Service.Setup(service => service.GetAllCustomersAsync(
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<Customer>>.Success(
+                new[] { anna, mark }));
+
+        Assert.Empty(context.ViewModel.Customers);
+        Assert.Empty(context.ViewModel.SearchQuery);
+
+        context.ViewModel.ResumeLiveSearch();
+        await context.ViewModel.PendingSearchTask.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal(2, context.ViewModel.Customers.Count);
+        Assert.False(context.ViewModel.HasError);
+        context.Service.Verify(service => service.GetAllCustomersAsync(
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ResumeLiveSearch_ReopeningRefreshesCustomerBalances()
+    {
+        var context = new TestContext();
+        var original = CreateCustomer(1, "Anna Tamm");
+        var updated = new Customer(1, "Anna Tamm", 145, isActive: true)
+        {
+            Id = 1
+        };
+
+        context.Service.SetupSequence(service => service.GetAllCustomersAsync(
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<Customer>>.Success(
+                new[] { original }))
+            .ReturnsAsync(OperationResult<IReadOnlyList<Customer>>.Success(
+                new[] { updated }));
+
+        context.ViewModel.ResumeLiveSearch();
+        await context.ViewModel.PendingSearchTask.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Same(original, Assert.Single(context.ViewModel.Customers));
+
+        context.ViewModel.PauseLiveSearch();
+        context.ViewModel.ResumeLiveSearch();
+        await context.ViewModel.PendingSearchTask.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Same(updated, Assert.Single(context.ViewModel.Customers));
+        Assert.Equal(145, Assert.Single(context.ViewModel.Customers).BonusBalance);
+        context.Service.Verify(service => service.GetAllCustomersAsync(
+            It.IsAny<CancellationToken>()), Times.Exactly(2));
+    }
+
+    [Fact]
+    public async Task ResumeLiveSearch_AlreadyActiveDoesNotDuplicateRequests()
+    {
+        var context = new TestContext();
+        var anna = CreateCustomer(1, "Anna Tamm");
+
+        context.Service.Setup(service => service.GetAllCustomersAsync(
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<Customer>>.Success(
+                new[] { anna }));
+
+        context.ViewModel.ResumeLiveSearch();
+        var initial = context.ViewModel.PendingSearchTask;
+        context.ViewModel.ResumeLiveSearch();
+        Assert.Same(initial, context.ViewModel.PendingSearchTask);
+        await initial.WaitAsync(TimeSpan.FromSeconds(5));
+
+        context.ViewModel.ResumeLiveSearch();
+        Assert.Same(initial, context.ViewModel.PendingSearchTask);
+
+        Assert.Same(anna, Assert.Single(context.ViewModel.Customers));
+        context.Service.Verify(service => service.GetAllCustomersAsync(
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ResumeLiveSearch_ReopeningPreservesActiveFilter()
+    {
+        var context = new TestContext();
+        var anna = CreateCustomer(1, "Anna Tamm");
+
+        context.Service.Setup(service => service.GetAllCustomersAsync(
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<Customer>>.Success(
+                new[] { anna }));
+
+        context.Service.Setup(service => service.SearchCustomersAsync(
+                "Anna", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<Customer>>.Success(
+                new[] { anna }));
+
+        context.ViewModel.ResumeLiveSearch();
+        await context.ViewModel.PendingSearchTask.WaitAsync(TimeSpan.FromSeconds(5));
+
+        context.ViewModel.SearchQuery = "Anna";
+        await context.ViewModel.PendingSearchTask.WaitAsync(TimeSpan.FromSeconds(5));
+
+        context.ViewModel.PauseLiveSearch();
+        context.ViewModel.ResumeLiveSearch();
+        await context.ViewModel.PendingSearchTask.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal("Anna", context.ViewModel.SearchQuery);
+        Assert.Same(anna, Assert.Single(context.ViewModel.Customers));
+        context.Service.Verify(service => service.GetAllCustomersAsync(
+            It.IsAny<CancellationToken>()), Times.Once);
+        context.Service.Verify(service => service.SearchCustomersAsync(
+            "Anna", It.IsAny<CancellationToken>()), Times.Exactly(2));
+    }
+
+    [Fact]
     public async Task SearchQuery_FiltersThroughCoreWithoutClickingSearch()
     {
         var context = new TestContext();

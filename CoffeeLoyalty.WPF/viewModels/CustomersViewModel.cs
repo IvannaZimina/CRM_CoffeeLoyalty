@@ -31,7 +31,7 @@ public sealed class CustomersViewModel : ViewModelBase
 
     private CancellationTokenSource? _pendingSearch;
     private TaskCompletionSource<bool>? _operationCompleted;
-    private bool _searchNeedsRefresh;
+    private bool _isViewActive;
 
     // Exposes completion of the latest scheduled search without blocking the UI.
     public Task PendingSearchTask { get; private set; } = Task.CompletedTask;
@@ -78,7 +78,6 @@ public sealed class CustomersViewModel : ViewModelBase
         {
             if (SetProperty(ref _searchQuery, value ?? string.Empty))
             {
-                _searchNeedsRefresh = true;
                 ScheduleLiveSearch();
                 SearchCommand.RaiseCanExecuteChanged();
             }
@@ -142,12 +141,23 @@ public sealed class CustomersViewModel : ViewModelBase
     // while an employee is working in another application section.
     public void PauseLiveSearch()
     {
+        _isViewActive = false;
         CancelPendingSearch();
     }
 
     public void ResumeLiveSearch()
     {
-        if (_searchNeedsRefresh && _pendingSearch is null)
+        if (_isViewActive ||
+            !_auth.HasPermission(UserRole.Cashier) ||
+            _auth.CurrentEmployee is null)
+            return;
+
+        _isViewActive = true;
+
+        // Refresh on every section activation, including the first one.
+        // An empty query loads all customers; a non-empty query stays active.
+        // Reuse a search already scheduled by the query binding.
+        if (_pendingSearch is null)
             ScheduleLiveSearch();
     }
 
@@ -229,7 +239,7 @@ public sealed class CustomersViewModel : ViewModelBase
         if (!_auth.HasPermission(UserRole.Cashier))
         {
             CancelPendingSearch();
-            _searchNeedsRefresh = false;
+            _isViewActive = false;
             SetProperty(ref _searchQuery, string.Empty, nameof(SearchQuery));
             ClearCustomers();
             StatusMessage = null;
@@ -305,8 +315,6 @@ public sealed class CustomersViewModel : ViewModelBase
         if (!IsSameEmployee(employeeId) ||
             !string.Equals(query, SearchQuery.Trim(), StringComparison.Ordinal))
             return;
-
-        _searchNeedsRefresh = false;
 
         if (!Succeeded(result))
         {
