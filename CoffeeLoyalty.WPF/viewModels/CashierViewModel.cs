@@ -1,10 +1,10 @@
-﻿
-using System;
+﻿using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using CoffeeLoyalty.Core.DTOs;
 using CoffeeLoyalty.Core.Enums;
 using CoffeeLoyalty.Core.Interfaces.Services;
 using CoffeeLoyalty.Core.Models;
@@ -14,8 +14,7 @@ using CoffeeLoyalty.WPF.Helpers;
 
 namespace CoffeeLoyalty.WPF.ViewModels;
 
-// Coordinates POS presentation state and delegates
-// business operations to Core services.
+// Coordinates POS presentation state and delegates business operations to Core.
 public sealed class CashierViewModel : ViewModelBase
 {
     // ==========================================
@@ -28,6 +27,9 @@ public sealed class CashierViewModel : ViewModelBase
     private readonly IAuthService _authService;
     private readonly ICurrentEmployeeContext _employeeContext;
     private readonly ICustomerDialogService _customerDialogs;
+    private readonly IPurchaseService _purchaseService;
+    private readonly Action<PurchaseResult> _showPurchaseConfirmation;
+    private readonly Action<string> _showCheckoutError;
 
     // ==========================================
     // BACKING FIELDS
@@ -52,6 +54,7 @@ public sealed class CashierViewModel : ViewModelBase
     private bool _isBusy;
     private string? _statusMessage;
     private string? _errorMessage;
+    private PurchaseResult? _lastPurchaseResult;
 
     // ==========================================
     // CONSTRUCTOR
@@ -63,7 +66,10 @@ public sealed class CashierViewModel : ViewModelBase
         IBonusService bonusService,
         IAuthService authService,
         ICurrentEmployeeContext employeeContext,
-        ICustomerDialogService customerDialogs)
+        ICustomerDialogService customerDialogs,
+        IPurchaseService purchaseService,
+        Action<PurchaseResult> showPurchaseConfirmation,
+        Action<string> showCheckoutError)
     {
         _customerService = customerService
             ?? throw new ArgumentNullException(nameof(customerService));
@@ -82,6 +88,15 @@ public sealed class CashierViewModel : ViewModelBase
 
         _customerDialogs = customerDialogs
             ?? throw new ArgumentNullException(nameof(customerDialogs));
+
+        _purchaseService = purchaseService
+            ?? throw new ArgumentNullException(nameof(purchaseService));
+
+        _showPurchaseConfirmation = showPurchaseConfirmation
+            ?? throw new ArgumentNullException(nameof(showPurchaseConfirmation));
+
+        _showCheckoutError = showCheckoutError
+            ?? throw new ArgumentNullException(nameof(showCheckoutError));
 
         // Customer commands.
         FindCustomerCommand = new AsyncRelayCommand(
@@ -138,6 +153,12 @@ public sealed class CashierViewModel : ViewModelBase
             _ => ClearCart(),
             _ => CanOperate && HasCartItems);
 
+        CheckoutCommand = new AsyncRelayCommand(
+            _ => RunAsync(
+                CheckoutAsync,
+                CoreResources.ErrorPurchaseProcessingFailed),
+            _ => CanCheckout);
+
         // Refresh totals whenever the cart changes.
         CartItems.CollectionChanged += (_, _) =>
         {
@@ -176,6 +197,8 @@ public sealed class CashierViewModel : ViewModelBase
     public RelayCommand RemoveFromCartCommand { get; }
 
     public RelayCommand ClearCartCommand { get; }
+
+    public AsyncRelayCommand CheckoutCommand { get; }
 
     // ==========================================
     // DRINK COLLECTIONS
@@ -285,7 +308,7 @@ public sealed class CashierViewModel : ViewModelBase
         MaxRedeemableBonuses > 0;
 
     // ==========================================
-    // PURCHASE TOTALS
+    // PURCHASE TOTALS AND RESULT
     // ==========================================
 
     public decimal BonusDiscount
@@ -311,6 +334,17 @@ public sealed class CashierViewModel : ViewModelBase
             ref _estimatedBonusPoints,
             value);
     }
+
+    public PurchaseResult? LastPurchaseResult
+    {
+        get => _lastPurchaseResult;
+        private set => SetProperty(
+            ref _lastPurchaseResult,
+            value);
+    }
+
+    public bool CanCheckout =>
+        CanOperate && HasCartItems;
 
     // ==========================================
     // DRINK FILTER STATE
@@ -846,7 +880,7 @@ public sealed class CashierViewModel : ViewModelBase
         // Derive the displayed discount from calculated totals.
         BonusDiscount = subtotal - FinalTotal;
 
-        // Only eligible customers receive loyalty bonuses.
+        // Match the current PurchaseService loyalty calculation.
         EstimatedBonusPoints = loyaltyEligible && HasCartItems
             ? _bonusService.CalculateEarnedBonuses(
                 FinalTotal,
@@ -867,6 +901,173 @@ public sealed class CashierViewModel : ViewModelBase
             ref _pointsToRedeem,
             0,
             nameof(PointsToRedeem));
+    }
+
+    // ==========================================
+    // CHECKOUT
+    // ==========================================
+
+    private async Task CheckoutAsync()
+    {
+        int? employeeId = EmployeeId;
+
+        if (!IsSameEmployee(employeeId))
+        {
+            ReportCheckoutError(CoreResources.DrinkServiceAuthRequired);
+            return;
+        }
+
+        if (!HasCartItems)
+        {
+            ReportCheckoutError(CoreResources.PurchaseEmptyCart);
+            return;
+        }
+
+        PurchaseResult result;
+
+        try
+        {
+            // An unrecognized or unresolved card must not silently
+            // turn an intended loyalty purchase into a walk-in order.
+            if ((SelectedCustomer is not null ||
+                 SelectedCard is not null ||
+                 !string.IsNullOrWhiteSpace(CardNumberQuery)) &&
+                (!HasActiveCard ||
+                 SelectedCard!.CustomerId != SelectedCustomer!.Id))
+            {
+                ReportCheckoutError(CoreResources.ErrorCustomerInvalidInput);
+                return;
+            }
+
+            if (SelectedCard is not null)
+            {
+                var eligibility = _bonusService.CanUseBonuses(
+                    SelectedCustomer,
+                    SelectedCard);
+
+                if (eligibility.IsFailure)
+                {
+                    ReportCheckoutError(
+                        eligibility.ErrorMessage
+                        ?? CoreResources.ErrorCustomerInactive);
+                    return;
+                }
+            }
+
+            int pointsToSpend = UseBonuses ? PointsToRedeem : 0;
+
+            if (pointsToSpend > 0)
+            {
+                var validation = _bonusService.ValidateBonusRedemption(
+                    SelectedCustomer,
+                    SelectedCard,
+                    pointsToSpend,
+                    Subtotal);
+
+                if (validation.IsFailure)
+                {
+                    ReportCheckoutError(
+                        validation.ErrorMessage
+                        ?? CoreResources.BonusRedemptionInvalid);
+                    return;
+                }
+            }
+
+            // Snapshot cart lines before awaiting the Core transaction.
+            var items = CartItems
+                .Select(item => new CartItem(item.Drink, item.Quantity))
+                .ToArray();
+
+            var request = new PurchaseRequest(
+                employeeId: employeeId!.Value,
+                items: items,
+                bonusesToSpend: pointsToSpend,
+                cardId: SelectedCard?.Id);
+
+            result = await _purchaseService.ProcessPurchaseAsync(request);
+        }
+        catch (Exception exception)
+        {
+            Trace.TraceError(
+                "POS checkout failed: {0}",
+                exception.GetType().Name);
+
+            if (IsSameEmployee(employeeId))
+                ReportCheckoutError(CoreResources.ErrorPurchaseProcessingFailed);
+
+            return;
+        }
+
+        if (result is null || result.IsFailure)
+        {
+            if (IsSameEmployee(employeeId))
+            {
+                ReportCheckoutError(
+                    result?.ErrorMessage
+                    ?? CoreResources.ErrorPurchaseProcessingFailed);
+            }
+
+            // Never clear the order on a rejected or failed purchase.
+            return;
+        }
+
+        // A successful Core result means the transaction is committed.
+        // Consume the active order before opening a receipt dialog.
+        // Closing the dialog must never allow the same order to be sold again.
+        LastPurchaseResult = result;
+        StatusMessage = CoreResources.MsgPurchaseCompleted;
+
+        try
+        {
+            ResetBonusRedemption();
+            ResetCartState();
+            ResetCustomerState();
+
+            if (!IsSameEmployee(employeeId))
+                return;
+
+            // Do not display malformed confirmation data.
+            if (result.PurchaseId <= 0 ||
+                result.Items is null ||
+                result.Items.Count == 0)
+            {
+                Trace.TraceError(
+                    "Committed purchase returned unusable receipt data.");
+
+                ErrorMessage = CoreResources.StatusError;
+                return;
+            }
+
+            _showPurchaseConfirmation(result);
+        }
+        catch (Exception exception)
+        {
+            // Receipt/UI errors are not transaction failures.
+            // Keep the committed result; do not retry persistence.
+            Trace.TraceError(
+                "Purchase confirmation failed: {0}",
+                exception.GetType().Name);
+
+            StatusMessage = CoreResources.MsgPurchaseCompleted;
+            ErrorMessage = CoreResources.StatusError;
+        }
+    }
+
+    private void ReportCheckoutError(string message)
+    {
+        ErrorMessage = message;
+
+        try
+        {
+            _showCheckoutError(message);
+        }
+        catch (Exception exception)
+        {
+            // Preserve the original checkout error if presentation fails.
+            Trace.TraceError(
+                "Checkout error presentation failed: {0}",
+                exception.GetType().Name);
+        }
     }
 
     // ==========================================
@@ -1075,6 +1276,7 @@ public sealed class CashierViewModel : ViewModelBase
             ResetCustomerState();
             ClearDrinkCatalog();
             ResetCartState();
+            LastPurchaseResult = null;
 
             StatusMessage = null;
             ErrorMessage = null;
@@ -1097,6 +1299,7 @@ public sealed class CashierViewModel : ViewModelBase
         OnPropertyChanged(nameof(CanFindCustomer));
         OnPropertyChanged(nameof(CanClearCustomer));
         OnPropertyChanged(nameof(CanRedeemBonuses));
+        OnPropertyChanged(nameof(CanCheckout));
 
         FindCustomerCommand.RaiseCanExecuteChanged();
         ClearCustomerCommand.RaiseCanExecuteChanged();
@@ -1110,6 +1313,7 @@ public sealed class CashierViewModel : ViewModelBase
         DecreaseQuantityCommand.RaiseCanExecuteChanged();
         RemoveFromCartCommand.RaiseCanExecuteChanged();
         ClearCartCommand.RaiseCanExecuteChanged();
+        CheckoutCommand.RaiseCanExecuteChanged();
     }
 
     // ==========================================
@@ -1151,6 +1355,7 @@ public sealed class CashierViewModel : ViewModelBase
                 ResetCustomerState();
                 ClearDrinkCatalog();
                 ResetCartState();
+                LastPurchaseResult = null;
 
                 StatusMessage = null;
                 ErrorMessage = null;
