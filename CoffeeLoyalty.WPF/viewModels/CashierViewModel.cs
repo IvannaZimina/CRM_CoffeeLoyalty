@@ -52,6 +52,7 @@ public sealed class CashierViewModel : ViewModelBase
     private int _estimatedBonusPoints;
 
     private bool _isBusy;
+    private bool _isDrinkCatalogLoaded;
     private string? _statusMessage;
     private string? _errorMessage;
     private PurchaseResult? _lastPurchaseResult;
@@ -513,9 +514,20 @@ public sealed class CashierViewModel : ViewModelBase
     // INITIALIZATION
     // ==========================================
 
+    // Explicit reload remains available for refreshing the catalog.
     public Task LoadAsync()
     {
         return LoadDrinksCommand.ExecuteAsync();
+    }
+
+    // Called by the view each time it is hosted. Only a successful load
+    // satisfies initialization; failed requests can be retried.
+    public Task EnsureLoadedAsync()
+    {
+        if (_isDrinkCatalogLoaded || !CanOperate)
+            return Task.CompletedTask;
+
+        return LoadAsync();
     }
 
     // ==========================================
@@ -524,6 +536,8 @@ public sealed class CashierViewModel : ViewModelBase
 
     private async Task LoadDrinksAsync()
     {
+        _isDrinkCatalogLoaded = false;
+
         int? employeeId = EmployeeId;
 
         var result =
@@ -561,6 +575,7 @@ public sealed class CashierViewModel : ViewModelBase
         if (!HasAvailableDrinks)
             StatusMessage = CoreResources.MsgNoResults;
 
+        _isDrinkCatalogLoaded = true;
         RefreshCommands();
     }
 
@@ -632,6 +647,8 @@ public sealed class CashierViewModel : ViewModelBase
 
     private void ClearDrinkCatalog()
     {
+        _isDrinkCatalogLoaded = false;
+
         AvailableDrinks.Clear();
         FilteredDrinks.Clear();
 
