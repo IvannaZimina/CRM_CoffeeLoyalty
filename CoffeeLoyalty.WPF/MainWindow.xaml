@@ -27,6 +27,14 @@
 
         </DataTemplate>
 
+        <!-- Customers section ViewModel mapping. -->
+
+        <DataTemplate DataType="{x:Type vm:CustomersViewModel}">
+
+            <views:CustomersView />
+
+        </DataTemplate>
+
     </Window.Resources>
 
     <Grid>
