@@ -21,6 +21,46 @@
         <BooleanToVisibilityConverter
             x:Key="BooleanToVisibilityConverter" />
 
+        <!-- Keep the sidebar background when the ListBox is disabled. -->
+
+        <Style x:Key="NavigationListStyle"
+               TargetType="ListBox">
+
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+
+            <Setter Property="Template">
+                <Setter.Value>
+
+                    <ControlTemplate TargetType="ListBox">
+
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+
+                            <ScrollViewer
+                                Background="Transparent"
+                                Focusable="False"
+                                CanContentScroll="True"
+                                HorizontalScrollBarVisibility="Disabled"
+                                VerticalScrollBarVisibility="Auto">
+
+                                <ItemsPresenter />
+
+                            </ScrollViewer>
+
+                        </Border>
+
+                    </ControlTemplate>
+
+                </Setter.Value>
+            </Setter>
+
+        </Style>
+
         <!-- Shared appearance of navigation items. -->
 
         <Style x:Key="NavigationItemStyle"
@@ -73,14 +113,18 @@
 
                         <ControlTemplate.Triggers>
 
-                            <Trigger Property="IsMouseOver"
-                                     Value="True">
+                            <MultiTrigger>
+
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                    <Condition Property="IsEnabled" Value="True" />
+                                </MultiTrigger.Conditions>
 
                                 <Setter TargetName="ItemBorder"
                                         Property="Background"
                                         Value="{DynamicResource CoffeePrimaryHoverBrush}" />
 
-                            </Trigger>
+                            </MultiTrigger>
 
                             <Trigger Property="IsSelected"
                                      Value="True">
@@ -103,6 +147,19 @@
                                 <Setter TargetName="ItemBorder"
                                         Property="BorderBrush"
                                         Value="{DynamicResource MilkBrush}" />
+
+                            </Trigger>
+
+                            <!-- Preserve selection and dim unavailable items. -->
+                            <Trigger Property="IsEnabled"
+                                     Value="False">
+
+                                <Setter TargetName="ItemBorder"
+                                        Property="Opacity"
+                                        Value="0.55" />
+
+                                <Setter Property="Cursor"
+                                        Value="Arrow" />
 
                             </Trigger>
 
@@ -174,14 +231,12 @@
         <!-- Main section navigation. -->
 
         <ListBox Grid.Row="1"
-                 Background="Transparent"
-                 BorderThickness="0"
-                 Padding="0"
+                 Style="{StaticResource NavigationListStyle}"
                  ItemContainerStyle="{StaticResource NavigationItemStyle}"
                  SelectionMode="Single"
                  SelectedValuePath="Tag"
                  SelectedValue="{Binding SelectedSection, Mode=TwoWay}"
-                 IsEnabled="{Binding IsShellEnabled}"
+                 IsEnabled="{Binding IsNavigationEnabled}"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  ScrollViewer.VerticalScrollBarVisibility="Auto">
 
