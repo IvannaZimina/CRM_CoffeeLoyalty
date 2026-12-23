@@ -2194,6 +2194,15 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The cart was updated to reflect the current drink catalog. Review the items and total before checkout..
+        /// </summary>
+        public static string MsgPosCartCatalogUpdated {
+            get {
+                return ResourceManager.GetString("MsgPosCartCatalogUpdated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Purchase completed successfully..
         /// </summary>
         public static string MsgPurchaseCompleted {
