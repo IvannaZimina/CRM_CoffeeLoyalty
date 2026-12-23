@@ -16,6 +16,11 @@
 
     <UserControl.Resources>
 
+        <!-- Role-based navigation visibility. -->
+
+        <BooleanToVisibilityConverter
+            x:Key="BooleanToVisibilityConverter" />
+
         <!-- Shared appearance of navigation items. -->
 
         <Style x:Key="NavigationItemStyle"
@@ -176,12 +181,17 @@
                  SelectionMode="Single"
                  SelectedValuePath="Tag"
                  SelectedValue="{Binding SelectedSection, Mode=TwoWay}"
+                 IsEnabled="{Binding IsShellEnabled}"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                  ScrollViewer.VerticalScrollBarVisibility="Auto">
 
-            <!-- POS -->
+            <!-- POS: Cashier and Manager. -->
 
-            <ListBoxItem Tag="{x:Static vm:NavigationSection.Pos}">
+            <ListBoxItem
+                Tag="{x:Static vm:NavigationSection.Pos}"
+                IsEnabled="{Binding CanAccessPos}"
+                Visibility="{Binding CanAccessPos,
+                    Converter={StaticResource BooleanToVisibilityConverter}}">
 
                 <StackPanel Orientation="Horizontal">
 
@@ -197,9 +207,13 @@
 
             </ListBoxItem>
 
-            <!-- Customers -->
+            <!-- Customers: Cashier and Manager. -->
 
-            <ListBoxItem Tag="{x:Static vm:NavigationSection.Customers}">
+            <ListBoxItem
+                Tag="{x:Static vm:NavigationSection.Customers}"
+                IsEnabled="{Binding CanAccessCustomers}"
+                Visibility="{Binding CanAccessCustomers,
+                    Converter={StaticResource BooleanToVisibilityConverter}}">
 
                 <StackPanel Orientation="Horizontal">
 
@@ -215,9 +229,13 @@
 
             </ListBoxItem>
 
-            <!-- Drinks -->
+            <!-- Drinks: Manager only. -->
 
-            <ListBoxItem Tag="{x:Static vm:NavigationSection.Drinks}">
+            <ListBoxItem
+                Tag="{x:Static vm:NavigationSection.Drinks}"
+                IsEnabled="{Binding CanAccessDrinks}"
+                Visibility="{Binding CanAccessDrinks,
+                    Converter={StaticResource BooleanToVisibilityConverter}}">
 
                 <StackPanel Orientation="Horizontal">
 
@@ -233,9 +251,13 @@
 
             </ListBoxItem>
 
-            <!-- Audit logs -->
+            <!-- Audit logs: Manager only. -->
 
-            <ListBoxItem Tag="{x:Static vm:NavigationSection.Logs}">
+            <ListBoxItem
+                Tag="{x:Static vm:NavigationSection.Logs}"
+                IsEnabled="{Binding CanAccessLogs}"
+                Visibility="{Binding CanAccessLogs,
+                    Converter={StaticResource BooleanToVisibilityConverter}}">
 
                 <StackPanel Orientation="Horizontal">
 
@@ -251,9 +273,13 @@
 
             </ListBoxItem>
 
-            <!-- Import / Export -->
+            <!-- Import / Export: Manager only. -->
 
-            <ListBoxItem Tag="{x:Static vm:NavigationSection.ImportExport}">
+            <ListBoxItem
+                Tag="{x:Static vm:NavigationSection.ImportExport}"
+                IsEnabled="{Binding CanAccessImportExport}"
+                Visibility="{Binding CanAccessImportExport,
+                    Converter={StaticResource BooleanToVisibilityConverter}}">
 
                 <StackPanel Orientation="Horizontal">
 
@@ -269,9 +295,13 @@
 
             </ListBoxItem>
 
-            <!-- Settings -->
+            <!-- Settings: Manager only. -->
 
-            <ListBoxItem Tag="{x:Static vm:NavigationSection.Settings}">
+            <ListBoxItem
+                Tag="{x:Static vm:NavigationSection.Settings}"
+                IsEnabled="{Binding CanAccessSettings}"
+                Visibility="{Binding CanAccessSettings,
+                    Converter={StaticResource BooleanToVisibilityConverter}}">
 
                 <StackPanel Orientation="Horizontal">
 
@@ -297,7 +327,7 @@
             <Separator Background="{DynamicResource MutedTextBrush}"
                        Margin="8,0,8,12" />
 
-            <!-- Logout will be connected during session integration. -->
+            <!-- Logout from the current employee session. -->
 
             <Button Style="{StaticResource CoffeeButtonBaseStyle}"
                     Background="Transparent"
@@ -305,7 +335,7 @@
                     Foreground="{DynamicResource MilkBrush}"
                     HorizontalContentAlignment="Left"
                     Padding="14,10"
-                    IsEnabled="False">
+                    Command="{Binding LogoutCommand}">
 
                 <StackPanel Orientation="Horizontal">
 
@@ -323,6 +353,41 @@
                 </StackPanel>
 
             </Button>
+
+            <!-- Logout operation feedback. -->
+
+            <TextBlock Text="{Binding LogoutErrorMessage}"
+                       Foreground="{DynamicResource LatteBrush}"
+                       FontSize="12"
+                       TextWrapping="Wrap"
+                       Margin="8,4,8,4">
+
+                <TextBlock.Style>
+
+                    <Style TargetType="TextBlock">
+
+                        <Setter Property="Visibility"
+                                Value="Visible" />
+
+                        <Style.Triggers>
+
+                            <DataTrigger Binding="{Binding LogoutErrorMessage}"
+                                         Value="">
+
+                                <Setter Property="Visibility"
+                                        Value="Collapsed" />
+
+                            </DataTrigger>
+
+                        </Style.Triggers>
+
+                    </Style>
+
+                </TextBlock.Style>
+
+            </TextBlock>
+
+            <!-- Current employee role. -->
 
             <Border Background="{DynamicResource CoffeePrimaryBrush}"
                     CornerRadius="8"
