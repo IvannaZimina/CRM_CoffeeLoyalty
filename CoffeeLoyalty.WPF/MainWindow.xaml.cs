@@ -1,24 +1,32 @@
-﻿using System.Text;
+﻿using System;
+using System.ComponentModel;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+using CoffeeLoyalty.WPF.ViewModels;
 
-namespace CoffeeLoyalty.WPF
+namespace CoffeeLoyalty.WPF;
+
+public partial class MainWindow : Window
 {
-    /// <summary>
-    /// Interaction logic for MainWindow.xaml
-    /// </summary>
-    public partial class MainWindow : Window
+    private readonly MainViewModel _viewModel;
+
+    public MainWindow(MainViewModel viewModel)
     {
-        public MainWindow()
+        _viewModel = viewModel
+            ?? throw new ArgumentNullException(nameof(viewModel));
+
+        InitializeComponent();
+
+        DataContext = _viewModel;
+    }
+
+    // Prevent closing the application during session cleanup.
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        base.OnClosing(e);
+
+        if (_viewModel.IsLoggingOut)
         {
-            InitializeComponent();
+            e.Cancel = true;
         }
     }
 }
