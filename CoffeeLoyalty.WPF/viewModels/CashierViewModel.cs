@@ -75,6 +75,7 @@ public sealed class CashierViewModel : ViewModelBase
         _customerDialogs = customerDialogs
             ?? throw new ArgumentNullException(nameof(customerDialogs));
 
+        // Customer commands.
         FindCustomerCommand = new AsyncRelayCommand(
             _ => RunAsync(FindCustomerAsync),
             _ => CanFindCustomer);
@@ -87,6 +88,7 @@ public sealed class CashierViewModel : ViewModelBase
             _ => RunAsync(AddCustomerAsync),
             _ => CanOperate);
 
+        // Drink catalog commands.
         LoadDrinksCommand = new AsyncRelayCommand(
             _ => RunAsync(
                 LoadDrinksAsync,
@@ -107,6 +109,37 @@ public sealed class CashierViewModel : ViewModelBase
                 parameter is string drinkType &&
                 DrinkTypes.Contains(drinkType));
 
+        // Cart commands.
+        AddToCartCommand = new RelayCommand(
+            parameter => AddToCart(parameter),
+            parameter => CanAddToCart(parameter));
+
+        IncreaseQuantityCommand = new RelayCommand(
+            parameter => IncreaseQuantity(parameter),
+            parameter => CanIncreaseQuantity(parameter));
+
+        DecreaseQuantityCommand = new RelayCommand(
+            parameter => DecreaseQuantity(parameter),
+            parameter => CanModifyCartItem(parameter));
+
+        RemoveFromCartCommand = new RelayCommand(
+            parameter => RemoveFromCart(parameter),
+            parameter => CanModifyCartItem(parameter));
+
+        ClearCartCommand = new RelayCommand(
+            _ => ClearCart(),
+            _ => CanOperate && HasCartItems);
+
+        // Refresh dependent properties whenever the cart changes.
+        CartItems.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(HasCartItems));
+            OnPropertyChanged(nameof(Subtotal));
+
+            RefreshCommands();
+        };
+
+        // Default drink filter.
         DrinkTypes.Add(CoreResources.DrinkCategoryAll);
     }
 
@@ -124,6 +157,16 @@ public sealed class CashierViewModel : ViewModelBase
 
     public RelayCommand FilterDrinksCommand { get; }
 
+    public RelayCommand AddToCartCommand { get; }
+
+    public RelayCommand IncreaseQuantityCommand { get; }
+
+    public RelayCommand DecreaseQuantityCommand { get; }
+
+    public RelayCommand RemoveFromCartCommand { get; }
+
+    public RelayCommand ClearCartCommand { get; }
+
     // ==========================================
     // DRINK COLLECTIONS
     // ==========================================
@@ -136,6 +179,20 @@ public sealed class CashierViewModel : ViewModelBase
 
     public ObservableCollection<string> DrinkTypes { get; }
         = new();
+
+    // ==========================================
+    // CART STATE
+    // ==========================================
+
+    public ObservableCollection<CartItem> CartItems { get; }
+        = new();
+
+    public bool HasCartItems =>
+        CartItems.Count > 0;
+
+    // Each line subtotal is calculated by the Core model.
+    public decimal Subtotal =>
+        CartItems.Sum(item => item.Subtotal);
 
     // ==========================================
     // DRINK FILTER STATE
@@ -219,7 +276,8 @@ public sealed class CashierViewModel : ViewModelBase
         }
     }
 
-    public bool HasCustomer => SelectedCustomer is not null;
+    public bool HasCustomer =>
+        SelectedCustomer is not null;
 
     public bool HasActiveCard =>
         SelectedCustomer?.IsActive == true &&
@@ -232,7 +290,8 @@ public sealed class CashierViewModel : ViewModelBase
     // EMPLOYEE SESSION AND AUTHORIZATION
     // ==========================================
 
-    public int? EmployeeId => _employeeContext.EmployeeId;
+    public int? EmployeeId =>
+        _employeeContext.EmployeeId;
 
     public bool IsAuthenticated =>
         _employeeContext.IsAuthenticated &&
@@ -429,6 +488,153 @@ public sealed class CashierViewModel : ViewModelBase
 
         OnPropertyChanged(nameof(HasAvailableDrinks));
         OnPropertyChanged(nameof(HasFilteredDrinks));
+    }
+
+    // ==========================================
+    // CART COMMAND AVAILABILITY
+    // ==========================================
+
+    private bool CanAddToCart(object? parameter)
+    {
+        if (!CanOperate ||
+            parameter is not Drink drink ||
+            drink.Id <= 0)
+        {
+            return false;
+        }
+
+        bool isAvailable = AvailableDrinks.Any(
+            item => item.Id == drink.Id &&
+                    item.IsActive);
+
+        if (!isAvailable)
+            return false;
+
+        CartItem? existingItem = CartItems.FirstOrDefault(
+            item => item.Drink.Id == drink.Id);
+
+        return existingItem is null ||
+               existingItem.Quantity < int.MaxValue;
+    }
+
+    private bool CanModifyCartItem(object? parameter)
+    {
+        return CanOperate &&
+               parameter is CartItem item &&
+               CartItems.Contains(item);
+    }
+
+    private bool CanIncreaseQuantity(object? parameter)
+    {
+        return CanModifyCartItem(parameter) &&
+               parameter is CartItem item &&
+               item.Quantity < int.MaxValue &&
+               AvailableDrinks.Any(
+                   drink => drink.Id == item.Drink.Id &&
+                            drink.IsActive);
+    }
+
+    // ==========================================
+    // CART OPERATIONS
+    // ==========================================
+
+    private void AddToCart(object? parameter)
+    {
+        if (!CanAddToCart(parameter) ||
+            parameter is not Drink drink)
+        {
+            return;
+        }
+
+        // Use the drink from the currently loaded catalog.
+        Drink availableDrink = AvailableDrinks.First(
+            item => item.Id == drink.Id &&
+                    item.IsActive);
+
+        CartItem? existingItem = CartItems.FirstOrDefault(
+            item => item.Drink.Id == availableDrink.Id);
+
+        if (existingItem is null)
+        {
+            CartItems.Add(new CartItem(availableDrink));
+            return;
+        }
+
+        ReplaceCartItem(
+            existingItem,
+            existingItem.Quantity + 1);
+    }
+
+    private void IncreaseQuantity(object? parameter)
+    {
+        if (!CanIncreaseQuantity(parameter) ||
+            parameter is not CartItem item)
+        {
+            return;
+        }
+
+        ReplaceCartItem(
+            item,
+            item.Quantity + 1);
+    }
+
+    private void DecreaseQuantity(object? parameter)
+    {
+        if (!CanModifyCartItem(parameter) ||
+            parameter is not CartItem item)
+        {
+            return;
+        }
+
+        // Remove the line when its quantity reaches zero.
+        if (item.Quantity == 1)
+        {
+            CartItems.Remove(item);
+            return;
+        }
+
+        ReplaceCartItem(
+            item,
+            item.Quantity - 1);
+    }
+
+    private void RemoveFromCart(object? parameter)
+    {
+        if (!CanModifyCartItem(parameter) ||
+            parameter is not CartItem item)
+        {
+            return;
+        }
+
+        CartItems.Remove(item);
+    }
+
+    private void ClearCart()
+    {
+        if (!CanOperate)
+            return;
+
+        ResetCartState();
+    }
+
+    private void ReplaceCartItem(
+        CartItem item,
+        int quantity)
+    {
+        int index = CartItems.IndexOf(item);
+
+        if (index < 0 || quantity <= 0)
+            return;
+
+        // Replace the item to notify WPF bindings.
+        CartItems[index] = new CartItem(
+            item.Drink,
+            quantity);
+    }
+
+    private void ResetCartState()
+    {
+        CartItems.Clear();
     }
 
     // ==========================================
@@ -632,6 +838,7 @@ public sealed class CashierViewModel : ViewModelBase
         {
             ResetCustomerState();
             ClearDrinkCatalog();
+            ResetCartState();
 
             StatusMessage = null;
             ErrorMessage = null;
@@ -657,8 +864,15 @@ public sealed class CashierViewModel : ViewModelBase
         FindCustomerCommand.RaiseCanExecuteChanged();
         ClearCustomerCommand.RaiseCanExecuteChanged();
         AddCustomerCommand.RaiseCanExecuteChanged();
+
         LoadDrinksCommand.RaiseCanExecuteChanged();
         FilterDrinksCommand.RaiseCanExecuteChanged();
+
+        AddToCartCommand.RaiseCanExecuteChanged();
+        IncreaseQuantityCommand.RaiseCanExecuteChanged();
+        DecreaseQuantityCommand.RaiseCanExecuteChanged();
+        RemoveFromCartCommand.RaiseCanExecuteChanged();
+        ClearCartCommand.RaiseCanExecuteChanged();
     }
 
     // ==========================================
@@ -699,6 +913,7 @@ public sealed class CashierViewModel : ViewModelBase
             {
                 ResetCustomerState();
                 ClearDrinkCatalog();
+                ResetCartState();
 
                 StatusMessage = null;
                 ErrorMessage = null;
