@@ -1023,4 +1023,25 @@
   <data name="LblBonusRedemptionRange" xml:space="preserve">
     <value>Allowed bonus range</value>
   </data>
+  <data name="TitlePurchaseConfirmation" xml:space="preserve">
+    <value>CoffeeLoyalty — Purchase completed!</value>
+  </data>
+  <data name="LblPurchaseReference" xml:space="preserve">
+    <value>Purchase #{0}</value>
+  </data>
+  <data name="LblTotalPaid" xml:space="preserve">
+    <value>Total paid</value>
+  </data>
+  <data name="LblPointsSpent" xml:space="preserve">
+    <value>Points spent</value>
+  </data>
+  <data name="LblPointsEarned" xml:space="preserve">
+    <value>Points earned</value>
+  </data>
+  <data name="LblNewBonusBalance" xml:space="preserve">
+    <value>New balance</value>
+  </data>
+  <data name="LblWalkInCustomer" xml:space="preserve">
+    <value>Walk-in customer</value>
+  </data>
 </root>
