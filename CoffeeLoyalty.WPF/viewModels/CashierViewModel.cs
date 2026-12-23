@@ -37,8 +37,14 @@ public sealed class CashierViewModel : ViewModelBase
 
     private string _cardNumberQuery = string.Empty;
 
+    // Authorized customer and card for the current purchase.
     private Customer? _selectedCustomer;
     private LoyaltyCard? _selectedCard;
+
+    // Display-only lookup results, including rejected cards.
+    private Customer? _foundCustomer;
+    private LoyaltyCard? _foundCard;
+    private string? _customerLookupError;
 
     private string _selectedDrinkType =
         CoreResources.DrinkCategoryAll;
@@ -53,8 +59,10 @@ public sealed class CashierViewModel : ViewModelBase
 
     private bool _isBusy;
     private bool _isDrinkCatalogLoaded;
+
     private string? _statusMessage;
     private string? _errorMessage;
+
     private PurchaseResult? _lastPurchaseResult;
 
     // ==========================================
@@ -100,6 +108,7 @@ public sealed class CashierViewModel : ViewModelBase
             ?? throw new ArgumentNullException(nameof(showCheckoutError));
 
         // Customer commands.
+
         FindCustomerCommand = new AsyncRelayCommand(
             _ => RunAsync(FindCustomerAsync),
             _ => CanFindCustomer);
@@ -113,6 +122,7 @@ public sealed class CashierViewModel : ViewModelBase
             _ => CanOperate);
 
         // Drink catalog commands.
+
         LoadDrinksCommand = new AsyncRelayCommand(
             _ => RunAsync(
                 LoadDrinksAsync,
@@ -134,6 +144,7 @@ public sealed class CashierViewModel : ViewModelBase
                 DrinkTypes.Contains(drinkType));
 
         // Cart commands.
+
         AddToCartCommand = new RelayCommand(
             parameter => AddToCart(parameter),
             parameter => CanAddToCart(parameter));
@@ -161,6 +172,7 @@ public sealed class CashierViewModel : ViewModelBase
             _ => CanCheckout);
 
         // Refresh totals whenever the cart changes.
+
         CartItems.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(HasCartItems));
@@ -172,6 +184,7 @@ public sealed class CashierViewModel : ViewModelBase
         };
 
         // Default drink filter.
+
         DrinkTypes.Add(CoreResources.DrinkCategoryAll);
     }
 
@@ -225,6 +238,7 @@ public sealed class CashierViewModel : ViewModelBase
         CartItems.Count > 0;
 
     // Each line subtotal is calculated by the Core model.
+
     public decimal Subtotal =>
         CartItems.Sum(item => item.Subtotal);
 
@@ -235,6 +249,7 @@ public sealed class CashierViewModel : ViewModelBase
     public bool UseBonuses
     {
         get => _useBonuses;
+
         set
         {
             if (!CanOperate)
@@ -249,6 +264,7 @@ public sealed class CashierViewModel : ViewModelBase
             if (SetProperty(ref _useBonuses, value))
             {
                 RecalculateTotals();
+
                 RefreshCommands();
             }
         }
@@ -257,6 +273,7 @@ public sealed class CashierViewModel : ViewModelBase
     public int PointsToRedeem
     {
         get => _pointsToRedeem;
+
         set
         {
             if (!CanOperate ||
@@ -268,6 +285,7 @@ public sealed class CashierViewModel : ViewModelBase
             }
 
             // Restrict input to the maximum calculated by Core.
+
             int allowedValue = Math.Clamp(
                 value,
                 0,
@@ -283,6 +301,7 @@ public sealed class CashierViewModel : ViewModelBase
             if (changed)
             {
                 RecalculateTotals();
+
                 RefreshCommands();
             }
         }
@@ -291,11 +310,10 @@ public sealed class CashierViewModel : ViewModelBase
     public int MaxRedeemableBonuses
     {
         get => _maxRedeemableBonuses;
+
         private set
         {
-            if (SetProperty(
-                ref _maxRedeemableBonuses,
-                value))
+            if (SetProperty(ref _maxRedeemableBonuses, value))
             {
                 OnPropertyChanged(nameof(CanRedeemBonuses));
             }
@@ -315,6 +333,7 @@ public sealed class CashierViewModel : ViewModelBase
     public decimal BonusDiscount
     {
         get => _bonusDiscount;
+
         private set => SetProperty(
             ref _bonusDiscount,
             value);
@@ -323,6 +342,7 @@ public sealed class CashierViewModel : ViewModelBase
     public decimal FinalTotal
     {
         get => _finalTotal;
+
         private set => SetProperty(
             ref _finalTotal,
             value);
@@ -331,6 +351,7 @@ public sealed class CashierViewModel : ViewModelBase
     public int EstimatedBonusPoints
     {
         get => _estimatedBonusPoints;
+
         private set => SetProperty(
             ref _estimatedBonusPoints,
             value);
@@ -339,13 +360,16 @@ public sealed class CashierViewModel : ViewModelBase
     public PurchaseResult? LastPurchaseResult
     {
         get => _lastPurchaseResult;
+
         private set => SetProperty(
             ref _lastPurchaseResult,
             value);
     }
 
     public bool CanCheckout =>
-        CanOperate && HasCartItems;
+        CanOperate &&
+        HasCartItems &&
+        !HasRejectedCustomer;
 
     // ==========================================
     // DRINK FILTER STATE
@@ -354,6 +378,7 @@ public sealed class CashierViewModel : ViewModelBase
     public string SelectedDrinkType
     {
         get => _selectedDrinkType;
+
         set
         {
             if (!CanOperate ||
@@ -381,14 +406,15 @@ public sealed class CashierViewModel : ViewModelBase
     public string CardNumberQuery
     {
         get => _cardNumberQuery;
+
         set
         {
             if (IsBusy)
                 return;
 
             if (SetProperty(
-                ref _cardNumberQuery,
-                value ?? string.Empty))
+                    ref _cardNumberQuery,
+                    value ?? string.Empty))
             {
                 ClearSelectedCustomer();
 
@@ -400,9 +426,12 @@ public sealed class CashierViewModel : ViewModelBase
         }
     }
 
+    // Authorized customer for the current purchase.
+
     public Customer? SelectedCustomer
     {
         get => _selectedCustomer;
+
         private set
         {
             if (SetProperty(ref _selectedCustomer, value))
@@ -418,9 +447,12 @@ public sealed class CashierViewModel : ViewModelBase
         }
     }
 
+    // Authorized loyalty card for the current purchase.
+
     public LoyaltyCard? SelectedCard
     {
         get => _selectedCard;
+
         private set
         {
             if (SetProperty(ref _selectedCard, value))
@@ -443,6 +475,67 @@ public sealed class CashierViewModel : ViewModelBase
 
     public int AvailableBonuses =>
         SelectedCustomer?.BonusBalance ?? 0;
+
+    // ==========================================
+    // DISPLAY-ONLY CUSTOMER LOOKUP STATE
+    // ==========================================
+
+    // Found customers and cards may be displayed even when
+    // they are not eligible for the current purchase.
+
+    public Customer? FoundCustomer =>
+        _foundCustomer;
+
+    public LoyaltyCard? FoundCard =>
+        _foundCard;
+
+    public bool HasFoundCustomer =>
+        FoundCustomer is not null &&
+        FoundCard is not null;
+
+    public string? CustomerLookupError
+    {
+        get => _customerLookupError;
+
+        private set
+        {
+            if (SetProperty(ref _customerLookupError, value))
+            {
+                OnPropertyChanged(nameof(HasCustomerLookupError));
+                OnPropertyChanged(nameof(HasRejectedCustomer));
+                OnPropertyChanged(nameof(HasGlobalError));
+
+                RefreshCommands();
+            }
+        }
+    }
+
+    public bool HasCustomerLookupError =>
+        !string.IsNullOrWhiteSpace(CustomerLookupError);
+
+    public bool HasRejectedCustomer =>
+        HasFoundCustomer &&
+        HasCustomerLookupError;
+
+    private void SetFoundCustomer(
+        Customer? customer,
+        LoyaltyCard? card)
+    {
+        _foundCustomer = customer;
+        _foundCard = card;
+
+        OnPropertyChanged(nameof(FoundCustomer));
+        OnPropertyChanged(nameof(FoundCard));
+        OnPropertyChanged(nameof(HasFoundCustomer));
+        OnPropertyChanged(nameof(HasRejectedCustomer));
+    }
+
+    private void ReportCustomerLookupError(string message)
+    {
+        CustomerLookupError = message;
+
+        ErrorMessage = message;
+    }
 
     // ==========================================
     // EMPLOYEE SESSION AND AUTHORIZATION
@@ -472,6 +565,7 @@ public sealed class CashierViewModel : ViewModelBase
     public bool CanClearCustomer =>
         CanOperate &&
         (HasCustomer ||
+         HasFoundCustomer ||
          SelectedCard is not null ||
          !string.IsNullOrWhiteSpace(CardNumberQuery));
 
@@ -482,6 +576,7 @@ public sealed class CashierViewModel : ViewModelBase
     public bool IsBusy
     {
         get => _isBusy;
+
         private set
         {
             if (SetProperty(ref _isBusy, value))
@@ -492,6 +587,7 @@ public sealed class CashierViewModel : ViewModelBase
     public string? StatusMessage
     {
         get => _statusMessage;
+
         private set => SetProperty(
             ref _statusMessage,
             value);
@@ -500,28 +596,44 @@ public sealed class CashierViewModel : ViewModelBase
     public string? ErrorMessage
     {
         get => _errorMessage;
+
         private set
         {
             if (SetProperty(ref _errorMessage, value))
+            {
                 OnPropertyChanged(nameof(HasError));
+                OnPropertyChanged(nameof(HasGlobalError));
+            }
         }
     }
 
     public bool HasError =>
         !string.IsNullOrWhiteSpace(ErrorMessage);
 
+    // Customer lookup errors are already displayed
+    // in the CustomerPanel.
+
+    public bool HasGlobalError =>
+        HasError &&
+        !string.Equals(
+            ErrorMessage,
+            CustomerLookupError,
+            StringComparison.Ordinal);
+
     // ==========================================
     // INITIALIZATION
     // ==========================================
 
     // Explicit reload remains available for refreshing the catalog.
+
     public Task LoadAsync()
     {
         return LoadDrinksCommand.ExecuteAsync();
     }
 
-    // Called by the view each time it is hosted. Only a successful load
-    // satisfies initialization; failed requests can be retried.
+    // Called by the view each time it is hosted.
+    // Failed catalog requests can be retried.
+
     public Task EnsureLoadedAsync()
     {
         if (_isDrinkCatalogLoaded || !CanOperate)
@@ -563,11 +675,13 @@ public sealed class CashierViewModel : ViewModelBase
         foreach (Drink drink in result.Value)
         {
             // Inactive drinks must not appear in the POS menu.
+
             if (drink.IsActive)
                 AvailableDrinks.Add(drink);
         }
 
         RebuildDrinkTypes();
+
         ApplyDrinkFilter();
 
         OnPropertyChanged(nameof(HasAvailableDrinks));
@@ -576,6 +690,7 @@ public sealed class CashierViewModel : ViewModelBase
             StatusMessage = CoreResources.MsgNoResults;
 
         _isDrinkCatalogLoaded = true;
+
         RefreshCommands();
     }
 
@@ -721,6 +836,7 @@ public sealed class CashierViewModel : ViewModelBase
         }
 
         // Use the drink from the currently loaded catalog.
+
         Drink availableDrink = AvailableDrinks.First(
             item => item.Id == drink.Id &&
                     item.IsActive);
@@ -731,6 +847,7 @@ public sealed class CashierViewModel : ViewModelBase
         if (existingItem is null)
         {
             CartItems.Add(new CartItem(availableDrink));
+
             return;
         }
 
@@ -761,9 +878,11 @@ public sealed class CashierViewModel : ViewModelBase
         }
 
         // Remove the line when its quantity reaches zero.
+
         if (item.Quantity == 1)
         {
             CartItems.Remove(item);
+
             return;
         }
 
@@ -801,6 +920,7 @@ public sealed class CashierViewModel : ViewModelBase
             return;
 
         // Replace the item to notify WPF bindings.
+
         CartItems[index] = new CartItem(
             item.Drink,
             quantity);
@@ -826,6 +946,7 @@ public sealed class CashierViewModel : ViewModelBase
                 SelectedCard).IsSuccess;
 
         // Determine the allowed redemption amount through Core.
+
         MaxRedeemableBonuses = loyaltyEligible
             ? Math.Max(
                 0,
@@ -835,6 +956,7 @@ public sealed class CashierViewModel : ViewModelBase
             : 0;
 
         // Reset redemption if it is no longer available.
+
         if (!loyaltyEligible ||
             !HasCartItems ||
             MaxRedeemableBonuses == 0)
@@ -843,6 +965,7 @@ public sealed class CashierViewModel : ViewModelBase
         }
 
         // Recalculate the requested points when the cart changes.
+
         if (UseBonuses)
         {
             int adjustedPoints = Math.Clamp(
@@ -867,6 +990,7 @@ public sealed class CashierViewModel : ViewModelBase
             UseBonuses ? PointsToRedeem : 0;
 
         // Core remains authoritative for redemption validation.
+
         if (pointsToSpend > 0)
         {
             var validationResult =
@@ -889,15 +1013,18 @@ public sealed class CashierViewModel : ViewModelBase
         }
 
         // Financial calculations are delegated to Core.
+
         FinalTotal =
             _bonusService.CalculateFinalAmount(
                 subtotal,
                 pointsToSpend);
 
         // Derive the displayed discount from calculated totals.
+
         BonusDiscount = subtotal - FinalTotal;
 
         // Match the current PurchaseService loyalty calculation.
+
         EstimatedBonusPoints = loyaltyEligible && HasCartItems
             ? _bonusService.CalculateEarnedBonuses(
                 FinalTotal,
@@ -930,13 +1057,29 @@ public sealed class CashierViewModel : ViewModelBase
 
         if (!IsSameEmployee(employeeId))
         {
-            ReportCheckoutError(CoreResources.DrinkServiceAuthRequired);
+            ReportCheckoutError(
+                CoreResources.DrinkServiceAuthRequired);
+
             return;
         }
 
         if (!HasCartItems)
         {
-            ReportCheckoutError(CoreResources.PurchaseEmptyCart);
+            ReportCheckoutError(
+                CoreResources.PurchaseEmptyCart);
+
+            return;
+        }
+
+        // Rejected customers cannot participate
+        // in the current purchase.
+
+        if (HasRejectedCustomer)
+        {
+            ReportCheckoutError(
+                CustomerLookupError
+                ?? CoreResources.ErrorCustomerInactive);
+
             return;
         }
 
@@ -946,53 +1089,65 @@ public sealed class CashierViewModel : ViewModelBase
         {
             // An unrecognized or unresolved card must not silently
             // turn an intended loyalty purchase into a walk-in order.
+
             if ((SelectedCustomer is not null ||
                  SelectedCard is not null ||
                  !string.IsNullOrWhiteSpace(CardNumberQuery)) &&
                 (!HasActiveCard ||
                  SelectedCard!.CustomerId != SelectedCustomer!.Id))
             {
-                ReportCheckoutError(CoreResources.ErrorCustomerInvalidInput);
+                ReportCheckoutError(
+                    CoreResources.ErrorCustomerInvalidInput);
+
                 return;
             }
 
             if (SelectedCard is not null)
             {
-                var eligibility = _bonusService.CanUseBonuses(
-                    SelectedCustomer,
-                    SelectedCard);
+                var eligibility =
+                    _bonusService.CanUseBonuses(
+                        SelectedCustomer,
+                        SelectedCard);
 
                 if (eligibility.IsFailure)
                 {
                     ReportCheckoutError(
                         eligibility.ErrorMessage
                         ?? CoreResources.ErrorCustomerInactive);
+
                     return;
                 }
             }
 
-            int pointsToSpend = UseBonuses ? PointsToRedeem : 0;
+            int pointsToSpend =
+                UseBonuses ? PointsToRedeem : 0;
 
             if (pointsToSpend > 0)
             {
-                var validation = _bonusService.ValidateBonusRedemption(
-                    SelectedCustomer,
-                    SelectedCard,
-                    pointsToSpend,
-                    Subtotal);
+                var validation =
+                    _bonusService.ValidateBonusRedemption(
+                        SelectedCustomer,
+                        SelectedCard,
+                        pointsToSpend,
+                        Subtotal);
 
                 if (validation.IsFailure)
                 {
                     ReportCheckoutError(
                         validation.ErrorMessage
                         ?? CoreResources.BonusRedemptionInvalid);
+
                     return;
                 }
             }
 
             // Snapshot cart lines before awaiting the Core transaction.
+
             var items = CartItems
-                .Select(item => new CartItem(item.Drink, item.Quantity))
+                .Select(item =>
+                    new CartItem(
+                        item.Drink,
+                        item.Quantity))
                 .ToArray();
 
             var request = new PurchaseRequest(
@@ -1001,7 +1156,8 @@ public sealed class CashierViewModel : ViewModelBase
                 bonusesToSpend: pointsToSpend,
                 cardId: SelectedCard?.Id);
 
-            result = await _purchaseService.ProcessPurchaseAsync(request);
+            result = await _purchaseService.ProcessPurchaseAsync(
+                request);
         }
         catch (Exception exception)
         {
@@ -1010,7 +1166,10 @@ public sealed class CashierViewModel : ViewModelBase
                 exception.GetType().Name);
 
             if (IsSameEmployee(employeeId))
-                ReportCheckoutError(CoreResources.ErrorPurchaseProcessingFailed);
+            {
+                ReportCheckoutError(
+                    CoreResources.ErrorPurchaseProcessingFailed);
+            }
 
             return;
         }
@@ -1025,25 +1184,32 @@ public sealed class CashierViewModel : ViewModelBase
             }
 
             // Never clear the order on a rejected or failed purchase.
+
             return;
         }
 
         // A successful Core result means the transaction is committed.
         // Consume the active order before opening a receipt dialog.
-        // Closing the dialog must never allow the same order to be sold again.
+        // Closing the dialog must never allow the same order
+        // to be sold again.
+
         LastPurchaseResult = result;
+
         StatusMessage = CoreResources.MsgPurchaseCompleted;
 
         try
         {
             ResetBonusRedemption();
+
             ResetCartState();
+
             ResetCustomerState();
 
             if (!IsSameEmployee(employeeId))
                 return;
 
             // Do not display malformed confirmation data.
+
             if (result.PurchaseId <= 0 ||
                 result.Items is null ||
                 result.Items.Count == 0)
@@ -1052,6 +1218,7 @@ public sealed class CashierViewModel : ViewModelBase
                     "Committed purchase returned unusable receipt data.");
 
                 ErrorMessage = CoreResources.StatusError;
+
                 return;
             }
 
@@ -1061,11 +1228,13 @@ public sealed class CashierViewModel : ViewModelBase
         {
             // Receipt/UI errors are not transaction failures.
             // Keep the committed result; do not retry persistence.
+
             Trace.TraceError(
                 "Purchase confirmation failed: {0}",
                 exception.GetType().Name);
 
             StatusMessage = CoreResources.MsgPurchaseCompleted;
+
             ErrorMessage = CoreResources.StatusError;
         }
     }
@@ -1080,7 +1249,9 @@ public sealed class CashierViewModel : ViewModelBase
         }
         catch (Exception exception)
         {
-            // Preserve the original checkout error if presentation fails.
+            // Preserve the original checkout error
+            // if presentation fails.
+
             Trace.TraceError(
                 "Checkout error presentation failed: {0}",
                 exception.GetType().Name);
@@ -1102,8 +1273,8 @@ public sealed class CashierViewModel : ViewModelBase
                 out int cardId) ||
             cardId <= 0)
         {
-            ErrorMessage =
-                CoreResources.ErrorCustomerInvalidInput;
+            ReportCustomerLookupError(
+                CoreResources.ErrorCustomerInvalidInput);
 
             return;
         }
@@ -1124,9 +1295,9 @@ public sealed class CashierViewModel : ViewModelBase
         if (customerResult.IsFailure ||
             customerResult.Value is null)
         {
-            ErrorMessage =
+            ReportCustomerLookupError(
                 customerResult.ErrorMessage
-                ?? CoreResources.CustomerNotFound;
+                ?? CoreResources.CustomerNotFound);
 
             return;
         }
@@ -1142,12 +1313,14 @@ public sealed class CashierViewModel : ViewModelBase
         if (cardsResult.IsFailure ||
             cardsResult.Value is null)
         {
-            ErrorMessage =
+            ReportCustomerLookupError(
                 cardsResult.ErrorMessage
-                ?? CoreResources.ErrorCustomerOperationFailed;
+                ?? CoreResources.ErrorCustomerOperationFailed);
 
             return;
         }
+
+        // Exact card number and ownership validation.
 
         LoyaltyCard? card = cardsResult.Value.FirstOrDefault(
             item => item.Id == cardId &&
@@ -1155,24 +1328,39 @@ public sealed class CashierViewModel : ViewModelBase
 
         if (card is null)
         {
-            ErrorMessage = CoreResources.CardNotFound;
+            ReportCustomerLookupError(
+                CoreResources.CardNotFound);
+
             return;
         }
 
+        // Display the actual customer and loyalty card.
+        // Display does not imply purchase authorization.
+
+        SetFoundCustomer(customer, card);
+
         // Core remains responsible for loyalty eligibility.
+
         var eligibilityResult =
             _bonusService.CanUseBonuses(customer, card);
 
         if (eligibilityResult.IsFailure)
         {
-            ErrorMessage =
+            // Keep the found customer visible,
+            // but do not associate the card with the purchase.
+
+            ReportCustomerLookupError(
                 eligibilityResult.ErrorMessage
-                ?? CoreResources.ErrorCustomerInactive;
+                ?? CoreResources.ErrorCustomerInactive);
 
             return;
         }
 
+        // Only eligible customers and cards may participate
+        // in the current purchase.
+
         SelectedCustomer = customer;
+
         SelectedCard = card;
 
         SetProperty(
@@ -1195,6 +1383,7 @@ public sealed class CashierViewModel : ViewModelBase
             _customerDialogs.ShowEditor(null);
 
         // Closing the dialog does not modify the current customer.
+
         if (input is null)
             return;
 
@@ -1220,10 +1409,10 @@ public sealed class CashierViewModel : ViewModelBase
         }
 
         // Registration and first card issuance are handled by Core.
+
         LoyaltyCard card = result.Value;
 
-        StatusMessage =
-            CoreResources.MsgSavedSuccessfully;
+        StatusMessage = CoreResources.MsgSavedSuccessfully;
 
         ClearSelectedCustomer();
 
@@ -1233,6 +1422,7 @@ public sealed class CashierViewModel : ViewModelBase
             nameof(CardNumberQuery));
 
         // Automatically select the newly registered customer.
+
         await LoadCustomerByCardAsync(card.Id);
     }
 
@@ -1257,8 +1447,16 @@ public sealed class CashierViewModel : ViewModelBase
     {
         ResetBonusRedemption();
 
+        // Remove the actual purchase association.
+
         SelectedCard = null;
         SelectedCustomer = null;
+
+        // Remove display-only lookup information.
+
+        SetFoundCustomer(null, null);
+
+        CustomerLookupError = null;
 
         RecalculateTotals();
     }
@@ -1291,8 +1489,11 @@ public sealed class CashierViewModel : ViewModelBase
             !_authService.HasPermission(UserRole.Cashier))
         {
             ResetCustomerState();
+
             ClearDrinkCatalog();
+
             ResetCartState();
+
             LastPurchaseResult = null;
 
             StatusMessage = null;
@@ -1370,8 +1571,11 @@ public sealed class CashierViewModel : ViewModelBase
             if (!IsSameEmployee(employeeId))
             {
                 ResetCustomerState();
+
                 ClearDrinkCatalog();
+
                 ResetCartState();
+
                 LastPurchaseResult = null;
 
                 StatusMessage = null;
