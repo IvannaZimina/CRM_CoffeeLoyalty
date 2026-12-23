@@ -222,46 +222,55 @@
 
                                     <Grid>
 
+                                        <!-- Equal side columns keep quantity centered. -->
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="34" />
                                             <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="22" />
+                                            <ColumnDefinition Width="76" />
+                                            <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
 
-                                        <!-- Drink image -->
-                                        <Image Grid.Column="0"
-                                               Source="{Binding Drink.DrinkImageLink,
-                                                                Converter={StaticResource DrinkImageConverter}}"
-                                               Width="32"
-                                               Height="36"
-                                               Stretch="Uniform"
-                                               VerticalAlignment="Center"
-                                               RenderOptions.BitmapScalingMode="HighQuality" />
+                                        <Grid Grid.Column="0">
 
-                                        <!-- Drink name -->
-                                        <TextBlock Grid.Column="1"
-                                                   Text="{Binding Drink.DrinkName}"
-                                                   FontSize="12"
-                                                   FontWeight="SemiBold"
-                                                   TextWrapping="Wrap"
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="34" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <!-- Drink image -->
+                                            <Image Grid.Column="0"
+                                                   Source="{Binding Drink.DrinkImageLink,
+                                                                    Converter={StaticResource DrinkImageConverter}}"
+                                                   Width="32"
+                                                   Height="36"
+                                                   Stretch="Uniform"
                                                    VerticalAlignment="Center"
-                                                   Margin="5,0,5,0" />
+                                                   RenderOptions.BitmapScalingMode="HighQuality" />
+
+                                            <!-- Drink name -->
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding Drink.DrinkName}"
+                                                       FontSize="12"
+                                                       FontWeight="SemiBold"
+                                                       TextWrapping="Wrap"
+                                                       VerticalAlignment="Center"
+                                                       Margin="5,0,5,0" />
+
+                                        </Grid>
 
                                         <!-- Quantity controls -->
-                                        <Border Grid.Column="2"
+                                        <Border Grid.Column="1"
                                                 Background="{DynamicResource CreamBrush}"
                                                 BorderBrush="{DynamicResource LatteBrush}"
                                                 BorderThickness="1"
                                                 CornerRadius="5"
-                                                VerticalAlignment="Center">
+                                                VerticalAlignment="Center"
+                                                HorizontalAlignment="Center">
 
                                             <Grid>
 
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="22" />
-                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="30" />
                                                     <ColumnDefinition Width="22" />
                                                 </Grid.ColumnDefinitions>
 
@@ -280,8 +289,6 @@
                                                            Text="{Binding Quantity}"
                                                            FontSize="12"
                                                            FontWeight="SemiBold"
-                                                           MinWidth="20"
-                                                           MaxWidth="42"
                                                            TextTrimming="CharacterEllipsis"
                                                            TextAlignment="Center"
                                                            VerticalAlignment="Center"
@@ -301,27 +308,36 @@
 
                                         </Border>
 
-                                        <!-- Line subtotal calculated by Core -->
-                                        <TextBlock Grid.Column="3"
-                                                   Text="{Binding Subtotal,
-                                                                  StringFormat='€{0:0.00}'}"
-                                                   FontSize="12"
-                                                   FontWeight="SemiBold"
-                                                   TextAlignment="Right"
-                                                   VerticalAlignment="Center"
-                                                   Margin="7,0,3,0" />
+                                        <Grid Grid.Column="2">
 
-                                        <!-- Remove item -->
-                                        <Button Grid.Column="4"
-                                                Style="{StaticResource CartIconButtonStyle}"
-                                                Width="22"
-                                                FontSize="16"
-                                                Command="{Binding DataContext.RemoveFromCartCommand,
-                                                                  RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
-                                                CommandParameter="{Binding}"
-                                                AutomationProperties.Name="{x:Static res:CoreResources.BtnRemoveCartItem}"
-                                                ToolTip="{x:Static res:CoreResources.BtnRemoveCartItem}"
-                                                Content="×" />
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="22" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <!-- Line subtotal calculated by Core -->
+                                            <TextBlock Grid.Column="0"
+                                                       Text="{Binding Subtotal,
+                                                                      StringFormat='€{0:0.00}'}"
+                                                       FontSize="12"
+                                                       FontWeight="SemiBold"
+                                                       TextAlignment="Right"
+                                                       VerticalAlignment="Center"
+                                                       Margin="7,0,3,0" />
+
+                                            <!-- Remove item -->
+                                            <Button Grid.Column="1"
+                                                    Style="{StaticResource CartIconButtonStyle}"
+                                                    Width="22"
+                                                    FontSize="16"
+                                                    Command="{Binding DataContext.RemoveFromCartCommand,
+                                                                      RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
+                                                    CommandParameter="{Binding}"
+                                                    AutomationProperties.Name="{x:Static res:CoreResources.BtnRemoveCartItem}"
+                                                    ToolTip="{x:Static res:CoreResources.BtnRemoveCartItem}"
+                                                    Content="×" />
+
+                                        </Grid>
 
                                     </Grid>
 

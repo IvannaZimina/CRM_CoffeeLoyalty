@@ -25,17 +25,27 @@ public enum NavigationSection
 public sealed class MainViewModel : ViewModelBase
 {
     private readonly IAuthService _authService;
+
     private readonly CustomersViewModel _customersViewModel;
 
+    private readonly CashierViewModel _cashierViewModel;
+
     private NavigationSection _selectedSection;
+
     private ViewModelBase _currentViewModel;
 
     private bool _isLoggingOut;
+
     private string _logoutErrorMessage = string.Empty;
+
+    // ==========================================
+    // CONSTRUCTOR
+    // ==========================================
 
     public MainViewModel(
         IAuthService authService,
-        CustomersViewModel customersViewModel)
+        CustomersViewModel customersViewModel,
+        CashierViewModel cashierViewModel)
     {
         _authService = authService
             ?? throw new ArgumentNullException(nameof(authService));
@@ -43,16 +53,25 @@ public sealed class MainViewModel : ViewModelBase
         _customersViewModel = customersViewModel
             ?? throw new ArgumentNullException(nameof(customersViewModel));
 
-        // Open POS as the initial application section.
+        _cashierViewModel = cashierViewModel
+            ?? throw new ArgumentNullException(nameof(cashierViewModel));
+
+        // Open the implemented POS as the
+        // initial application section.
         _selectedSection = NavigationSection.Pos;
-        _currentViewModel = CreateSectionViewModel(_selectedSection);
+
+        _currentViewModel = _cashierViewModel;
 
         LogoutCommand = new AsyncRelayCommand(
             _ => LogoutAsync(),
             _ => CanLogout());
 
+        // Observe customer and POS operation state.
         _customersViewModel.PropertyChanged +=
-            OnCustomersViewModelPropertyChanged;
+            OnChildViewModelPropertyChanged;
+
+        _cashierViewModel.PropertyChanged +=
+            OnChildViewModelPropertyChanged;
     }
 
     // ==========================================
@@ -79,8 +98,12 @@ public sealed class MainViewModel : ViewModelBase
     public string CurrentRoleDisplay =>
         _authService.CurrentRole switch
         {
-            UserRole.Cashier => CoreResources.EmployeeRoleCashier,
-            UserRole.Manager => CoreResources.EmployeeRoleManager,
+            UserRole.Cashier =>
+                CoreResources.EmployeeRoleCashier,
+
+            UserRole.Manager =>
+                CoreResources.EmployeeRoleManager,
+
             _ => string.Empty
         };
 
@@ -89,27 +112,52 @@ public sealed class MainViewModel : ViewModelBase
             ? CoreResources.TitleApplication
             : $"{CoreResources.TitleApplication} - {CurrentRoleDisplay}";
 
+    // ==========================================
+    // APPLICATION OPERATION STATE
+    // ==========================================
+
     public bool IsLoggingOut
     {
         get => _isLoggingOut;
+
         private set
         {
             if (SetProperty(ref _isLoggingOut, value))
             {
-                OnPropertyChanged(nameof(IsShellEnabled));
-
-                LogoutCommand.RaiseCanExecuteChanged();
+                RefreshOperationAvailability();
             }
         }
     }
 
     public bool IsShellEnabled =>
-        _authService.IsAuthenticated && !IsLoggingOut;
+        _authService.IsAuthenticated &&
+        !IsLoggingOut;
+
+    // Customer or POS operations may be running
+    // independently of the current application section.
+    public bool IsOperationInProgress =>
+        _customersViewModel.IsBusy ||
+        _cashierViewModel.IsBusy;
+
+    // Disable navigation while an incompatible
+    // operation is in progress.
+    public bool IsNavigationEnabled =>
+        IsShellEnabled &&
+        !IsOperationInProgress;
+
+    // Prevent closing the application during
+    // checkout, customer operations or session cleanup.
+    public bool CanCloseWindow =>
+        !IsLoggingOut &&
+        !IsOperationInProgress;
 
     public string LogoutErrorMessage
     {
         get => _logoutErrorMessage;
-        private set => SetProperty(ref _logoutErrorMessage, value);
+
+        private set => SetProperty(
+            ref _logoutErrorMessage,
+            value);
     }
 
     // ==========================================
@@ -138,27 +186,30 @@ public sealed class MainViewModel : ViewModelBase
     public bool CanAccessSettings =>
         IsManager;
 
-    // Checks whether the current employee
-    // can navigate to the requested section.
-
     public bool CanNavigate(NavigationSection section)
     {
-        if (!IsShellEnabled)
+        if (!IsNavigationEnabled)
             return false;
 
         return section switch
         {
-            NavigationSection.Pos => CanAccessPos,
+            NavigationSection.Pos =>
+                CanAccessPos,
 
-            NavigationSection.Customers => CanAccessCustomers,
+            NavigationSection.Customers =>
+                CanAccessCustomers,
 
-            NavigationSection.Drinks => CanAccessDrinks,
+            NavigationSection.Drinks =>
+                CanAccessDrinks,
 
-            NavigationSection.Logs => CanAccessLogs,
+            NavigationSection.Logs =>
+                CanAccessLogs,
 
-            NavigationSection.ImportExport => CanAccessImportExport,
+            NavigationSection.ImportExport =>
+                CanAccessImportExport,
 
-            NavigationSection.Settings => CanAccessSettings,
+            NavigationSection.Settings =>
+                CanAccessSettings,
 
             _ => false
         };
@@ -171,17 +222,21 @@ public sealed class MainViewModel : ViewModelBase
     public NavigationSection SelectedSection
     {
         get => _selectedSection;
+
         set
         {
-            // Prevent navigation to unauthorized sections.
+            // Prevent navigation to unauthorized sections
+            // or during incompatible operations.
             if (!CanNavigate(value))
                 return;
 
             if (SetProperty(ref _selectedSection, value))
             {
-                CurrentViewModel = CreateSectionViewModel(value);
+                CurrentViewModel =
+                    CreateSectionViewModel(value);
 
-                OnPropertyChanged(nameof(ActiveSectionTitle));
+                OnPropertyChanged(
+                    nameof(ActiveSectionTitle));
             }
         }
     }
@@ -189,14 +244,17 @@ public sealed class MainViewModel : ViewModelBase
     public ViewModelBase CurrentViewModel
     {
         get => _currentViewModel;
-        private set => SetProperty(ref _currentViewModel, value);
+
+        private set => SetProperty(
+            ref _currentViewModel,
+            value);
     }
 
     public string ActiveSectionTitle =>
         GetSectionTitle(SelectedSection);
 
     // ==========================================
-    // COMMANDS
+    // LOGOUT COMMAND
     // ==========================================
 
     public AsyncRelayCommand LogoutCommand { get; }
@@ -204,7 +262,7 @@ public sealed class MainViewModel : ViewModelBase
     private bool CanLogout()
     {
         return IsShellEnabled &&
-               !_customersViewModel.IsBusy;
+               !IsOperationInProgress;
     }
 
     private async Task LogoutAsync()
@@ -213,6 +271,7 @@ public sealed class MainViewModel : ViewModelBase
             return;
 
         IsLoggingOut = true;
+
         LogoutErrorMessage = string.Empty;
 
         bool signedOut = false;
@@ -221,10 +280,10 @@ public sealed class MainViewModel : ViewModelBase
         {
             try
             {
-                // Core owns authentication, session cleanup
-                // and audit logging.
-
-                var result = await _authService.LogoutAsync();
+                // Core owns authentication,
+                // session cleanup and audit logging.
+                var result =
+                    await _authService.LogoutAsync();
 
                 if (result.IsFailure)
                 {
@@ -241,13 +300,16 @@ public sealed class MainViewModel : ViewModelBase
 
             // Do not open a new login window
             // while the old session remains active.
-
             if (_authService.IsAuthenticated)
             {
-                LogoutErrorMessage = CoreResources.ErrorAuthFailed;
+                LogoutErrorMessage =
+                    CoreResources.ErrorAuthFailed;
+
                 return;
             }
 
+            // Clear state only after the Core session
+            // has actually ended.
             ResetNavigationState();
 
             signedOut = true;
@@ -258,11 +320,12 @@ public sealed class MainViewModel : ViewModelBase
         }
 
         // Notify the application composition root
-        // after session cleanup.
-
+        // after successful session cleanup.
         if (signedOut)
         {
-            LogoutSucceeded?.Invoke(this, EventArgs.Empty);
+            LogoutSucceeded?.Invoke(
+                this,
+                EventArgs.Empty);
         }
     }
 
@@ -272,56 +335,101 @@ public sealed class MainViewModel : ViewModelBase
 
     private void ResetNavigationState()
     {
+        // Refresh permissions and clear
+        // employee-specific customer state.
         _customersViewModel.RefreshPermissions();
+
+        // Clear POS cart, customer, bonus,
+        // catalog and purchase-result state.
+        _cashierViewModel.RefreshPermissions();
 
         SetProperty(
             ref _selectedSection,
             NavigationSection.Pos,
             nameof(SelectedSection));
 
-        CurrentViewModel =
-            CreateSectionViewModel(NavigationSection.Pos);
+        CurrentViewModel = _cashierViewModel;
 
-        OnPropertyChanged(nameof(ActiveSectionTitle));
+        OnPropertyChanged(
+            nameof(ActiveSectionTitle));
 
         RefreshSessionProperties();
 
-        LogoutCommand.RaiseCanExecuteChanged();
+        RefreshOperationAvailability();
     }
 
     private void RefreshSessionProperties()
     {
         // Refresh employee and role information.
 
-        OnPropertyChanged(nameof(CurrentEmployeeName));
-        OnPropertyChanged(nameof(CurrentRoleDisplay));
-        OnPropertyChanged(nameof(WindowTitle));
+        OnPropertyChanged(
+            nameof(CurrentEmployeeName));
 
-        OnPropertyChanged(nameof(IsManager));
-        OnPropertyChanged(nameof(IsCashier));
-        OnPropertyChanged(nameof(IsShellEnabled));
+        OnPropertyChanged(
+            nameof(CurrentRoleDisplay));
+
+        OnPropertyChanged(
+            nameof(WindowTitle));
+
+        OnPropertyChanged(
+            nameof(IsManager));
+
+        OnPropertyChanged(
+            nameof(IsCashier));
 
         // Refresh navigation permissions.
 
-        OnPropertyChanged(nameof(CanAccessPos));
-        OnPropertyChanged(nameof(CanAccessCustomers));
-        OnPropertyChanged(nameof(CanAccessDrinks));
-        OnPropertyChanged(nameof(CanAccessLogs));
-        OnPropertyChanged(nameof(CanAccessImportExport));
-        OnPropertyChanged(nameof(CanAccessSettings));
+        OnPropertyChanged(
+            nameof(CanAccessPos));
+
+        OnPropertyChanged(
+            nameof(CanAccessCustomers));
+
+        OnPropertyChanged(
+            nameof(CanAccessDrinks));
+
+        OnPropertyChanged(
+            nameof(CanAccessLogs));
+
+        OnPropertyChanged(
+            nameof(CanAccessImportExport));
+
+        OnPropertyChanged(
+            nameof(CanAccessSettings));
     }
 
-    private void OnCustomersViewModelPropertyChanged(
+    // ==========================================
+    // CHILD VIEWMODEL OPERATION TRACKING
+    // ==========================================
+
+    private void OnChildViewModelPropertyChanged(
         object? sender,
         PropertyChangedEventArgs e)
     {
-        // Prevent logout while a customer operation is in progress.
-
+        // Both CustomersViewModel and CashierViewModel
+        // expose an IsBusy property.
         if (string.IsNullOrEmpty(e.PropertyName) ||
-            e.PropertyName == nameof(CustomersViewModel.IsBusy))
+            e.PropertyName == nameof(CashierViewModel.IsBusy))
         {
-            LogoutCommand.RaiseCanExecuteChanged();
+            RefreshOperationAvailability();
         }
+    }
+
+    private void RefreshOperationAvailability()
+    {
+        OnPropertyChanged(
+            nameof(IsShellEnabled));
+
+        OnPropertyChanged(
+            nameof(IsOperationInProgress));
+
+        OnPropertyChanged(
+            nameof(IsNavigationEnabled));
+
+        OnPropertyChanged(
+            nameof(CanCloseWindow));
+
+        LogoutCommand.RaiseCanExecuteChanged();
     }
 
     // ==========================================
@@ -351,27 +459,48 @@ public sealed class MainViewModel : ViewModelBase
             NavigationSection.Settings =>
                 CoreResources.TitleSettings,
 
-            _ => throw new ArgumentOutOfRangeException(nameof(section))
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(section))
         };
     }
 
     // ==========================================
-    // SECTION CREATION
+    // SECTION VIEWMODEL RESOLUTION
     // ==========================================
 
     private ViewModelBase CreateSectionViewModel(
         NavigationSection section)
     {
-        // Reuse the existing implemented Customers section.
-
-        if (section == NavigationSection.Customers)
+        return section switch
         {
-            return _customersViewModel;
-        }
+            // Reuse the same POS ViewModel so the active
+            // cart and customer remain intact during navigation.
+            NavigationSection.Pos =>
+                _cashierViewModel,
 
-        // Use temporary placeholders for unfinished sections.
+            // Reuse the existing Customers section.
+            NavigationSection.Customers =>
+                _customersViewModel,
 
-        return new SectionPlaceholderViewModel(
-            GetSectionTitle(section));
+            // Preserve placeholders for unfinished sections.
+            NavigationSection.Drinks =>
+                new SectionPlaceholderViewModel(
+                    CoreResources.TitleDrinks),
+
+            NavigationSection.Logs =>
+                new SectionPlaceholderViewModel(
+                    CoreResources.TitleLogs),
+
+            NavigationSection.ImportExport =>
+                new SectionPlaceholderViewModel(
+                    CoreResources.TitleImportExport),
+
+            NavigationSection.Settings =>
+                new SectionPlaceholderViewModel(
+                    CoreResources.TitleSettings),
+
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(section))
+        };
     }
 }
