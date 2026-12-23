@@ -10,7 +10,12 @@
 
   <ItemGroup>
     <None Remove="assets\images\branding\logo_coffee_cup.png" />
+    <None Remove="assets\images\drinks\americano.png" />
+    <None Remove="assets\images\drinks\cappuccino.png" />
     <None Remove="assets\images\drinks\default_drink.png" />
+    <None Remove="assets\images\drinks\latte.png" />
+    <None Remove="assets\images\drinks\mocha.png" />
+    <None Remove="assets\images\drinks\tea.png" />
   </ItemGroup>
 
   <ItemGroup>
@@ -27,7 +32,22 @@
     <Resource Include="assets\images\branding\logo_coffee_cup.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Resource>
+    <Resource Include="assets\images\drinks\americano.png">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="assets\images\drinks\cappuccino.png">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </Resource>
     <Resource Include="assets\images\drinks\default_drink.png">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="assets\images\drinks\latte.png">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="assets\images\drinks\mocha.png">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="assets\images\drinks\tea.png">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </Resource>
   </ItemGroup>
