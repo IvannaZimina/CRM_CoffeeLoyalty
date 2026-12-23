@@ -6,174 +6,165 @@ Desktop CRM and loyalty program application for a coffee shop, built with C#, WP
 
 CoffeeLoyalty is designed for a small coffee shop that needs a simple customer relationship
 management and loyalty system. In small establishments, loyalty programs are often missing or
-are managed with paper stamp cards. This makes it difficult for the owner to know who the regular
-customers are, what they buy, how often they visit, and how the loyalty program affects the business.
+managed with paper stamp cards. This makes it difficult for the owner to identify regular
+customers, understand their purchases, and manage loyalty rewards.
 
 The application stores customers, loyalty cards, bonus balances, purchases, drinks, and system
-operations in one SQLite database. It applies the loyalty rules during checkout and records
+operations in one SQLite database. It applies loyalty rules during checkout and records
 important operations in an audit log. A customer provides only the minimum required information
 and receives bonus points for eligible purchases.
 
-The project is intended for educational use and demonstrates how a small business workflow can be
-split into an independent domain and service layer, a separate EF Core infrastructure layer,
+The project is intended for educational use and demonstrates how a small business workflow can
+be divided into an independent domain and service layer, an EF Core infrastructure layer,
 and a WPF presentation layer.
 
-**Current development status:** The Core business layer and EF Core migration have been implemented.
-Database persistence has been extracted into the separate `CoffeeLoyalty.Infrastructure` class
-library and verified with automated tests. Core no longer depends on EF Core, SQLite, or
-Infrastructure. The WPF application initializes the database at startup, while the role-specific
-screens, ViewModels, navigation, commands, and full service composition remain under development.
+**Current development status:** The Core business layer, EF Core persistence, and the main WPF
+operational screens are implemented. The application supports employee authentication,
+role-based navigation, customer management, drink catalog management, POS checkout, and
+purchase confirmation. The remaining WPF work consists of the audit log viewer, import/export,
+settings, and final end-to-end verification.
 
 ## Target Users and Problem Solved
 
 The application supports two system roles:
 
-- **Cashier** — searches for a customer by loyalty card number, registers a new customer when
-  necessary, selects drinks, creates a purchase, and applies available bonuses.
-- **Manager** — has access to cashier operations and administrative features such as customer
-  management, audit logs, and JSON data import/export.
+- **Cashier** — searches for a customer by loyalty card number, registers new customers,
+  selects drinks, creates purchases, and applies available bonuses.
+- **Manager** — has access to cashier operations, customer editing and deactivation, and
+  drink catalog management. Manager-only audit log, import/export, and settings screens
+  will complete the administrative interface.
 
-CoffeeLoyalty addresses the following problems:
-
-- customer information is stored centrally instead of on paper cards;
-- a customer can be found by entering the loyalty card number;
-- drinks and quantities are recorded as purchase items;
-- bonus points are calculated and redeemed according to application rules;
-- customer and loyalty-card status can be managed;
-- invalid operations are rejected without corrupting customer state;
-- important successful and failed operations can be reviewed in the log;
-- selected business data can be exported or transferred using JSON import/export.
+CoffeeLoyalty replaces paper records with a centralized customer and purchase database,
+applies consistent loyalty rules, maintains purchase history, and provides an audit trail
+for important business operations.
 
 ## Main Functions and Data
 
-The Core and Infrastructure layers together provide the following business capabilities:
+### Implemented Application Features
 
-- customer registration, viewing, updating, and deactivation;
-- loyalty card creation, lookup, activation, and blocking;
-- customer lookup by loyalty card number;
-- drink menu retrieval and manager-only drink management;
-- purchase creation with drink quantities and calculated totals;
-- bonus accrual and redemption during checkout;
-- SQLite persistence through EF Core and transactional updates;
-- audit logging of authentication, customer, purchase, and data-transfer operations;
-- manager-only JSON export, import validation, and transactional import.
+- **Authentication and navigation** — role selection, Manager password validation, employee
+  sessions, centralized navigation, and safe logout.
+- **Customers and loyalty** — customer registration, search, customer details, loyalty card
+  information, bonus balance, and Manager-only editing and deactivation.
+- **Drink catalog** — Manager-only creation, editing, activation and deactivation, image
+  selection, instant search, and type filtering.
+- **POS checkout** — customer identification, active drink selection, cart quantities,
+  bonus redemption, calculated totals, and transactional purchase processing. Walk-in
+  purchases are supported. Rejected loyalty cards are displayed but cannot authorize a purchase
+  with loyalty benefits.
+- **Purchase confirmation** — a modal dialog displaying the committed purchase, its items,
+  final amount, and applicable loyalty information.
+- **Catalog synchronization** — drink catalog changes are reflected in the POS catalog
+  and unfinished cart, without repeating purchase processing.
 
-The main business data consists of:
+Core also provides loyalty-card activation/blocking, audit log retrieval and filtering,
+and Manager-only JSON export, import validation, and transactional import. The corresponding
+administrative WPF screens are still under development.
 
-- **Customer** — customer ID, name, optional birth date, category, active status, and bonus balance;
-- **Loyalty card** — card ID, linked customer ID, and active/blocked status;
-- **Drink** — drink ID, name, type, price, image link, and active status;
+### Business Data
+
+- **Customer** — customer ID, name, optional birth date, category, active status, and bonus balance.
+- **Loyalty card** — card ID, linked customer ID, and active/blocked status.
+- **Drink** — drink ID, name, type, price, image link, and active status.
 - **Purchase** — employee, optional loyalty card, total amount, spent bonuses, earned bonuses,
-  and creation timestamp;
-- **Purchase item** — drink, quantity, and unit price captured for the purchase;
+  and creation timestamp.
+- **Purchase item** — drink, quantity, and unit price captured for the purchase.
 - **Log entry** — object type, action type, employee, description, object ID, and timestamp.
 
 ## Core Business Rules
 
-The application validates the following rules:
+The application enforces the following rules:
 
-1. Bonuses can be earned and redeemed only for an existing active customer.
+1. Bonuses can be earned and redeemed only by an eligible active customer with an active
+   loyalty card.
 2. A blocked or inactive loyalty card cannot be used for bonus operations.
 3. A customer's bonus balance cannot become negative.
-4. The number of redeemed bonuses cannot exceed the available balance.
-5. A bonus discount cannot exceed the order amount.
-6. Only active drinks with valid prices can be included in a purchase.
-7. Invalid business operations must not change the customer's balance or other transactional business data; audit records may still be written.
-8. Invalid authorization, checkout, customer, and data-transfer operations are reported as
-   structured failures and logged where the relevant service performs the audit operation.
-9. Purchase persistence and related balance updates are performed transactionally so that a
-   failure can roll the operation back.
+4. Redeemed bonuses cannot exceed the available balance or produce a discount greater than
+   the order amount.
+5. Only active drinks with valid prices can be included in a purchase. The Core purchase
+   service obtains authoritative drink prices from the database.
+6. Purchases without a loyalty customer are supported but do not earn or redeem loyalty bonuses.
+7. Invalid business operations must not change transactional business data; audit records
+   may still be written.
+8. Purchase persistence and related balance updates are transactional, allowing failed
+   operations to be rolled back.
+9. Customer and drink deactivation is preferred to physical deletion to preserve historical
+   purchase data.
 
 The current educational loyalty formula is fixed at five bonus points per euro of the payable
 amount, rounded down to whole points. Each redeemed bonus point provides a discount of EUR 0.01.
-Loyalty categories are stored in the database and can be assigned to customers, but category-specific
-accrual rates and upgrade thresholds are intentionally not active in the current version.
+Loyalty categories are stored and can be assigned to customers, but category-specific accrual
+rates and upgrade thresholds are intentionally not active in the current version.
 
 ## Team
+
 - [Ivanna Zimina](https://github.com/IvannaZimina)
 - [Arina Šiškova](https://github.com/arinashishkova)
 
 ## Technologies Used
+
 - Programming Language: C#
 - Platform: .NET 10 / WPF
 - UI: XAML, data binding, commands, resource dictionaries
-- Architecture: layered application architecture, Repository pattern, dependency inversion, and MVVM for WPF
+- Architecture: layered application architecture, Repository pattern, dependency inversion,
+  constructor Dependency Injection, and MVVM
 - Database: SQLite
 - Data Access: Entity Framework Core (EF Core), LINQ, Fluent API, and migrations
+- JSON Serialization: System.Text.Json
+- Icon Library: Lucide.NET.Wpf
+- Testing: xUnit, Moq, Microsoft.NET.Test.Sdk, and Coverlet
 - Version Control: Git and GitHub
-- Development Environment: Visual Studio 2026 with the .NET desktop development workload and .NET 10 support
+- Development Environment: Visual Studio 2026 with the .NET desktop development workload
 
-Implemented packages and project dependencies (EF Core and SQLite packages are located in the Infrastructure project):
-- `Microsoft.EntityFrameworkCore.Sqlite` 10.0.11 — EF Core SQLite provider.
-- `Microsoft.EntityFrameworkCore.Design` 10.0.11 — design-time context and migration tooling.
-- `Microsoft.Data.Sqlite` 10.0.11 — SQLite-specific exception handling, connection configuration,
-  and shared transaction support.
-- `dotnet-ef` 10.0.11 — optional CLI tool for inspecting and managing EF Core migrations.
-- `Lucide.NET.Wpf` 0.1.2 — available icon library for the WPF layer.
-- `System.Text.Json` — JSON serialization used by the Core data transfer service.
-- xUnit, `Microsoft.NET.Test.Sdk`, and Coverlet — automated tests and code coverage support.
+The EF Core and SQLite packages are located in the Infrastructure project:
+`Microsoft.EntityFrameworkCore.Sqlite`, `Microsoft.EntityFrameworkCore.Design`, and
+`Microsoft.Data.Sqlite` (10.0.11). Core remains independent of database-specific packages.
 
 ## Running Guide
-1. Clone the repository: `https://github.com/IvannaZimina/CRM_CoffeeLoyalty.git`
-2. Open the solution file (`CoffeeLoyalty.slnx`) in Visual Studio 2026 with .NET 10 support.
-3. Set `CoffeeLoyalty.WPF` as the Startup Project.
-4. Press `F5` or click Start to run the application.
 
-Alternatively, run the following commands from the repository root on Windows:
+The application requires Windows and .NET 10. Open `CoffeeLoyalty.slnx` in Visual Studio,
+select `CoffeeLoyalty.WPF` as the startup project, and run the application.
+
+Alternatively, from the repository root:
 
 ```powershell
-dotnet restore
-dotnet build
 dotnet run --project CoffeeLoyalty.WPF/CoffeeLoyalty.WPF.csproj
 ```
 
-On application startup, `CoffeeLoyalty.WPF/App.xaml.cs` creates a
-`CoffeeLoyaltyDbContextFactory`, runs `DatabaseInitializer` to apply pending EF Core migrations,
-and invokes `SeedDataFactory` within a transaction. The main window opens only after database
-initialization succeeds.
+The application initializes the SQLite database and applies pending EF Core migrations at startup.
+Missing reference data is seeded, and demonstration records are inserted only into an empty
+database. Repeated startup preserves existing records.
 
-The application creates `coffeeloyalty-ef.db` in the application output directory.
-For a standard Debug build, the location is
-`CoffeeLoyalty.WPF/bin/Debug/net10.0-windows/coffeeloyalty-ef.db`.
-Reference records are inserted when missing, and demonstration records are inserted only into an
-empty database. Repeated startup preserves existing data and avoids duplicate seed records.
+The sign-in window allows selection of the Cashier or Manager role. A successful sign-in opens
+the main application window with the sections permitted for that role.
 
-The previous ADO.NET database file, `coffeeloyalty.db`, is not automatically converted or overwritten.
-The initializer rejects a legacy schema without EF migration history rather than attempting to
-apply the initial migration over existing business tables. No manual creation of SQL tables is
-required for a fresh EF Core database.
-
-The current WPF startup opens the application shell; the role-selection and operational screens
-are not yet connected.
-
-The current seed data contains the following demonstration employee accounts:
+The current demonstration employee accounts are:
 
 | Role | Seeded account | Password requirement |
 |---|---|---|
-| Manager | `manager` | Password required; seeded password is `ChangeMe!Manager123` |
-| Cashier | `cashier` | No password is checked by `AuthService` |
+| Manager | `manager` | `ChangeMe!Manager123` |
+| Cashier | `cashier` | No password required |
 
-These credentials are for the educational project only and must be changed or moved to secure
-configuration in a production application. The current authentication contract still receives an
-employee name; the planned WPF role-selection screen should hide this implementation detail from
-the user if employees are not to be selected by name.
+These credentials and simplified authentication rules are for the educational project only.
+Production use would require secure credential configuration and an appropriate authentication
+policy.
 
 ## Project Documentation
-Project tasks, architectural notes, and team guidelines are tracked using **GitHub Issues** and visualized on the **GitHub Projects Kanban Board**.
 
-The application architecture and implemented Core and Infrastructure layers are documented below. Project-specific ER diagrams, collaboration
-guidelines, business rules, and UI specifications are tracked in the related GitHub issues:
+Project tasks, architectural notes, and team guidelines are tracked using **GitHub Issues**
+and visualized on the **GitHub Projects Kanban Board**.
 
 - [Core and Database Roadmap (#67)](https://github.com/IvannaZimina/CRM_CoffeeLoyalty/issues/67)
 - [WPF / UI Roadmap (#81)](https://github.com/IvannaZimina/CRM_CoffeeLoyalty/issues/81)
+- [Shared WPF Foundation (#94)](https://github.com/IvannaZimina/CRM_CoffeeLoyalty/issues/94)
+- [Operational Screens Roadmap (#96)](https://github.com/IvannaZimina/CRM_CoffeeLoyalty/issues/96)
 - [Base Documentation (#208)](https://github.com/IvannaZimina/CRM_CoffeeLoyalty/issues/208)
 - [EF Core Migration (#210)](https://github.com/IvannaZimina/CRM_CoffeeLoyalty/issues/210)
 - [Extract EF Core Persistence into Infrastructure (#212)](https://github.com/IvannaZimina/CRM_CoffeeLoyalty/issues/212)
-- [Shared WPF Foundation (#94)](https://github.com/IvannaZimina/CRM_CoffeeLoyalty/issues/94)
 
 ## Project Architecture
 
-The solution consists of four projects. Business rules and contracts are separated from database
+The solution consists of five projects. Business rules and contracts are separated from database
 implementation and UI concerns.
 
 ```text
@@ -195,7 +186,15 @@ CoffeeLoyalty.slnx
 │   │   └── migrations
 │   └── repositories
 ├── CoffeeLoyalty.WPF
-└── CoffeeLoyalty.Core.Tests
+│   ├── assets
+│   ├── commands
+│   ├── converters
+│   ├── helpers
+│   ├── resources
+│   ├── viewModels
+│   └── views
+├── CoffeeLoyalty.Core.Tests
+└── CoffeeLoyalty.WPF.Tests
 ```
 
 Project reference direction (the arrow points to the referenced project):
@@ -205,98 +204,81 @@ CoffeeLoyalty.Core            -> No project dependencies
 CoffeeLoyalty.Infrastructure  -> CoffeeLoyalty.Core
 CoffeeLoyalty.WPF             -> CoffeeLoyalty.Core, CoffeeLoyalty.Infrastructure
 CoffeeLoyalty.Core.Tests      -> CoffeeLoyalty.Core, CoffeeLoyalty.Infrastructure
+CoffeeLoyalty.WPF.Tests       -> CoffeeLoyalty.WPF, CoffeeLoyalty.Core
 ```
 
-This dependency direction prevents circular references. Core defines the interfaces, while
-Infrastructure implements database persistence and transaction management.
+Core defines business and persistence interfaces. Infrastructure implements database access
+and transaction management, while WPF uses the Core service contracts through Dependency
+Injection. The test projects verify business, persistence, and presentation behavior.
 
-### 1. Core — `CoffeeLoyalty.Core`
+### 1. Core — CoffeeLoyalty.Core
 
-The Core project contains the application domain and business logic. It has no project dependency
-on WPF or Infrastructure and no EF Core or SQLite package references.
+Core contains the application domain, business logic, and service contracts. It has no project
+dependency on WPF or Infrastructure and no EF Core or SQLite package references.
 
-- `models` — `Customer`, `LoyaltyCard`, `Drink`, `Purchase`, `PurchaseItem`, `Employee`,
-  `CustomerCategory`, `LogEntry`, `UserDrink`, `CartItem`, and shared entity abstractions.
-- `DTOs` — `PurchaseRequest`, `PurchaseResult`, `DataTransferPayloadDto`, `OperationResult`,
-  and `OperationResult<T>` for passing data and operation results between layers.
-- `interfaces/repositories` and `interfaces/services` — repository and service contracts
-  that separate business logic from persistence implementation.
-- `interfaces/data` — `IDatabaseTransaction` and `ITransactionFactory`, which allow
-  business services to coordinate transactions without using EF Core or SQLite-specific types.
-- `services` — authentication/session management, customer and card management, drinks,
-  checkout, bonus calculations, logging, and JSON data transfer.
-- `validation` and `helpers` — password hashing, common validation, and bonus calculation rules.
-- `enums` and `resources` — shared enumerations and English resource strings.
+- `models` — business entities such as Customer, LoyaltyCard, Drink, Purchase, PurchaseItem,
+  Employee, CustomerCategory, LogEntry, UserDrink, and CartItem.
+- `DTOs` — PurchaseRequest, PurchaseResult, DataTransferPayloadDto, and structured operation results.
+- `interfaces` — repository, service, and transaction contracts.
+- `services` — authentication, customers, loyalty cards, drinks, purchases, bonus calculations,
+  audit logging, and JSON data transfer.
+- `validation`, `helpers`, `enums`, and `resources` — shared validation, supporting logic,
+  enumerations, and English application resources.
 
-The implemented Core business rules include active customer/card checks, non-negative bonus
-balances, role-based permissions, authoritative drink prices loaded from the database, and
-transactional checkout. Invalid checkout and authorization operations return structured failures
-and are logged where the corresponding service operation reaches the logging layer.
+### 2. Infrastructure — CoffeeLoyalty.Infrastructure
 
-### 2. Infrastructure — `CoffeeLoyalty.Infrastructure`
+Infrastructure implements the persistence contracts defined by Core.
 
-The Infrastructure Class Library implements the persistence contracts defined by Core.
+- `data` — EF Core DbContext, Fluent API mappings, runtime and design-time context factories,
+  database initialization, seed data, and shared transaction support.
+- `data/migrations` — the initial EF Core migration and model snapshot, preserved during
+  extraction into the separate Infrastructure project.
+- `repositories` — nine EF Core repository implementations.
+- `EfTransactionFactory` — implementation of the Core transaction factory interface,
+  responsible for context and transaction lifetime, commit, rollback, and disposal.
 
-- `data` — `CoffeeLoyaltyDbContext`, Fluent API mappings, runtime and design-time context factories,
-  database configuration, initialization, seed data, SQLite date functions, and shared transaction
-  support.
-- `data/migrations` — the initial EF Core migration and model snapshot, moved from Core without
-  changing the database schema or migration ID.
-- `repositories` — nine EF Core repository implementations for customers, cards, categories,
-  drinks, employees, purchases, purchase items, user-drink counters, and logs.
-- `EfTransactionFactory` — implements the Core transaction factory interface and manages the EF
-  Core context, transaction lifetime, commit, rollback, and disposal.
+### 3. WPF — CoffeeLoyalty.WPF
 
-### 3. WPF — `CoffeeLoyalty.WPF`
+WPF is the presentation layer. The composition root in `App.xaml.cs` configures services,
+initializes the database, and manages the login and main window lifecycle.
 
-The WPF project is the presentation layer and references Core and Infrastructure. Application
-startup uses Infrastructure to initialize the database. Service composition and ViewModel factories
-will be completed as part of the shared WPF foundation.
+The application uses a persistent MainWindow within each authenticated employee session.
+NavigationView and MainViewModel coordinate section selection and role-based access.
+ContentControl and DataTemplates render the appropriate views without creating a separate
+window for each application section.
 
-#### ViewModels
+LoginViewModel and MainViewModel manage authentication and navigation.
+CustomersViewModel, DrinksViewModel, and CashierViewModel hold operational screen state.
+Dedicated editor and purchase confirmation ViewModels keep dialog state separate from
+the main screens.
 
-The ViewModel directory is reserved for the MVVM presentation layer. The Core services already
-expose the operations needed by the future ViewModels, but the WPF ViewModels and commands are
-not yet implemented. In particular, role selection, navigation state, customer selection,
-cart state, bonus input, and import/export commands still need to be connected to the services.
+CashierView contains three reusable controls: CustomerPanel, DrinkMenuPanel, and CartPanel,
+which share a single CashierViewModel through DataContext inheritance.
 
-#### Views
+Business rules, authorization, authoritative purchase calculations, and persistence remain
+outside the views. Code-behind is limited to presentation, dialog lifecycle, and related
+UI responsibilities.
 
-The intended views are:
+### 4. Core Tests — CoffeeLoyalty.Core.Tests
 
-- authentication and role selection;
-- cashier checkout with customer/card lookup, drinks, cart, bonuses, and purchase completion;
-- manager customer and loyalty-card management;
-- manager drink menu management and settings;
-- manager log viewer with optional date and action filters;
-- manager JSON import/export dialogs.
+Contains Core unit tests and SQLite integration tests covering business rules, service
+authorization, EF Core mappings, migrations, constraints, repository operations,
+transaction behavior, and service workflows.
 
-The current `MainWindow.xaml` contains only an empty `Grid`, and the role-specific view files
-are still placeholders. Therefore the WPF screens and navigation are documented as planned
-functionality rather than completed functionality.
+### 5. WPF Tests — CoffeeLoyalty.WPF.Tests
 
-### 4. Tests — `CoffeeLoyalty.Core.Tests`
-
-The test project references Core and Infrastructure and contains unit tests for business logic and
-SQLite integration tests for persistence, migrations, constraints, repository operations,
-transaction behavior, and service workflows. The existing project name has been retained.
+Contains tests for ViewModels, commands, converters, navigation, employee session lifecycle,
+dialog presentation state, POS behavior, and catalog synchronization.
 
 ## Database & Data Layer
-The SQLite database schema is defined by `CoffeeLoyaltyDbContext` in
-`CoffeeLoyalty.Infrastructure/data/CoffeeLoyaltyDbContext.cs`. Fluent API configuration maps the domain
-models to the existing table and column names and defines keys, relationships, constraints,
-default values, indexes, and value conversions.
 
-The schema is managed by EF Core migrations in `CoffeeLoyalty.Infrastructure/data/migrations/`.
-The initial migration, `20261221090723_InitialCreate`, creates all nine business tables.
-The migration ID and model snapshot have been preserved during extraction into Infrastructure.
-EF Core maintains its own migration history and migration lock tables.
+The SQLite schema is defined by `CoffeeLoyaltyDbContext` in
+`CoffeeLoyalty.Infrastructure/data/CoffeeLoyaltyDbContext.cs`.
 
-The previous embedded SQL schema files and the manual ADO.NET connection factory have been
-removed. Runtime data access uses EF Core repositories, LINQ queries, and `SaveChanges` or
-`SaveChangesAsync`.
-
-The database contains the following main tables:
+Fluent API mappings define table and column names, keys, relationships, constraints, default
+values, indexes, and value conversions. The schema is maintained through EF Core migrations.
+The initial migration, `20261221090723_InitialCreate`, and its model snapshot were preserved
+during the extraction of Infrastructure from Core.
 
 | Table | Purpose |
 |---|---|
@@ -304,155 +286,171 @@ The database contains the following main tables:
 | `CUSTOMERS` | Customer profile, birth date, status, category, and bonus balance. |
 | `CARDS` | Loyalty cards linked to customers and their active/blocked status. |
 | `DRINKS` | Menu drinks, prices, type, image link, and active status. |
-| `EMPLOYEES` | Seeded manager/cashier accounts and authentication data. |
+| `EMPLOYEES` | Employee accounts and authentication data. |
 | `PURCHASES` | Purchase header, employee, optional card, totals, and bonus values. |
 | `PURCHASE_ITEM` | Individual drinks and quantities belonging to a purchase. |
 | `USER_DRINK` | Per-card/per-drink counters used by the application. |
 | `LOGS` | Audit events, action type, object information, employee, description, and timestamp. |
 
-Foreign keys, primary keys, active-status checks, positive-price checks, and non-negative bonus
-balance constraints are defined in the Fluent API mappings and applied through migrations. Customer and card deactivation is preferred
-to physical deletion so that historical purchases and audit records remain consistent.
+Runtime persistence uses EF Core repositories, LINQ queries, and SaveChanges/SaveChangesAsync.
+The application creates `coffeeloyalty-ef.db` in its output directory. In a standard Debug build,
+this is `CoffeeLoyalty.WPF/bin/Debug/net10.0-windows/coffeeloyalty-ef.db`.
 
-`DataTransferService` provides manager-only JSON export, import validation, and transactional
-import. Version 1.0 of the payload contains an exported timestamp, drinks, customers, cards,
-purchase headers, and logs. Import inserts validated drinks, customers, and cards; purchase and
-log history in the payload is ignored with a warning. JSON export is not a complete database
-backup or a legacy database migration mechanism.
+The former ADO.NET database file, `coffeeloyalty.db`, is not automatically converted or overwritten.
+The initializer rejects a legacy schema without EF migration history.
 
-Loyalty categories are stored and can be changed, but category-specific accrual rates and upgrade
-thresholds are intentionally not active in the current educational version. The current bonus
-rule is a fixed calculation of five points per one euro, subject to the checkout and balance
-validation rules.
+### JSON Data Transfer
 
-### Migration Verification
+DataTransferService provides Manager-only JSON export, import validation, and transactional
+import at the Core service level. Version 1.0 of the payload contains an exported timestamp,
+drinks, customers, cards, purchase headers, and logs.
 
-The design-time context factory allows EF Core tooling to inspect the model without starting WPF.
-With `dotnet-ef` 10.0.11 installed, execute the following commands from the repository root:
+Import inserts validated drinks, customers, and cards. Purchase and log history from the
+payload are ignored with a warning. JSON export is not a complete database backup or a
+legacy database migration mechanism.
 
-```powershell
-dotnet ef dbcontext info --project CoffeeLoyalty.Infrastructure --startup-project CoffeeLoyalty.Infrastructure
-dotnet ef migrations list --no-connect --project CoffeeLoyalty.Infrastructure --startup-project CoffeeLoyalty.Infrastructure
-dotnet ef migrations has-pending-model-changes --project CoffeeLoyalty.Infrastructure --startup-project CoffeeLoyalty.Infrastructure
+### Drink Images
+
+Drink image links are optional. Packaged drink images are stored as WPF resources under
+`CoffeeLoyalty.WPF/assets/images/drinks/`.
+
+Additional images selected by the Manager are validated and copied into the local application
+data directory:
+
+```text
+%LOCALAPPDATA%/CoffeeLoyalty/images/drinks/
 ```
 
-The current model matches the latest migration. The `--no-connect` option lists migration
-definitions without checking which migrations are applied to a particular database.
-Design-time tooling uses the Infrastructure output directory by default; WPF still uses its
-own application output directory. Application startup applies pending migrations automatically;
-it is not necessary to run a database update command for normal startup.
+DrinkImageConverter resolves supported packaged and local images, using
+`default_drink.png` when an image is unavailable. The same image handling is reused in
+drink management, POS, the cart, and purchase confirmation.
+
+User-selected images are local to the computer running the application. The project does not
+provide cloud image storage or synchronization. Automatic cleanup of unused local image files
+is not part of the current implementation.
 
 ## Design Patterns and Factories
 
 ### DbContext and Context Factories
 
-- `CoffeeLoyaltyDbContext` exposes the entity sets and defines the relational model using Fluent API.
-- `CoffeeLoyaltyDbContextFactory` creates short-lived contexts configured for SQLite, with foreign
-  key enforcement enabled.
-- `CoffeeLoyaltyDesignTimeDbContextFactory` provides contexts for EF Core command-line tooling.
-- `ExternalTransactionDbContextFactory` allows repository contexts to share the EF Core caller's
+- CoffeeLoyaltyDbContext defines the relational model.
+- CoffeeLoyaltyDbContextFactory creates short-lived SQLite contexts.
+- CoffeeLoyaltyDesignTimeDbContextFactory supports EF Core migration tooling.
+- ExternalTransactionDbContextFactory allows repository contexts to share an existing
   SQLite connection and transaction without taking ownership of them.
 
 ### SeedDataFactory / DatabaseInitializer
 
-`DatabaseInitializer` applies migrations and runs the seed factory inside a separate transaction.
-`SeedDataFactory` inserts missing reference categories, drinks, and employee accounts. It adds
-sample customers, cards, purchases, purchase items, user-drink rows, and logs only to an empty
-database. Repeated initialization preserves existing records.
+DatabaseInitializer applies migrations and runs the seed factory within a separate transaction.
+SeedDataFactory inserts missing reference categories, drinks, and employee accounts, and adds
+demonstration business records only to an empty database.
 
 ### Repository and Service Patterns
 
-The application uses the Repository pattern, service-layer separation, DTOs, an operation-result
-pattern, and dependency inversion. Core owns repository and service contracts; Infrastructure
-implements persistence through EF Core while services preserve business rules, authorization,
-validation, and audit logging.
+Core owns repository and service contracts. Infrastructure implements the repositories through
+EF Core, while Core services retain business rules, authorization, validation, and audit logging.
+DTOs and structured operation results separate service contracts from persistence and presentation.
 
 ### Transaction Management
 
-Customer registration, checkout, and JSON import coordinate writes across repositories using
-the Core transaction contracts:
+Customer registration, checkout, and JSON import coordinate writes through ITransactionFactory
+and IDatabaseTransaction. EfTransactionFactory implements these provider-independent contracts
+in Infrastructure.
 
-- `ITransactionFactory` creates a transaction through a provider-independent interface.
-- `IDatabaseTransaction` exposes commit, rollback, asynchronous disposal, and an opaque transaction
-  handle compatible with existing repository contracts.
-- `EfTransactionFactory` in Infrastructure implements these contracts using EF Core and manages
-  the lifetime of the transaction and its context.
-- `ExternalTransactionDbContextFactory` allows repository contexts to enlist in the shared
-  underlying SQLite transaction without taking ownership of it.
+Business services determine when to commit or roll back an operation. Infrastructure manages
+database-specific transaction lifetime and disposal.
 
-The business service decides when to commit or leave the operation uncommitted; Infrastructure
-handles the database-specific implementation. Disposing an uncommitted transaction rolls back
-its writes. Existing repository contracts and cancellation behavior are preserved.
+### MVVM and Dependency Injection
 
-The WPF service composition and ViewModel factories have not yet been added.
+WPF ViewModels receive existing Core services through constructor injection. RelayCommand
+and AsyncRelayCommand connect user actions to presentation logic and coordinate command availability.
+
+App.xaml.cs is the composition root and manages application startup and authenticated window
+lifecycle. ViewModels remain independent of repository implementations.
 
 ## WPF UI Elements
-Branding and fallback drink image resources are present under `CoffeeLoyalty.WPF/assets/images`.
-The Core contains English resource strings in `resources/CoreResources.resx` for validation, service,
-and startup messages, exposed through the generated `CoreResources.Designer.cs` class.
-The actual role-specific WPF controls, bindings, commands, navigation, and styles still need to
-be implemented and connected to the Core services.
+
+The interface uses a coffee-inspired color palette, shared resource dictionaries, Lucide icons,
+and English application resources from `CoreResources.resx`. Native operating-system dialogs
+may follow the system language.
+
+| Screen | Functionality | Status |
+|---|---|---|
+| Sign-in | Role selection and employee authentication. | Implemented |
+| POS | Customer lookup, drink menu, cart, loyalty bonuses, and checkout. | Implemented |
+| Customers | Customer search, registration, loyalty details, and Manager management actions. | Implemented |
+| Drinks | Manager drink catalog management, search, filtering, and editor dialog. | Implemented |
+| Purchase confirmation | Completed purchase details and loyalty summary. | Implemented |
+| Logs | Manager-facing audit log viewer. | Planned |
+| Import / Export | Manager-facing JSON data transfer interface. | Planned |
+| Settings | Application settings interface. | Planned |
+
+A reusable SectionHeader provides consistent branding and section titles. Shared colors,
+brushes, button styles, and a coffee-themed non-editable ComboBox style provide consistent
+visual presentation. Customer search uses a debounce to limit service requests, while drink
+search and type filtering operate on the loaded catalog.
+
+Catalog changes invalidate the POS catalog. When refreshed, updated drink details and prices
+are applied to the unfinished cart, existing quantities are preserved for available drinks,
+and unavailable drinks are removed. Checkout remains unavailable until a required refresh
+succeeds.
+
+Purchase confirmation displays the completed PurchaseResult after a successful transaction.
+The cart is reset, and closing the confirmation dialog does not repeat the purchase.
 
 ## Verified Use Cases
-The `CoffeeLoyalty.Core.Tests` project contains unit and SQLite integration tests for:
 
-- authentication, logout, role permissions, and legacy password upgrade;
+Automated tests cover:
+
+- employee authentication, logout, role permissions, and session lifecycle;
 - customer and loyalty-card registration, updates, status changes, and repository operations;
-- drink validation, filtering, manager permissions, and repository operations;
-- cart and checkout DTO validation;
-- bonus accrual, redemption, sufficient-balance checks, and final amount calculation;
+- drink validation, Manager authorization, catalog management, and editor state;
+- cart validation, bonus accrual, redemption, and checkout;
 - purchase, purchase-item, and user-drink persistence;
-- transaction behavior and rollback-related data-transfer scenarios;
-- log repository/service access, filtering, and protected log data handling;
-- JSON import/export access control and validation;
-- EF Core migrations, seed data, idempotent initialization, and entity mappings;
-- foreign key and uniqueness constraints, legacy database protection, shared transactions,
-  savepoints, rollback, and cancellation;
-- the Infrastructure transaction factory: shared commit, explicit rollback, rollback on disposal,
-  and cancellation before transaction creation followed by successful recovery.
+- audit logging, protected log data, and JSON import/export validation;
+- EF Core migrations, seed data, constraints, legacy database protection, and transactions;
+- WPF converters, image fallback, search, filters, navigation, and command availability;
+- purchase confirmation data and immutable receipt state;
+- POS catalog synchronization and checkout restrictions after failed refreshes.
 
-Integration tests use isolated SQLite database files and real EF Core migrations. The common
-`EfTestDatabase` helper stores these databases under `TestResults/EF-Migrations/` within the
-project and releases the connection pool before cleanup.
+Integration tests use isolated SQLite database files and real EF Core migrations.
 
-Run the complete Core test suite with:
-
-```powershell
-dotnet test CoffeeLoyalty.Core.Tests/CoffeeLoyalty.Core.Tests.csproj
-```
-
-To display the tabular test reports, run:
-
-```powershell
-dotnet test CoffeeLoyalty.Core.Tests/CoffeeLoyalty.Core.Tests.csproj --logger "console;verbosity=detailed"
-```
-
-**EF Core migration and Infrastructure extraction verification (21 December 2026):**
+**Latest recorded regression test results:**
 
 | Check | Result |
 |---|---|
-| Solution build | All four projects successful, 0 errors and 0 warnings |
-| Automated unit and integration test cases | 202 passed, 0 failed, 0 skipped |
-| Pending EF Core model changes | None |
-| Initial migration | Preserved: `20261221090723_InitialCreate` |
-| SQLite database integrity | OK; no foreign key violations detected |
-| Core dependencies on EF Core, SQLite, and Infrastructure | Removed / none |
-| Legacy ADO.NET factory and embedded SQL schemas | Removed |
+| Solution build | Successful |
+| Total automated tests | 457 |
+| Passed | 457 |
+| Failed | 0 |
+| Skipped | 0 |
 
-These automated tests cover Core and Infrastructure. WPF startup and database integrity have been
-checked separately; WPF UI and full end-to-end interaction tests are not yet included. The complete cashier and manager scenarios should be considered pending until the
-WPF views and ViewModels are implemented.
+The complete test suite can be run with:
+
+```powershell
+dotnet test
+```
+
+The main operational screens have also been manually exercised, including drink creation,
+editing, deactivation, POS catalog synchronization, search, and purchase confirmation.
+Final end-to-end verification, including persistence after restart and the remaining
+administrative screens, is still pending.
 
 ## Artificial Intelligence (AI) Usage Declaration
+
 While developing this project, AI tools (Gemini, GitHub Copilot, and ChatGPT) were used as
 architectural and technical support assistants. They were used for:
-- Task analysis & action planning: Breaking down course assignment requirements into structured steps and defining the Core, Infrastructure, and WPF project architecture.
-- OOP principles & code refinement: Assisting in structuring abstract classes and applying polymorphism correctly.
-- Validation & state management: Discussing logic for defensive input validation to protect object states from corruption.
-- Asynchronous programming: Discussing task execution, cancellation, progress reporting, and error handling.
-- EF Core migration: Analysing the existing data layer, configuring entity mappings, refactoring repositories and services, and adapting transaction handling.
-- Infrastructure extraction: Separating EF Core persistence from Core and introducing transaction abstractions while preserving migrations and repository contracts.
-- Testing: Developing and refining integration tests, reviewing regression results, and preparing tabular test reports.
-- Documentation: Structuring and refining the README.md file and drafting professional code comments.
 
-AI-generated proposals were integrated into the project and verified through builds and automated tests.
+- Task analysis and planning: Structuring requirements and defining the application architecture.
+- OOP and code refinement: Assisting with design patterns, abstractions, and validation.
+- Asynchronous programming: Discussing task execution, cancellation, operation state, and error handling.
+- EF Core migration: Analysing the data layer, configuring mappings, and refactoring repositories.
+- Infrastructure extraction: Separating persistence from Core and introducing transaction abstractions.
+- WPF implementation: Assisting with MVVM, Dependency Injection, navigation, dialogs,
+  UI styling, and reusable presentation components.
+- Testing: Developing and refining Core and WPF tests and reviewing regression results.
+- Visual assets: Assisting with the creation of drink images for the application.
+- Documentation: Structuring and refining project documentation and code comments.
+
+AI-generated proposals were reviewed, integrated into the project, and verified through
+builds, automated testing, and manual application checks.
