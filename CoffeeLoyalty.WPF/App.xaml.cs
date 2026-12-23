@@ -125,7 +125,10 @@ public partial class App : Application
         // Each login attempt uses a new presentation instance and the same shared auth service.
         services.AddTransient<LoginViewModel>();
         services.AddTransient<LoginWindow>();
-        services.AddSingleton<MainWindow>();
+
+        // Main application shell and navigation.
+        services.AddTransient<MainViewModel>();
+        services.AddTransient<MainWindow>();
 
         return services.BuildServiceProvider(new ServiceProviderOptions
         {
