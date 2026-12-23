@@ -1053,4 +1053,16 @@
   <data name="ValDrinkPriceInvalid" xml:space="preserve">
     <value>Enter a valid drink price.</value>
   </data>
+  <data name="LblAllDrinkTypes" xml:space="preserve">
+    <value>All types</value>
+  </data>
+  <data name="DlgConfirmActivateDrink" xml:space="preserve">
+    <value>Are you sure you want to activate this drink?</value>
+  </data>
+  <data name="ErrorDrinkOperationFailed" xml:space="preserve">
+    <value>The drink operation could not be completed.</value>
+  </data>
+  <data name="ErrorDrinkCatalogRefreshFailed" xml:space="preserve">
+    <value>The changes were saved, but the drink catalog could not be refreshed.</value>
+  </data>
 </root>

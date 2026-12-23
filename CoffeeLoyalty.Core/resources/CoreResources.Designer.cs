@@ -448,6 +448,15 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Are you sure you want to activate this drink?.
+        /// </summary>
+        public static string DlgConfirmActivateDrink {
+            get {
+                return ResourceManager.GetString("DlgConfirmActivateDrink", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Are you sure you want to deactivate this item?.
         /// </summary>
         public static string DlgConfirmDeactivate {
@@ -853,6 +862,24 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The changes were saved, but the drink catalog could not be refreshed..
+        /// </summary>
+        public static string ErrorDrinkCatalogRefreshFailed {
+            get {
+                return ResourceManager.GetString("ErrorDrinkCatalogRefreshFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The drink operation could not be completed..
+        /// </summary>
+        public static string ErrorDrinkOperationFailed {
+            get {
+                return ResourceManager.GetString("ErrorDrinkOperationFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Insufficient bonus balance..
         /// </summary>
         public static string ErrorInsufficientBonuses {
@@ -1236,6 +1263,15 @@ namespace CoffeeLoyalty.Core.resources {
         public static string LblActionType {
             get {
                 return ResourceManager.GetString("LblActionType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All types.
+        /// </summary>
+        public static string LblAllDrinkTypes {
+            get {
+                return ResourceManager.GetString("LblAllDrinkTypes", resourceCulture);
             }
         }
         
