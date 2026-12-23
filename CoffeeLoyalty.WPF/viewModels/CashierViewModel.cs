@@ -1,5 +1,6 @@
 ﻿
 using System;
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
@@ -22,6 +23,7 @@ public sealed class CashierViewModel : ViewModelBase
     // ==========================================
 
     private readonly ICustomerService _customerService;
+    private readonly IDrinkService _drinkService;
     private readonly IBonusService _bonusService;
     private readonly IAuthService _authService;
     private readonly ICurrentEmployeeContext _employeeContext;
@@ -36,6 +38,9 @@ public sealed class CashierViewModel : ViewModelBase
     private Customer? _selectedCustomer;
     private LoyaltyCard? _selectedCard;
 
+    private string _selectedDrinkType =
+        CoreResources.DrinkCategoryAll;
+
     private bool _isBusy;
     private string? _statusMessage;
     private string? _errorMessage;
@@ -46,6 +51,7 @@ public sealed class CashierViewModel : ViewModelBase
 
     public CashierViewModel(
         ICustomerService customerService,
+        IDrinkService drinkService,
         IBonusService bonusService,
         IAuthService authService,
         ICurrentEmployeeContext employeeContext,
@@ -53,6 +59,9 @@ public sealed class CashierViewModel : ViewModelBase
     {
         _customerService = customerService
             ?? throw new ArgumentNullException(nameof(customerService));
+
+        _drinkService = drinkService
+            ?? throw new ArgumentNullException(nameof(drinkService));
 
         _bonusService = bonusService
             ?? throw new ArgumentNullException(nameof(bonusService));
@@ -77,6 +86,28 @@ public sealed class CashierViewModel : ViewModelBase
         AddCustomerCommand = new AsyncRelayCommand(
             _ => RunAsync(AddCustomerAsync),
             _ => CanOperate);
+
+        LoadDrinksCommand = new AsyncRelayCommand(
+            _ => RunAsync(
+                LoadDrinksAsync,
+                CoreResources.StatusError),
+            _ => CanOperate);
+
+        FilterDrinksCommand = new RelayCommand(
+            parameter =>
+            {
+                if (parameter is string drinkType &&
+                    CanOperate)
+                {
+                    SelectedDrinkType = drinkType;
+                }
+            },
+            parameter =>
+                CanOperate &&
+                parameter is string drinkType &&
+                DrinkTypes.Contains(drinkType));
+
+        DrinkTypes.Add(CoreResources.DrinkCategoryAll);
     }
 
     // ==========================================
@@ -88,6 +119,50 @@ public sealed class CashierViewModel : ViewModelBase
     public RelayCommand ClearCustomerCommand { get; }
 
     public AsyncRelayCommand AddCustomerCommand { get; }
+
+    public AsyncRelayCommand LoadDrinksCommand { get; }
+
+    public RelayCommand FilterDrinksCommand { get; }
+
+    // ==========================================
+    // DRINK COLLECTIONS
+    // ==========================================
+
+    public ObservableCollection<Drink> AvailableDrinks { get; }
+        = new();
+
+    public ObservableCollection<Drink> FilteredDrinks { get; }
+        = new();
+
+    public ObservableCollection<string> DrinkTypes { get; }
+        = new();
+
+    // ==========================================
+    // DRINK FILTER STATE
+    // ==========================================
+
+    public string SelectedDrinkType
+    {
+        get => _selectedDrinkType;
+        set
+        {
+            if (!CanOperate ||
+                value is null ||
+                !DrinkTypes.Contains(value))
+            {
+                return;
+            }
+
+            if (SetProperty(ref _selectedDrinkType, value))
+                ApplyDrinkFilter();
+        }
+    }
+
+    public bool HasAvailableDrinks =>
+        AvailableDrinks.Count > 0;
+
+    public bool HasFilteredDrinks =>
+        FilteredDrinks.Count > 0;
 
     // ==========================================
     // CUSTOMER AND LOYALTY CARD STATE
@@ -217,6 +292,144 @@ public sealed class CashierViewModel : ViewModelBase
 
     public bool HasError =>
         !string.IsNullOrWhiteSpace(ErrorMessage);
+
+    // ==========================================
+    // INITIALIZATION
+    // ==========================================
+
+    public Task LoadAsync()
+    {
+        return LoadDrinksCommand.ExecuteAsync();
+    }
+
+    // ==========================================
+    // DRINK CATALOG LOADING
+    // ==========================================
+
+    private async Task LoadDrinksAsync()
+    {
+        int? employeeId = EmployeeId;
+
+        var result =
+            await _drinkService.GetAvailableDrinksAsync();
+
+        if (!IsSameEmployee(employeeId))
+            return;
+
+        if (result.IsFailure ||
+            result.Value is null)
+        {
+            ClearDrinkCatalog();
+
+            ErrorMessage =
+                result.ErrorMessage
+                ?? CoreResources.StatusError;
+
+            return;
+        }
+
+        AvailableDrinks.Clear();
+
+        foreach (Drink drink in result.Value)
+        {
+            // Inactive drinks must not appear in the POS menu.
+            if (drink.IsActive)
+                AvailableDrinks.Add(drink);
+        }
+
+        RebuildDrinkTypes();
+        ApplyDrinkFilter();
+
+        OnPropertyChanged(nameof(HasAvailableDrinks));
+
+        if (!HasAvailableDrinks)
+            StatusMessage = CoreResources.MsgNoResults;
+
+        RefreshCommands();
+    }
+
+    // ==========================================
+    // DRINK TYPE FILTERING
+    // ==========================================
+
+    private void RebuildDrinkTypes()
+    {
+        string previousType = SelectedDrinkType;
+
+        DrinkTypes.Clear();
+
+        DrinkTypes.Add(CoreResources.DrinkCategoryAll);
+
+        var availableTypes = AvailableDrinks
+            .Select(drink => drink.DrinkType)
+            .Where(type =>
+                !string.IsNullOrWhiteSpace(type) &&
+                !string.Equals(
+                    type,
+                    CoreResources.DrinkCategoryAll,
+                    StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(
+                type => type,
+                StringComparer.OrdinalIgnoreCase);
+
+        foreach (string type in availableTypes)
+            DrinkTypes.Add(type);
+
+        string selectedType = DrinkTypes
+            .FirstOrDefault(type =>
+                string.Equals(
+                    type,
+                    previousType,
+                    StringComparison.OrdinalIgnoreCase))
+            ?? CoreResources.DrinkCategoryAll;
+
+        SetProperty(
+            ref _selectedDrinkType,
+            selectedType,
+            nameof(SelectedDrinkType));
+    }
+
+    private void ApplyDrinkFilter()
+    {
+        FilteredDrinks.Clear();
+
+        bool showAll = string.Equals(
+            SelectedDrinkType,
+            CoreResources.DrinkCategoryAll,
+            StringComparison.OrdinalIgnoreCase);
+
+        foreach (Drink drink in AvailableDrinks)
+        {
+            if (showAll ||
+                string.Equals(
+                    drink.DrinkType,
+                    SelectedDrinkType,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                FilteredDrinks.Add(drink);
+            }
+        }
+
+        OnPropertyChanged(nameof(HasFilteredDrinks));
+    }
+
+    private void ClearDrinkCatalog()
+    {
+        AvailableDrinks.Clear();
+        FilteredDrinks.Clear();
+
+        DrinkTypes.Clear();
+        DrinkTypes.Add(CoreResources.DrinkCategoryAll);
+
+        SetProperty(
+            ref _selectedDrinkType,
+            CoreResources.DrinkCategoryAll,
+            nameof(SelectedDrinkType));
+
+        OnPropertyChanged(nameof(HasAvailableDrinks));
+        OnPropertyChanged(nameof(HasFilteredDrinks));
+    }
 
     // ==========================================
     // CUSTOMER LOOKUP
@@ -418,6 +631,7 @@ public sealed class CashierViewModel : ViewModelBase
             !_authService.HasPermission(UserRole.Cashier))
         {
             ResetCustomerState();
+            ClearDrinkCatalog();
 
             StatusMessage = null;
             ErrorMessage = null;
@@ -443,13 +657,17 @@ public sealed class CashierViewModel : ViewModelBase
         FindCustomerCommand.RaiseCanExecuteChanged();
         ClearCustomerCommand.RaiseCanExecuteChanged();
         AddCustomerCommand.RaiseCanExecuteChanged();
+        LoadDrinksCommand.RaiseCanExecuteChanged();
+        FilterDrinksCommand.RaiseCanExecuteChanged();
     }
 
     // ==========================================
     // ASYNCHRONOUS OPERATION HANDLING
     // ==========================================
 
-    private async Task RunAsync(Func<Task> action)
+    private async Task RunAsync(
+        Func<Task> action,
+        string? failureMessage = null)
     {
         if (!CanOperate)
             return;
@@ -468,17 +686,19 @@ public sealed class CashierViewModel : ViewModelBase
         catch (Exception exception)
         {
             Trace.TraceError(
-                "POS customer operation failed: {0}",
+                "POS operation failed: {0}",
                 exception.GetType().Name);
 
             ErrorMessage =
-                CoreResources.ErrorCustomerOperationFailed;
+                failureMessage
+                ?? CoreResources.ErrorCustomerOperationFailed;
         }
         finally
         {
             if (!IsSameEmployee(employeeId))
             {
                 ResetCustomerState();
+                ClearDrinkCatalog();
 
                 StatusMessage = null;
                 ErrorMessage = null;
