@@ -1005,4 +1005,22 @@
   <data name="ValCustomerBirthDateFuture" xml:space="preserve">
     <value>Date of birth cannot be in the future.</value>
   </data>
+  <data name="BtnClearCart" xml:space="preserve">
+    <value>Clear cart</value>
+  </data>
+  <data name="BtnRemoveCartItem" xml:space="preserve">
+    <value>Remove item</value>
+  </data>
+  <data name="BtnIncreaseQuantity" xml:space="preserve">
+    <value>Increase quantity</value>
+  </data>
+  <data name="BtnDecreaseQuantity" xml:space="preserve">
+    <value>Decrease quantity</value>
+  </data>
+  <data name="LblUseBonuses" xml:space="preserve">
+    <value>Use bonuses</value>
+  </data>
+  <data name="LblBonusRedemptionRange" xml:space="preserve">
+    <value>Allowed bonus range</value>
+  </data>
 </root>
