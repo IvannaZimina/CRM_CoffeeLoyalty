@@ -1101,4 +1101,25 @@
   <data name="ErrorDrinkImageSaveFailed" xml:space="preserve">
     <value>The selected image could not be saved.</value>
   </data>
+  <data name="TitleDrinkMenu" xml:space="preserve">
+    <value>Drink menu</value>
+  </data>
+  <data name="BtnAddDrink" xml:space="preserve">
+    <value>Add drink</value>
+  </data>
+  <data name="BtnSetDrinkActive" xml:space="preserve">
+    <value>Set active</value>
+  </data>
+  <data name="BtnSetDrinkInactive" xml:space="preserve">
+    <value>Set inactive</value>
+  </data>
+  <data name="HintSearchDrinks" xml:space="preserve">
+    <value>Search drinks...</value>
+  </data>
+  <data name="MsgLoadingDrinkCatalog" xml:space="preserve">
+    <value>Loading drink catalog...</value>
+  </data>
+  <data name="LblDrinkCount" xml:space="preserve">
+    <value>Drinks: {0}</value>
+  </data>
 </root>

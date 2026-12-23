@@ -205,6 +205,15 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Add drink.
+        /// </summary>
+        public static string BtnAddDrink {
+            get {
+                return ResourceManager.GetString("BtnAddDrink", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Browse image.
         /// </summary>
         public static string BtnBrowseImage {
@@ -381,6 +390,24 @@ namespace CoffeeLoyalty.Core.resources {
         public static string BtnSearch {
             get {
                 return ResourceManager.GetString("BtnSearch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Set active.
+        /// </summary>
+        public static string BtnSetDrinkActive {
+            get {
+                return ResourceManager.GetString("BtnSetDrinkActive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Set inactive.
+        /// </summary>
+        public static string BtnSetDrinkInactive {
+            get {
+                return ResourceManager.GetString("BtnSetDrinkInactive", resourceCulture);
             }
         }
         
@@ -1294,6 +1321,15 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Search drinks....
+        /// </summary>
+        public static string HintSearchDrinks {
+            get {
+                return ResourceManager.GetString("HintSearchDrinks", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Unauthenticated.
         /// </summary>
         public static string JsonTransferUnauthenticated {
@@ -1488,6 +1524,15 @@ namespace CoffeeLoyalty.Core.resources {
         public static string LblDrink {
             get {
                 return ResourceManager.GetString("LblDrink", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Drinks: {0}.
+        /// </summary>
+        public static string LblDrinkCount {
+            get {
+                return ResourceManager.GetString("LblDrinkCount", resourceCulture);
             }
         }
         
@@ -2122,6 +2167,15 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Loading drink catalog....
+        /// </summary>
+        public static string MsgLoadingDrinkCatalog {
+            get {
+                return ResourceManager.GetString("MsgLoadingDrinkCatalog", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Default image.
         /// </summary>
         public static string MsgNoDrinkImageSelected {
@@ -2577,6 +2631,15 @@ namespace CoffeeLoyalty.Core.resources {
         public static string TitleCustomers {
             get {
                 return ResourceManager.GetString("TitleCustomers", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Drink menu.
+        /// </summary>
+        public static string TitleDrinkMenu {
+            get {
+                return ResourceManager.GetString("TitleDrinkMenu", resourceCulture);
             }
         }
         
