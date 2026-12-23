@@ -20,7 +20,8 @@
 
         <BooleanToVisibilityConverter x:Key="BooleanToVisibility" />
 
-        <!-- Compact card number input -->
+        <!-- Loyalty card number input -->
+
         <Style x:Key="CardNumberInputStyle"
                TargetType="TextBox">
 
@@ -34,12 +35,14 @@
                     Value="{DynamicResource LatteBrush}" />
 
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="10,5" />
-            <Setter Property="Height" Value="36" />
-            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Padding" Value="10,0,30,0" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontWeight" Value="Medium" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
 
             <Setter Property="Template">
+
                 <Setter.Value>
 
                     <ControlTemplate TargetType="TextBox">
@@ -50,8 +53,10 @@
                                 BorderThickness="{TemplateBinding BorderThickness}"
                                 CornerRadius="5">
 
-                            <ScrollViewer x:Name="PART_ContentHost"
-                                          Margin="{TemplateBinding Padding}" />
+                            <ScrollViewer
+                                x:Name="PART_ContentHost"
+                                VerticalAlignment="Center"
+                                Margin="{TemplateBinding Padding}" />
 
                         </Border>
 
@@ -66,10 +71,33 @@
 
                             </Trigger>
 
+                            <!-- Successfully identified loyalty card -->
+
+                            <DataTrigger Binding="{Binding HasActiveCard}"
+                                         Value="True">
+
+                                <Setter TargetName="InputBorder"
+                                        Property="BorderBrush"
+                                        Value="{DynamicResource SuccessBrush}" />
+
+                            </DataTrigger>
+
+                            <!-- Rejected or invalid loyalty card -->
+
+                            <DataTrigger Binding="{Binding HasCustomerLookupError}"
+                                         Value="True">
+
+                                <Setter TargetName="InputBorder"
+                                        Property="BorderBrush"
+                                        Value="{DynamicResource ErrorBrush}" />
+
+                            </DataTrigger>
+
                             <Trigger Property="IsEnabled"
                                      Value="False">
 
-                                <Setter Property="Opacity" Value="0.5" />
+                                <Setter Property="Opacity"
+                                        Value="0.5" />
 
                             </Trigger>
 
@@ -78,13 +106,15 @@
                     </ControlTemplate>
 
                 </Setter.Value>
+
             </Setter>
 
         </Style>
 
     </UserControl.Resources>
 
-    <!-- Customer panel container -->
+    <!-- Customer panel -->
+
     <Border Background="{DynamicResource MilkBrush}"
             BorderBrush="{DynamicResource LatteBrush}"
             BorderThickness="1"
@@ -101,6 +131,7 @@
             </Grid.RowDefinitions>
 
             <!-- Section header -->
+
             <Border Grid.Row="0"
                     Background="{DynamicResource LatteBrush}"
                     CornerRadius="5"
@@ -109,102 +140,166 @@
                 <StackPanel Orientation="Horizontal"
                             VerticalAlignment="Center">
 
-                    <lucide:LucideIcon Kind="UsersRound"
-                                       Size="22"
-                                       StrokeThickness="1.8"
-                                       Stroke="{DynamicResource CoffeePrimaryBrush}"
-                                       Margin="0,0,9,0" />
+                    <lucide:LucideIcon
+                        Kind="UsersRound"
+                        Size="22"
+                        StrokeThickness="1.8"
+                        Stroke="{DynamicResource CoffeePrimaryBrush}"
+                        Margin="0,0,9,0" />
 
-                    <TextBlock Text="{x:Static res:CoreResources.LblCustomer}"
-                               FontSize="16"
-                               FontWeight="SemiBold"
-                               VerticalAlignment="Center" />
+                    <TextBlock
+                        Text="{x:Static res:CoreResources.LblCustomer}"
+                        FontSize="16"
+                        FontWeight="SemiBold"
+                        VerticalAlignment="Center" />
 
                 </StackPanel>
 
             </Border>
 
-            <!-- Card number lookup -->
+            <!-- Loyalty card lookup -->
+
             <StackPanel Grid.Row="1"
                         Margin="0,12,0,12">
 
-                <TextBlock Text="{x:Static res:CoreResources.LblCardNumber}"
-                           FontSize="13"
-                           FontWeight="SemiBold"
-                           Margin="0,0,0,5" />
+                <TextBlock
+                    Text="{x:Static res:CoreResources.LblCardNumber}"
+                    FontSize="13"
+                    FontWeight="SemiBold"
+                    Margin="0,0,0,5" />
 
                 <Grid>
 
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="6" />
-                        <ColumnDefinition Width="36" />
+                        <ColumnDefinition Width="40" />
                         <ColumnDefinition Width="4" />
-                        <ColumnDefinition Width="32" />
+                        <ColumnDefinition Width="40" />
                     </Grid.ColumnDefinitions>
 
-                    <!-- Card number -->
-                    <TextBox Grid.Column="0"
-                             Style="{StaticResource CardNumberInputStyle}"
-                             Text="{Binding CardNumberQuery,
-                                            Mode=TwoWay,
-                                            UpdateSourceTrigger=PropertyChanged}"
-                             IsEnabled="{Binding CanOperate}"
-                             AutomationProperties.Name="{x:Static res:CoreResources.LblCardNumber}"
-                             ToolTip="{x:Static res:CoreResources.HintEnterCardNumber}">
+                    <!-- Card number input and lookup indicator -->
 
-                        <TextBox.InputBindings>
+                    <Grid Grid.Column="0">
 
-                            <KeyBinding Key="Enter"
-                                        Command="{Binding FindCustomerCommand}" />
+                        <TextBox
+                            Style="{StaticResource CardNumberInputStyle}"
+                            Text="{Binding CardNumberQuery,
+                                           Mode=TwoWay,
+                                           UpdateSourceTrigger=PropertyChanged}"
+                            IsEnabled="{Binding CanOperate}"
+                            AutomationProperties.Name="{x:Static res:CoreResources.LblCardNumber}"
+                            ToolTip="{x:Static res:CoreResources.HintEnterCardNumber}">
 
-                        </TextBox.InputBindings>
+                            <TextBox.InputBindings>
 
-                    </TextBox>
+                                <KeyBinding
+                                    Key="Enter"
+                                    Command="{Binding FindCustomerCommand}" />
+
+                            </TextBox.InputBindings>
+
+                        </TextBox>
+
+                        <!-- Successful identification -->
+
+                        <TextBlock
+                            Text="✓"
+                            FontSize="19"
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource SuccessBrush}"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Margin="0,0,10,0"
+                            IsHitTestVisible="False"
+                            Visibility="{Binding HasActiveCard,
+                                Converter={StaticResource BooleanToVisibility}}" />
+
+                        <!-- Invalid or rejected card -->
+
+                        <TextBlock
+                            Text="!"
+                            FontSize="19"
+                            FontWeight="Bold"
+                            Foreground="{DynamicResource ErrorBrush}"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Margin="0,0,11,0"
+                            IsHitTestVisible="False"
+                            Visibility="{Binding HasCustomerLookupError,
+                                Converter={StaticResource BooleanToVisibility}}" />
+
+                    </Grid>
 
                     <!-- Find customer -->
+
                     <Button Grid.Column="2"
                             Style="{StaticResource PrimaryButtonStyle}"
                             Command="{Binding FindCustomerCommand}"
                             AutomationProperties.Name="{x:Static res:CoreResources.BtnSearch}"
                             ToolTip="{x:Static res:CoreResources.BtnSearch}"
-                            Height="36"
+                            Height="40"
                             MinHeight="0"
                             Padding="0">
 
-                        <lucide:LucideIcon Kind="UserSearch"
-                                           Size="19"
-                                           StrokeThickness="1.8"
-                                           Stroke="{DynamicResource MilkBrush}" />
+                        <lucide:LucideIcon
+                            Kind="UserSearch"
+                            Size="20"
+                            StrokeThickness="1.8"
+                            Stroke="{DynamicResource MilkBrush}" />
 
                     </Button>
 
-                    <!-- Clear customer selection -->
+                    <!-- Clear customer -->
+
                     <Button Grid.Column="4"
                             Style="{StaticResource SecondaryButtonStyle}"
                             Command="{Binding ClearCustomerCommand}"
                             AutomationProperties.Name="{x:Static res:CoreResources.BtnCancel}"
                             ToolTip="{x:Static res:CoreResources.BtnCancel}"
-                            Height="36"
+                            Height="40"
                             MinHeight="0"
                             Padding="0">
 
-                        <lucide:LucideIcon Kind="UserRoundX"
-                                           Size="17"
-                                           StrokeThickness="1.8"
-                                           Stroke="{DynamicResource CoffeePrimaryBrush}" />
+                        <lucide:LucideIcon
+                            Kind="UserRoundX"
+                            Size="19"
+                            StrokeThickness="1.8"
+                            Stroke="{DynamicResource CoffeePrimaryBrush}" />
 
                     </Button>
 
                 </Grid>
 
+                <!-- Errors associated with customer lookup -->
+
+                <Border Background="#FCEDEA"
+                        BorderBrush="{DynamicResource ErrorBrush}"
+                        BorderThickness="1"
+                        CornerRadius="5"
+                        Padding="7"
+                        Margin="0,8,0,0"
+                        Visibility="{Binding HasCustomerLookupError,
+                            Converter={StaticResource BooleanToVisibility}}">
+
+                    <TextBlock
+                        Text="{Binding CustomerLookupError}"
+                        Foreground="{DynamicResource ErrorBrush}"
+                        FontWeight="SemiBold"
+                        FontSize="12"
+                        TextWrapping="Wrap" />
+
+                </Border>
+
             </StackPanel>
 
             <!-- Customer information -->
+
             <Grid Grid.Row="2"
                   Margin="0,0,0,12">
 
                 <!-- Empty customer state -->
+
                 <StackPanel HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             Margin="12">
@@ -218,8 +313,9 @@
 
                             <Style.Triggers>
 
-                                <DataTrigger Binding="{Binding HasCustomer}"
-                                             Value="False">
+                                <DataTrigger
+                                    Binding="{Binding HasFoundCustomer}"
+                                    Value="False">
 
                                     <Setter Property="Visibility"
                                             Value="Visible" />
@@ -232,37 +328,70 @@
 
                     </StackPanel.Style>
 
-                    <lucide:LucideIcon Kind="IdCard"
-                                       Size="34"
-                                       StrokeThickness="1.5"
-                                       Stroke="{DynamicResource MutedTextBrush}"
-                                       HorizontalAlignment="Center"
-                                       Margin="0,0,0,10" />
+                    <lucide:LucideIcon
+                        Kind="IdCard"
+                        Size="34"
+                        StrokeThickness="1.5"
+                        Stroke="{DynamicResource MutedTextBrush}"
+                        HorizontalAlignment="Center"
+                        Margin="0,0,0,10" />
 
-                    <TextBlock Text="{x:Static res:CoreResources.MsgSelectCustomer}"
-                               Foreground="{DynamicResource MutedTextBrush}"
-                               FontSize="12"
-                               TextAlignment="Center"
-                               TextWrapping="Wrap" />
+                    <TextBlock
+                        Text="{x:Static res:CoreResources.MsgSelectCustomer}"
+                        Foreground="{DynamicResource MutedTextBrush}"
+                        FontSize="12"
+                        TextAlignment="Center"
+                        TextWrapping="Wrap" />
 
                 </StackPanel>
 
-                <!-- Selected customer -->
-                <ScrollViewer VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled"
-                              Visibility="{Binding HasCustomer,
-                                                   Converter={StaticResource BooleanToVisibility}}">
+                <!-- Found customer information -->
 
-                    <Border Background="{DynamicResource CreamBrush}"
-                            BorderBrush="{DynamicResource LatteBrush}"
-                            BorderThickness="1"
+                <ScrollViewer
+                    VerticalScrollBarVisibility="Auto"
+                    HorizontalScrollBarVisibility="Disabled"
+                    Visibility="{Binding HasFoundCustomer,
+                        Converter={StaticResource BooleanToVisibility}}">
+
+                    <Border BorderThickness="1"
                             CornerRadius="6"
                             Padding="10"
                             VerticalAlignment="Top">
 
+                        <Border.Style>
+
+                            <Style TargetType="Border">
+
+                                <Setter Property="Background"
+                                        Value="{DynamicResource CreamBrush}" />
+
+                                <Setter Property="BorderBrush"
+                                        Value="{DynamicResource LatteBrush}" />
+
+                                <Style.Triggers>
+
+                                    <DataTrigger
+                                        Binding="{Binding HasRejectedCustomer}"
+                                        Value="True">
+
+                                        <Setter Property="Background"
+                                                Value="#FCF1EE" />
+
+                                        <Setter Property="BorderBrush"
+                                                Value="{DynamicResource ErrorBrush}" />
+
+                                    </DataTrigger>
+
+                                </Style.Triggers>
+
+                            </Style>
+
+                        </Border.Style>
+
                         <StackPanel>
 
                             <!-- Customer identity -->
+
                             <Grid>
 
                                 <Grid.ColumnDefinitions>
@@ -277,12 +406,13 @@
                                         CornerRadius="6"
                                         VerticalAlignment="Top">
 
-                                    <lucide:LucideIcon Kind="IdCard"
-                                                       Size="23"
-                                                       StrokeThickness="1.7"
-                                                       Stroke="{DynamicResource CoffeePrimaryBrush}"
-                                                       HorizontalAlignment="Center"
-                                                       VerticalAlignment="Center" />
+                                    <lucide:LucideIcon
+                                        Kind="IdCard"
+                                        Size="23"
+                                        StrokeThickness="1.7"
+                                        Stroke="{DynamicResource CoffeePrimaryBrush}"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center" />
 
                                 </Border>
 
@@ -290,22 +420,25 @@
                                             Margin="7,0,0,0">
 
                                     <!-- Customer name -->
-                                    <TextBlock Text="{Binding SelectedCustomer.CustomerName}"
-                                               FontSize="14"
-                                               FontWeight="SemiBold"
-                                               TextWrapping="Wrap" />
+
+                                    <TextBlock
+                                        Text="{Binding FoundCustomer.CustomerName}"
+                                        FontSize="14"
+                                        FontWeight="SemiBold"
+                                        TextWrapping="Wrap" />
 
                                     <!-- Loyalty card number -->
-                                    <TextBlock FontSize="12"
-                                               Foreground="{DynamicResource MutedTextBrush}"
-                                               Margin="0,3,0,0">
+
+                                    <TextBlock
+                                        FontSize="12"
+                                        Foreground="{DynamicResource MutedTextBrush}"
+                                        Margin="0,3,0,0">
 
                                         <Run Text="{x:Static res:CoreResources.LblCardShort}" />
 
                                         <Run Text=": " />
 
-                                        <Run Text="{Binding SelectedCard.Id,
-                                                            Mode=OneWay}" />
+                                        <Run Text="{Binding FoundCard.Id, Mode=OneWay}" />
 
                                     </TextBlock>
 
@@ -313,7 +446,8 @@
 
                             </Grid>
 
-                            <!-- Customer and card status -->
+                            <!-- Loyalty card eligibility status -->
+
                             <Border CornerRadius="4"
                                     Padding="7,3"
                                     HorizontalAlignment="Right"
@@ -324,12 +458,13 @@
                                     <Style TargetType="Border">
 
                                         <Setter Property="Background"
-                                                Value="{DynamicResource LatteBrush}" />
+                                                Value="#F8DDDA" />
 
                                         <Style.Triggers>
 
-                                            <DataTrigger Binding="{Binding HasActiveCard}"
-                                                         Value="True">
+                                            <DataTrigger
+                                                Binding="{Binding HasActiveCard}"
+                                                Value="True">
 
                                                 <Setter Property="Background"
                                                         Value="#E0EDE2" />
@@ -353,12 +488,37 @@
                                                     Value="{x:Static res:CoreResources.StatusInactive}" />
 
                                             <Setter Property="Foreground"
-                                                    Value="{DynamicResource MutedTextBrush}" />
+                                                    Value="{DynamicResource ErrorBrush}" />
 
                                             <Style.Triggers>
 
-                                                <DataTrigger Binding="{Binding HasActiveCard}"
-                                                             Value="True">
+                                                <!-- Customer is active, card is blocked -->
+
+                                                <DataTrigger
+                                                    Binding="{Binding FoundCard.IsActive}"
+                                                    Value="False">
+
+                                                    <Setter Property="Text"
+                                                            Value="{x:Static res:CoreResources.StatusBlocked}" />
+
+                                                </DataTrigger>
+
+                                                <!-- Customer account is inactive -->
+
+                                                <DataTrigger
+                                                    Binding="{Binding FoundCustomer.IsActive}"
+                                                    Value="False">
+
+                                                    <Setter Property="Text"
+                                                            Value="{x:Static res:CoreResources.StatusInactive}" />
+
+                                                </DataTrigger>
+
+                                                <!-- Eligible customer and card -->
+
+                                                <DataTrigger
+                                                    Binding="{Binding HasActiveCard}"
+                                                    Value="True">
 
                                                     <Setter Property="Text"
                                                             Value="{x:Static res:CoreResources.StatusActive}" />
@@ -379,11 +539,13 @@
                             </Border>
 
                             <!-- Separator -->
+
                             <Border Height="1"
                                     Background="{DynamicResource LatteBrush}"
                                     Margin="0,10,0,10" />
 
                             <!-- Loyalty category -->
+
                             <Grid Margin="0,0,0,10">
 
                                 <Grid.ColumnDefinitions>
@@ -400,14 +562,15 @@
                                            Margin="0,0,8,0" />
 
                                 <TextBlock Grid.Column="1"
-                                           Text="{Binding SelectedCustomer.CategoryId}"
+                                           Text="{Binding FoundCustomer.CategoryId}"
                                            FontSize="14"
                                            FontWeight="SemiBold"
                                            VerticalAlignment="Center" />
 
                             </Grid>
 
-                            <!-- Available bonus balance -->
+                            <!-- Display-only bonus balance -->
+
                             <Grid>
 
                                 <Grid.ColumnDefinitions>
@@ -424,10 +587,36 @@
                                            Margin="0,0,8,0" />
 
                                 <TextBlock Grid.Column="1"
-                                           Text="{Binding AvailableBonuses}"
+                                           Text="{Binding FoundCustomer.BonusBalance}"
                                            FontSize="18"
                                            FontWeight="SemiBold"
-                                           VerticalAlignment="Center" />
+                                           VerticalAlignment="Center">
+
+                                    <TextBlock.Style>
+
+                                        <Style TargetType="TextBlock">
+
+                                            <Setter Property="Foreground"
+                                                    Value="{DynamicResource EspressoBrush}" />
+
+                                            <Style.Triggers>
+
+                                                <DataTrigger
+                                                    Binding="{Binding HasRejectedCustomer}"
+                                                    Value="True">
+
+                                                    <Setter Property="Foreground"
+                                                            Value="{DynamicResource MutedTextBrush}" />
+
+                                                </DataTrigger>
+
+                                            </Style.Triggers>
+
+                                        </Style>
+
+                                    </TextBlock.Style>
+
+                                </TextBlock>
 
                             </Grid>
 
@@ -440,6 +629,7 @@
             </Grid>
 
             <!-- Customer registration -->
+
             <Button Grid.Row="3"
                     Style="{StaticResource SecondaryButtonStyle}"
                     Command="{Binding AddCustomerCommand}"
@@ -449,16 +639,18 @@
                 <StackPanel Orientation="Horizontal"
                             HorizontalAlignment="Center">
 
-                    <lucide:LucideIcon Kind="UserPlus"
-                                       Size="20"
-                                       StrokeThickness="1.8"
-                                       Stroke="{DynamicResource CoffeePrimaryBrush}"
-                                       Margin="0,0,8,0" />
+                    <lucide:LucideIcon
+                        Kind="UserPlus"
+                        Size="20"
+                        StrokeThickness="1.8"
+                        Stroke="{DynamicResource CoffeePrimaryBrush}"
+                        Margin="0,0,8,0" />
 
-                    <TextBlock Text="{x:Static res:CoreResources.BtnAddCustomer}"
-                               FontSize="13"
-                               FontWeight="SemiBold"
-                               VerticalAlignment="Center" />
+                    <TextBlock
+                        Text="{x:Static res:CoreResources.BtnAddCustomer}"
+                        FontSize="13"
+                        FontWeight="SemiBold"
+                        VerticalAlignment="Center" />
 
                 </StackPanel>
 
