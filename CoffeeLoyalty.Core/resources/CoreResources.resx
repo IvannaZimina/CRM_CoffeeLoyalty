@@ -1044,4 +1044,13 @@
   <data name="LblWalkInCustomer" xml:space="preserve">
     <value>Walk-in customer</value>
   </data>
+  <data name="TitleNewDrink" xml:space="preserve">
+    <value>New drink</value>
+  </data>
+  <data name="TitleEditDrink" xml:space="preserve">
+    <value>Edit drink</value>
+  </data>
+  <data name="ValDrinkPriceInvalid" xml:space="preserve">
+    <value>Enter a valid drink price.</value>
+  </data>
 </root>

@@ -2464,6 +2464,15 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Edit drink.
+        /// </summary>
+        public static string TitleEditDrink {
+            get {
+                return ResourceManager.GetString("TitleEditDrink", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Error.
         /// </summary>
         public static string TitleError {
@@ -2523,6 +2532,15 @@ namespace CoffeeLoyalty.Core.resources {
         public static string TitleNewCustomer {
             get {
                 return ResourceManager.GetString("TitleNewCustomer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New drink.
+        /// </summary>
+        public static string TitleNewDrink {
+            get {
+                return ResourceManager.GetString("TitleNewDrink", resourceCulture);
             }
         }
         
@@ -2730,6 +2748,15 @@ namespace CoffeeLoyalty.Core.resources {
         public static string ValCustomerTimestampInvalid {
             get {
                 return ResourceManager.GetString("ValCustomerTimestampInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a valid drink price..
+        /// </summary>
+        public static string ValDrinkPriceInvalid {
+            get {
+                return ResourceManager.GetString("ValDrinkPriceInvalid", resourceCulture);
             }
         }
         
