@@ -4,8 +4,11 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:res="clr-namespace:CoffeeLoyalty.Core.resources;assembly=CoffeeLoyalty.Core"
+             xmlns:vm="clr-namespace:CoffeeLoyalty.WPF.ViewModels"
+             xmlns:conv="clr-namespace:CoffeeLoyalty.WPF.Converters"
              xmlns:lucide="http://lucide.net/wpf"
              mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:CashierViewModel, IsDesignTimeCreatable=False}"
              d:DesignWidth="310"
              d:DesignHeight="620"
              FontFamily="Segoe UI"
@@ -14,6 +17,155 @@
              UseLayoutRounding="True"
              SnapsToDevicePixels="True">
 
+    <UserControl.Resources>
+
+        <!-- Shared drink image converter -->
+        <conv:DrinkImageConverter x:Key="DrinkImageConverter" />
+
+        <!-- Compact drink category filter -->
+        <Style x:Key="DrinkCategoryItemStyle"
+               TargetType="ListBoxItem">
+
+            <Setter Property="Background" Value="Transparent" />
+
+            <Setter Property="Foreground"
+                    Value="{DynamicResource EspressoBrush}" />
+
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Padding" Value="9,6" />
+            <Setter Property="Margin" Value="1" />
+            <Setter Property="Cursor" Value="Hand" />
+
+            <Setter Property="HorizontalContentAlignment"
+                    Value="Center" />
+
+            <Setter Property="VerticalContentAlignment"
+                    Value="Center" />
+
+            <Setter Property="Template">
+                <Setter.Value>
+
+                    <ControlTemplate TargetType="ListBoxItem">
+
+                        <Border x:Name="CategoryBorder"
+                                Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}"
+                                BorderThickness="1"
+                                BorderBrush="Transparent"
+                                CornerRadius="5">
+
+                            <ContentPresenter
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+
+                        </Border>
+
+                        <ControlTemplate.Triggers>
+
+                            <!-- Hover -->
+                            <Trigger Property="IsMouseOver"
+                                     Value="True">
+
+                                <Setter TargetName="CategoryBorder"
+                                        Property="Background"
+                                        Value="{DynamicResource LatteBrush}" />
+
+                            </Trigger>
+
+                            <!-- Active category -->
+                            <Trigger Property="IsSelected"
+                                     Value="True">
+
+                                <Setter TargetName="CategoryBorder"
+                                        Property="Background"
+                                        Value="{DynamicResource CoffeePrimaryBrush}" />
+
+                                <Setter Property="Foreground"
+                                        Value="{DynamicResource MilkBrush}" />
+
+                            </Trigger>
+
+                            <!-- Keyboard focus -->
+                            <Trigger Property="IsKeyboardFocused"
+                                     Value="True">
+
+                                <Setter TargetName="CategoryBorder"
+                                        Property="BorderBrush"
+                                        Value="{DynamicResource FocusBrush}" />
+
+                            </Trigger>
+
+                            <!-- Disabled state -->
+                            <Trigger Property="IsEnabled"
+                                     Value="False">
+
+                                <Setter Property="Opacity"
+                                        Value="0.5" />
+
+                                <Setter Property="Cursor"
+                                        Value="Arrow" />
+
+                            </Trigger>
+
+                        </ControlTemplate.Triggers>
+
+                    </ControlTemplate>
+
+                </Setter.Value>
+            </Setter>
+
+        </Style>
+
+        <!-- Clickable drink row -->
+        <Style x:Key="DrinkMenuButtonStyle"
+               TargetType="Button"
+               BasedOn="{StaticResource CoffeeButtonBaseStyle}">
+
+            <Setter Property="Background" Value="Transparent" />
+
+            <Setter Property="Foreground"
+                    Value="{DynamicResource EspressoBrush}" />
+
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="MinHeight" Value="52" />
+            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="Margin" Value="0,0,0,3" />
+
+            <Setter Property="HorizontalContentAlignment"
+                    Value="Stretch" />
+
+            <Setter Property="VerticalContentAlignment"
+                    Value="Center" />
+
+            <Style.Triggers>
+
+                <!-- Highlight drink on hover -->
+                <Trigger Property="IsMouseOver"
+                         Value="True">
+
+                    <Setter Property="Background"
+                            Value="{DynamicResource LatteBrush}" />
+
+                </Trigger>
+
+                <!-- Highlight drink when selected -->
+                <Trigger Property="IsPressed"
+                         Value="True">
+
+                    <Setter Property="Background"
+                            Value="{DynamicResource CaramelBrush}" />
+
+                </Trigger>
+
+            </Style.Triggers>
+
+        </Style>
+
+    </UserControl.Resources>
+
+    <!-- Drink menu panel container -->
     <Border Background="{DynamicResource MilkBrush}"
             BorderBrush="{DynamicResource LatteBrush}"
             BorderThickness="1"
@@ -24,11 +176,11 @@
 
             <Grid.RowDefinitions>
                 <RowDefinition Height="38" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- Drink menu panel header. -->
-
+            <!-- Section header -->
             <Border Grid.Row="0"
                     Background="{DynamicResource LatteBrush}"
                     CornerRadius="5"
@@ -41,7 +193,6 @@
                                        Size="22"
                                        StrokeThickness="1.8"
                                        Stroke="{DynamicResource CoffeePrimaryBrush}"
-                                       VerticalAlignment="Center"
                                        Margin="0,0,9,0" />
 
                     <TextBlock Text="{x:Static res:CoreResources.LblDrinks}"
@@ -53,10 +204,175 @@
 
             </Border>
 
-            <!-- Drink type filters and available drinks. -->
+            <!-- Drink category filters -->
+            <Border Grid.Row="1"
+                    Background="{DynamicResource CreamBrush}"
+                    CornerRadius="5"
+                    Padding="2"
+                    Margin="0,8,0,10">
 
-            <Grid Grid.Row="1"
-                  Margin="0,12,0,0" />
+                <ListBox ItemsSource="{Binding DrinkTypes}"
+                         SelectedItem="{Binding SelectedDrinkType,
+                                                Mode=TwoWay}"
+                         ItemContainerStyle="{StaticResource DrinkCategoryItemStyle}"
+                         IsEnabled="{Binding CanOperate}"
+                         SelectionMode="Single"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         Padding="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.VerticalScrollBarVisibility="Disabled">
+
+                    <ListBox.ItemsPanel>
+
+                        <ItemsPanelTemplate>
+
+                            <WrapPanel Orientation="Horizontal" />
+
+                        </ItemsPanelTemplate>
+
+                    </ListBox.ItemsPanel>
+
+                    <ListBox.ItemTemplate>
+
+                        <DataTemplate>
+
+                            <TextBlock Text="{Binding}"
+                                       TextWrapping="NoWrap" />
+
+                        </DataTemplate>
+
+                    </ListBox.ItemTemplate>
+
+                </ListBox>
+
+            </Border>
+
+            <!-- Drink catalog -->
+            <Grid Grid.Row="2">
+
+                <!-- Scrollable drink list -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              Padding="0,0,3,0">
+
+                    <ItemsControl ItemsSource="{Binding FilteredDrinks}">
+
+                        <ItemsControl.ItemTemplate>
+
+                            <DataTemplate>
+
+                                <!-- Entire row adds drink to cart -->
+                                <Button Style="{StaticResource DrinkMenuButtonStyle}"
+                                        Command="{Binding DataContext.AddToCartCommand,
+                                                          RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
+                                        CommandParameter="{Binding}"
+                                        AutomationProperties.Name="{Binding DrinkName}"
+                                        ToolTip="{Binding DrinkName}">
+
+                                    <Grid>
+
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="42" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <!-- Drink image -->
+                                        <Image Grid.Column="0"
+                                               Source="{Binding DrinkImageLink,
+                                                                Converter={StaticResource DrinkImageConverter}}"
+                                               Width="40"
+                                               Height="40"
+                                               Stretch="Uniform"
+                                               VerticalAlignment="Center"
+                                               HorizontalAlignment="Center"
+                                               RenderOptions.BitmapScalingMode="HighQuality" />
+
+                                        <!-- Drink name -->
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding DrinkName}"
+                                                   FontSize="13"
+                                                   FontWeight="SemiBold"
+                                                   TextWrapping="Wrap"
+                                                   VerticalAlignment="Center"
+                                                   Margin="7,0,6,0" />
+
+                                        <!-- Drink price -->
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{Binding DrinkPrice,
+                                                                  StringFormat='€{0:0.00}'}"
+                                                   Language="en-IE"
+                                                   FontSize="13"
+                                                   FontWeight="SemiBold"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center" />
+
+                                    </Grid>
+
+                                </Button>
+
+                            </DataTemplate>
+
+                        </ItemsControl.ItemTemplate>
+
+                    </ItemsControl>
+
+                </ScrollViewer>
+
+                <!-- Empty catalog or no matching drinks -->
+                <StackPanel HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Margin="12">
+
+                    <StackPanel.Style>
+
+                        <Style TargetType="StackPanel">
+
+                            <Setter Property="Visibility"
+                                    Value="Collapsed" />
+
+                            <Style.Triggers>
+
+                                <MultiDataTrigger>
+
+                                    <MultiDataTrigger.Conditions>
+
+                                        <Condition Binding="{Binding HasFilteredDrinks}"
+                                                   Value="False" />
+
+                                        <Condition Binding="{Binding IsBusy}"
+                                                   Value="False" />
+
+                                    </MultiDataTrigger.Conditions>
+
+                                    <Setter Property="Visibility"
+                                            Value="Visible" />
+
+                                </MultiDataTrigger>
+
+                            </Style.Triggers>
+
+                        </Style>
+
+                    </StackPanel.Style>
+
+                    <lucide:LucideIcon Kind="Coffee"
+                                       Size="34"
+                                       StrokeThickness="1.5"
+                                       Stroke="{DynamicResource MutedTextBrush}"
+                                       HorizontalAlignment="Center"
+                                       Margin="0,0,0,10" />
+
+                    <TextBlock Text="{x:Static res:CoreResources.MsgNoResults}"
+                               Foreground="{DynamicResource MutedTextBrush}"
+                               FontSize="12"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap" />
+
+                </StackPanel>
+
+            </Grid>
 
         </Grid>
 
