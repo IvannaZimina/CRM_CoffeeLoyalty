@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:res="clr-namespace:CoffeeLoyalty.Core.resources;assembly=CoffeeLoyalty.Core"
+             xmlns:views="clr-namespace:CoffeeLoyalty.WPF.Views"
              xmlns:vm="clr-namespace:CoffeeLoyalty.WPF.ViewModels"
              xmlns:conv="clr-namespace:CoffeeLoyalty.WPF.Converters"
              xmlns:lucide="http://lucide.net/wpf"
@@ -215,7 +216,7 @@
     <!-- MAIN LAYOUT                                    -->
     <!-- ============================================== -->
 
-    <Grid Margin="18">
+    <Grid Margin="16">
 
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -228,23 +229,9 @@
         <!-- PAGE HEADER                                    -->
         <!-- ============================================== -->
 
-        <StackPanel Grid.Row="0"
-                    Orientation="Horizontal"
-                    Margin="0,0,0,20">
-
-            <lucide:LucideIcon Kind="Coffee"
-                               Size="32"
-                               StrokeThickness="1.8"
-                               Stroke="{DynamicResource CoffeePrimaryBrush}"
-                               VerticalAlignment="Center"
-                               Margin="0,0,11,0" />
-
-            <TextBlock Text="{x:Static res:CoreResources.TitleDrinkMenu}"
-                       FontSize="30"
-                       FontWeight="SemiBold"
-                       VerticalAlignment="Center" />
-
-        </StackPanel>
+        <views:SectionHeader Grid.Row="0"
+                             Margin="0,0,0,14"
+                             SectionTitle="{x:Static res:CoreResources.TitleDrinkMenu}" />
 
         <!-- ============================================== -->
         <!-- TOOLBAR                                        -->
@@ -460,19 +447,14 @@
                            VerticalAlignment="Center"
                            Margin="0,0,6,0" />
 
-                <ComboBox ItemsSource="{Binding DrinkTypes}"
+                <ComboBox Style="{StaticResource CoffeeComboBoxStyle}"
+                          ItemsSource="{Binding DrinkTypes}"
                           SelectedItem="{Binding SelectedTypeFilter,
                                                  Mode=TwoWay}"
                           DisplayMemberPath="DisplayName"
                           IsEnabled="{Binding CanManageDrinks}"
-                          Width="125"
+                          Width="132"
                           Height="38"
-                          FontSize="13"
-                          Padding="7,4"
-                          Background="{DynamicResource MilkBrush}"
-                          BorderBrush="{DynamicResource LatteBrush}"
-                          Foreground="{DynamicResource EspressoBrush}"
-                          VerticalContentAlignment="Center"
                           AutomationProperties.Name="{x:Static res:CoreResources.LblType}" />
 
             </StackPanel>

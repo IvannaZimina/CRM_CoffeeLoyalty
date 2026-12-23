@@ -19,8 +19,7 @@
 
     <UserControl.Resources>
 
-        <BooleanToVisibilityConverter
-            x:Key="BooleanToVisibility" />
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibility" />
 
     </UserControl.Resources>
 
@@ -32,48 +31,11 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- POS header and application branding. -->
+        <!-- Shared application branding and section title. -->
 
-        <Grid Grid.Row="0"
-              Margin="0,0,0,14">
-
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
-            <!-- Application logo -->
-
-            <Image Grid.Column="0"
-                   Source="pack://application:,,,/CoffeeLoyalty.WPF;component/assets/images/branding/logo_coffee_cup.png"
-                   Width="58"
-                   Height="58"
-                   Margin="0,0,12,0"
-                   Stretch="Uniform"
-                   VerticalAlignment="Center"
-                   AutomationProperties.Name="{x:Static res:CoreResources.TitleApplication}" />
-
-            <!-- Application and screen titles -->
-
-            <StackPanel Grid.Column="1"
-                        VerticalAlignment="Center">
-
-                <TextBlock
-                    Text="{x:Static res:CoreResources.TitleApplication}"
-                    FontSize="17"
-                    FontWeight="SemiBold"
-                    Foreground="{DynamicResource CoffeePrimaryBrush}" />
-
-                <TextBlock
-                    Text="{x:Static res:CoreResources.TitleCashierPos}"
-                    FontSize="30"
-                    FontWeight="SemiBold"
-                    Foreground="{DynamicResource EspressoBrush}"
-                    Margin="0,2,0,0" />
-
-            </StackPanel>
-
-        </Grid>
+        <views:SectionHeader Grid.Row="0"
+                             Margin="0,0,0,14"
+                             SectionTitle="{x:Static res:CoreResources.TitleCashierPos}" />
 
         <!-- Three reusable POS components sharing one DataContext. -->
 
@@ -89,78 +51,57 @@
 
             <!-- Customer identification and loyalty information. -->
 
-            <views:CustomerPanel
-                Grid.Column="0" />
+            <views:CustomerPanel Grid.Column="0" />
 
             <!-- Available drinks and product selection. -->
 
-            <views:DrinkMenuPanel
-                Grid.Column="2" />
+            <views:DrinkMenuPanel Grid.Column="2" />
 
             <!-- Cart, bonuses, totals and checkout. -->
 
-            <views:CartPanel
-                Grid.Column="4" />
+            <views:CartPanel Grid.Column="4" />
 
         </Grid>
 
-        <!-- Shared operation status and global errors. -->
-        <!-- Customer lookup errors are displayed in CustomerPanel. -->
+        <!-- Shared operation status and error messages. -->
 
         <StackPanel Grid.Row="2">
-
-            <!-- Successful operation feedback -->
 
             <TextBlock Text="{Binding StatusMessage}"
                        Foreground="{DynamicResource SuccessBrush}"
                        FontSize="13"
-                       FontWeight="Medium"
                        TextWrapping="Wrap">
 
                 <TextBlock.Style>
-
                     <Style TargetType="TextBlock">
-
-                        <Setter Property="Margin"
-                                Value="0,8,0,0" />
+                        <Setter Property="Margin" Value="0,8,0,0" />
 
                         <Style.Triggers>
-
                             <DataTrigger Binding="{Binding StatusMessage}"
                                          Value="{x:Null}">
-
                                 <Setter Property="Visibility"
                                         Value="Collapsed" />
-
                             </DataTrigger>
 
                             <DataTrigger Binding="{Binding StatusMessage}"
                                          Value="">
-
                                 <Setter Property="Visibility"
                                         Value="Collapsed" />
-
                             </DataTrigger>
-
                         </Style.Triggers>
-
                     </Style>
-
                 </TextBlock.Style>
 
             </TextBlock>
 
-            <!-- Global POS operation errors -->
-
-            <TextBlock
-                Text="{Binding ErrorMessage}"
-                Foreground="{DynamicResource ErrorBrush}"
-                FontSize="13"
-                FontWeight="SemiBold"
-                TextWrapping="Wrap"
-                Margin="0,8,0,0"
-                Visibility="{Binding HasGlobalError,
-                    Converter={StaticResource BooleanToVisibility}}" />
+            <TextBlock Text="{Binding ErrorMessage}"
+                       Foreground="{DynamicResource ErrorBrush}"
+                       FontSize="13"
+                       FontWeight="Medium"
+                       TextWrapping="Wrap"
+                       Margin="0,8,0,0"
+                       Visibility="{Binding HasError,
+                           Converter={StaticResource BooleanToVisibility}}" />
 
         </StackPanel>
 

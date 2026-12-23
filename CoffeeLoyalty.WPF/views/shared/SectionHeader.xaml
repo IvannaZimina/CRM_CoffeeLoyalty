@@ -1,0 +1,45 @@
+<UserControl x:Class="CoffeeLoyalty.WPF.Views.SectionHeader"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:CoffeeLoyalty.Core.resources;assembly=CoffeeLoyalty.Core"
+             x:Name="HeaderRoot"
+             FontFamily="Segoe UI"
+             UseLayoutRounding="True"
+             SnapsToDevicePixels="True">
+
+    <Grid>
+
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Image Grid.Column="0"
+               Source="pack://application:,,,/CoffeeLoyalty.WPF;component/assets/images/branding/logo_coffee_cup.png"
+               Width="58"
+               Height="58"
+               Margin="0,0,12,0"
+               Stretch="Uniform"
+               VerticalAlignment="Center"
+               AutomationProperties.Name="{x:Static res:CoreResources.TitleApplication}" />
+
+        <StackPanel Grid.Column="1"
+                    VerticalAlignment="Center">
+
+            <TextBlock Text="{x:Static res:CoreResources.TitleApplication}"
+                       FontSize="17"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource CoffeePrimaryBrush}" />
+
+            <TextBlock Text="{Binding SectionTitle, ElementName=HeaderRoot}"
+                       FontSize="30"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource EspressoBrush}"
+                       TextWrapping="Wrap"
+                       Margin="0,2,0,0" />
+
+        </StackPanel>
+
+    </Grid>
+
+</UserControl>
