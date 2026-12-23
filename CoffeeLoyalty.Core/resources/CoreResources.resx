@@ -1044,4 +1044,85 @@
   <data name="LblWalkInCustomer" xml:space="preserve">
     <value>Walk-in customer</value>
   </data>
+  <data name="TitleNewDrink" xml:space="preserve">
+    <value>New drink</value>
+  </data>
+  <data name="TitleEditDrink" xml:space="preserve">
+    <value>Edit drink</value>
+  </data>
+  <data name="ValDrinkPriceInvalid" xml:space="preserve">
+    <value>Enter a valid drink price.</value>
+  </data>
+  <data name="LblAllDrinkTypes" xml:space="preserve">
+    <value>All types</value>
+  </data>
+  <data name="DlgConfirmActivateDrink" xml:space="preserve">
+    <value>Are you sure you want to activate this drink?</value>
+  </data>
+  <data name="ErrorDrinkOperationFailed" xml:space="preserve">
+    <value>The drink operation could not be completed.</value>
+  </data>
+  <data name="ErrorDrinkCatalogRefreshFailed" xml:space="preserve">
+    <value>The changes were saved, but the drink catalog could not be refreshed.</value>
+  </data>
+  <data name="LblDrinkName" xml:space="preserve">
+    <value>Drink name</value>
+  </data>
+  <data name="LblDrinkType" xml:space="preserve">
+    <value>Drink type</value>
+  </data>
+  <data name="LblDrinkImage" xml:space="preserve">
+    <value>Drink image</value>
+  </data>
+  <data name="LblPriceEuro" xml:space="preserve">
+    <value>Price (€)</value>
+  </data>
+  <data name="LblAvailableForSale" xml:space="preserve">
+    <value>Available for sale</value>
+  </data>
+  <data name="BtnBrowseImage" xml:space="preserve">
+    <value>Browse image</value>
+  </data>
+  <data name="BtnRemoveImage" xml:space="preserve">
+    <value>Remove image</value>
+  </data>
+  <data name="MsgNoDrinkImageSelected" xml:space="preserve">
+    <value>Default image</value>
+  </data>
+  <data name="TitleSelectDrinkImage" xml:space="preserve">
+    <value>Select drink image</value>
+  </data>
+  <data name="FilterDrinkImageFiles" xml:space="preserve">
+    <value>mage files (.png;.jpg;.jpeg)|.png;.jpg;.jpeg</value>
+  </data>
+  <data name="ErrorDrinkImageInvalid" xml:space="preserve">
+    <value>The selected image is invalid or cannot be opened.</value>
+  </data>
+  <data name="ErrorDrinkImageSaveFailed" xml:space="preserve">
+    <value>The selected image could not be saved.</value>
+  </data>
+  <data name="TitleDrinkMenu" xml:space="preserve">
+    <value>Drink menu</value>
+  </data>
+  <data name="BtnAddDrink" xml:space="preserve">
+    <value>Add drink</value>
+  </data>
+  <data name="BtnSetDrinkActive" xml:space="preserve">
+    <value>Set active</value>
+  </data>
+  <data name="BtnSetDrinkInactive" xml:space="preserve">
+    <value>Set inactive</value>
+  </data>
+  <data name="HintSearchDrinks" xml:space="preserve">
+    <value>Search drinks...</value>
+  </data>
+  <data name="MsgLoadingDrinkCatalog" xml:space="preserve">
+    <value>Loading drink catalog...</value>
+  </data>
+  <data name="LblDrinkCount" xml:space="preserve">
+    <value>Drinks: {0}</value>
+  </data>
+  <data name="MsgPosCartCatalogUpdated" xml:space="preserve">
+    <value>The cart was updated to reflect the current drink catalog. Review the items and total before checkout.</value>
+  </data>
 </root>

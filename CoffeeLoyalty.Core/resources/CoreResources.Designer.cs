@@ -205,6 +205,24 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Add drink.
+        /// </summary>
+        public static string BtnAddDrink {
+            get {
+                return ResourceManager.GetString("BtnAddDrink", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Browse image.
+        /// </summary>
+        public static string BtnBrowseImage {
+            get {
+                return ResourceManager.GetString("BtnBrowseImage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Cancel.
         /// </summary>
         public static string BtnCancel {
@@ -349,6 +367,15 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Remove image.
+        /// </summary>
+        public static string BtnRemoveImage {
+            get {
+                return ResourceManager.GetString("BtnRemoveImage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Save.
         /// </summary>
         public static string BtnSave {
@@ -363,6 +390,24 @@ namespace CoffeeLoyalty.Core.resources {
         public static string BtnSearch {
             get {
                 return ResourceManager.GetString("BtnSearch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Set active.
+        /// </summary>
+        public static string BtnSetDrinkActive {
+            get {
+                return ResourceManager.GetString("BtnSetDrinkActive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Set inactive.
+        /// </summary>
+        public static string BtnSetDrinkInactive {
+            get {
+                return ResourceManager.GetString("BtnSetDrinkInactive", resourceCulture);
             }
         }
         
@@ -444,6 +489,15 @@ namespace CoffeeLoyalty.Core.resources {
         public static string CustomerUpdateFailed {
             get {
                 return ResourceManager.GetString("CustomerUpdateFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Are you sure you want to activate this drink?.
+        /// </summary>
+        public static string DlgConfirmActivateDrink {
+            get {
+                return ResourceManager.GetString("DlgConfirmActivateDrink", resourceCulture);
             }
         }
         
@@ -853,6 +907,42 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The changes were saved, but the drink catalog could not be refreshed..
+        /// </summary>
+        public static string ErrorDrinkCatalogRefreshFailed {
+            get {
+                return ResourceManager.GetString("ErrorDrinkCatalogRefreshFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The selected image is invalid or cannot be opened..
+        /// </summary>
+        public static string ErrorDrinkImageInvalid {
+            get {
+                return ResourceManager.GetString("ErrorDrinkImageInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The selected image could not be saved..
+        /// </summary>
+        public static string ErrorDrinkImageSaveFailed {
+            get {
+                return ResourceManager.GetString("ErrorDrinkImageSaveFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The drink operation could not be completed..
+        /// </summary>
+        public static string ErrorDrinkOperationFailed {
+            get {
+                return ResourceManager.GetString("ErrorDrinkOperationFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Insufficient bonus balance..
         /// </summary>
         public static string ErrorInsufficientBonuses {
@@ -1186,6 +1276,15 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to mage files (.png;.jpg;.jpeg)|.png;.jpg;.jpeg.
+        /// </summary>
+        public static string FilterDrinkImageFiles {
+            get {
+                return ResourceManager.GetString("FilterDrinkImageFiles", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to All activities.
         /// </summary>
         public static string HintAllActivities {
@@ -1222,6 +1321,15 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Search drinks....
+        /// </summary>
+        public static string HintSearchDrinks {
+            get {
+                return ResourceManager.GetString("HintSearchDrinks", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Unauthenticated.
         /// </summary>
         public static string JsonTransferUnauthenticated {
@@ -1236,6 +1344,24 @@ namespace CoffeeLoyalty.Core.resources {
         public static string LblActionType {
             get {
                 return ResourceManager.GetString("LblActionType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All types.
+        /// </summary>
+        public static string LblAllDrinkTypes {
+            get {
+                return ResourceManager.GetString("LblAllDrinkTypes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Available for sale.
+        /// </summary>
+        public static string LblAvailableForSale {
+            get {
+                return ResourceManager.GetString("LblAvailableForSale", resourceCulture);
             }
         }
         
@@ -1402,11 +1528,47 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Drinks: {0}.
+        /// </summary>
+        public static string LblDrinkCount {
+            get {
+                return ResourceManager.GetString("LblDrinkCount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Drink image.
+        /// </summary>
+        public static string LblDrinkImage {
+            get {
+                return ResourceManager.GetString("LblDrinkImage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Drink name.
+        /// </summary>
+        public static string LblDrinkName {
+            get {
+                return ResourceManager.GetString("LblDrinkName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Drinks.
         /// </summary>
         public static string LblDrinks {
             get {
                 return ResourceManager.GetString("LblDrinks", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Drink type.
+        /// </summary>
+        public static string LblDrinkType {
+            get {
+                return ResourceManager.GetString("LblDrinkType", resourceCulture);
             }
         }
         
@@ -1533,6 +1695,15 @@ namespace CoffeeLoyalty.Core.resources {
         public static string LblPrice {
             get {
                 return ResourceManager.GetString("LblPrice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Price (€).
+        /// </summary>
+        public static string LblPriceEuro {
+            get {
+                return ResourceManager.GetString("LblPriceEuro", resourceCulture);
             }
         }
         
@@ -1996,11 +2167,38 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Loading drink catalog....
+        /// </summary>
+        public static string MsgLoadingDrinkCatalog {
+            get {
+                return ResourceManager.GetString("MsgLoadingDrinkCatalog", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Default image.
+        /// </summary>
+        public static string MsgNoDrinkImageSelected {
+            get {
+                return ResourceManager.GetString("MsgNoDrinkImageSelected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to No results found..
         /// </summary>
         public static string MsgNoResults {
             get {
                 return ResourceManager.GetString("MsgNoResults", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The cart was updated to reflect the current drink catalog. Review the items and total before checkout..
+        /// </summary>
+        public static string MsgPosCartCatalogUpdated {
+            get {
+                return ResourceManager.GetString("MsgPosCartCatalogUpdated", resourceCulture);
             }
         }
         
@@ -2446,6 +2644,15 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Drink menu.
+        /// </summary>
+        public static string TitleDrinkMenu {
+            get {
+                return ResourceManager.GetString("TitleDrinkMenu", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Drinks.
         /// </summary>
         public static string TitleDrinks {
@@ -2460,6 +2667,15 @@ namespace CoffeeLoyalty.Core.resources {
         public static string TitleEditCustomer {
             get {
                 return ResourceManager.GetString("TitleEditCustomer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit drink.
+        /// </summary>
+        public static string TitleEditDrink {
+            get {
+                return ResourceManager.GetString("TitleEditDrink", resourceCulture);
             }
         }
         
@@ -2527,6 +2743,15 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to New drink.
+        /// </summary>
+        public static string TitleNewDrink {
+            get {
+                return ResourceManager.GetString("TitleNewDrink", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to CoffeeLoyalty — Purchase completed!.
         /// </summary>
         public static string TitlePurchaseConfirmation {
@@ -2541,6 +2766,15 @@ namespace CoffeeLoyalty.Core.resources {
         public static string TitlePurchaseSuccess {
             get {
                 return ResourceManager.GetString("TitlePurchaseSuccess", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select drink image.
+        /// </summary>
+        public static string TitleSelectDrinkImage {
+            get {
+                return ResourceManager.GetString("TitleSelectDrinkImage", resourceCulture);
             }
         }
         
@@ -2730,6 +2964,15 @@ namespace CoffeeLoyalty.Core.resources {
         public static string ValCustomerTimestampInvalid {
             get {
                 return ResourceManager.GetString("ValCustomerTimestampInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter a valid drink price..
+        /// </summary>
+        public static string ValDrinkPriceInvalid {
+            get {
+                return ResourceManager.GetString("ValDrinkPriceInvalid", resourceCulture);
             }
         }
         

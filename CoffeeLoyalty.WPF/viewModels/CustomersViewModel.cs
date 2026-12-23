@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using CoffeeLoyalty.Core.DTOs;
 using CoffeeLoyalty.Core.Enums;
@@ -25,6 +26,16 @@ public sealed class CustomersViewModel : ViewModelBase
     private string? _errorMessage;
     private bool _isBusy;
 
+    private static readonly TimeSpan LiveSearchDelay =
+        TimeSpan.FromMilliseconds(250);
+
+    private CancellationTokenSource? _pendingSearch;
+    private TaskCompletionSource<bool>? _operationCompleted;
+    private bool _searchNeedsRefresh;
+
+    // Exposes completion of the latest scheduled search without blocking the UI.
+    public Task PendingSearchTask { get; private set; } = Task.CompletedTask;
+
     public CustomersViewModel(
         ICustomerService customers,
         IAuthService auth,
@@ -35,7 +46,7 @@ public sealed class CustomersViewModel : ViewModelBase
         _dialogs = dialogs ?? throw new ArgumentNullException(nameof(dialogs));
 
         SearchCommand = new AsyncRelayCommand(
-            _ => RunAsync(() => ReloadCustomersAsync(SelectedCustomer?.Id)),
+            _ => ExecuteSearchAsync(),
             _ => CanRead);
         LoadCardsCommand = new AsyncRelayCommand(
             _ => RunAsync(LoadSelectedCardsAsync),
@@ -66,7 +77,11 @@ public sealed class CustomersViewModel : ViewModelBase
         set
         {
             if (SetProperty(ref _searchQuery, value ?? string.Empty))
+            {
+                _searchNeedsRefresh = true;
+                ScheduleLiveSearch();
                 SearchCommand.RaiseCanExecuteChanged();
+            }
         }
     }
 
@@ -123,10 +138,99 @@ public sealed class CustomersViewModel : ViewModelBase
     // The host can call this when opening the view or changing the employee session.
     public Task LoadAsync() => SearchCommand.ExecuteAsync();
 
+    // A view that is no longer visible must not start a delayed search
+    // while an employee is working in another application section.
+    public void PauseLiveSearch()
+    {
+        CancelPendingSearch();
+    }
+
+    public void ResumeLiveSearch()
+    {
+        if (_searchNeedsRefresh && _pendingSearch is null)
+            ScheduleLiveSearch();
+    }
+
+    private Task ExecuteSearchAsync()
+    {
+        // Clicking Search or pressing Enter bypasses the debounce.
+        CancelPendingSearch();
+        return RunAsync(() => ReloadCustomersAsync(SelectedCustomer?.Id));
+    }
+
+    private void ScheduleLiveSearch()
+    {
+        CancelPendingSearch();
+
+        int? employeeId = _auth.CurrentEmployee?.Id;
+        if (!_auth.HasPermission(UserRole.Cashier) || employeeId is null)
+            return;
+
+        var cancellation = new CancellationTokenSource();
+        _pendingSearch = cancellation;
+        PendingSearchTask = RunDebouncedSearchAsync(cancellation, employeeId.Value);
+    }
+
+    private async Task RunDebouncedSearchAsync(
+        CancellationTokenSource cancellation,
+        int employeeId)
+    {
+        var token = cancellation.Token;
+
+        try
+        {
+            await Task.Delay(LiveSearchDelay, token);
+
+            // Never run parallel Core calls from this ViewModel.
+            // If another operation is still running, wait without blocking typing.
+            while (_operationCompleted is { } operation)
+                await operation.Task.WaitAsync(token);
+
+            token.ThrowIfCancellationRequested();
+
+            if (!ReferenceEquals(_pendingSearch, cancellation) ||
+                !IsSameEmployee(employeeId))
+                return;
+
+            // The Core call is deliberately not cancelled once it starts.
+            // A newer query waits and the old result is ignored if outdated.
+            _pendingSearch = null;
+            await RunAsync(() => ReloadCustomersAsync(SelectedCustomer?.Id));
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // Expected when typing continues, the view closes or logout occurs.
+        }
+        finally
+        {
+            if (ReferenceEquals(_pendingSearch, cancellation))
+                _pendingSearch = null;
+
+            cancellation.Dispose();
+        }
+    }
+
+    private void CancelPendingSearch()
+    {
+        var cancellation = _pendingSearch;
+        _pendingSearch = null;
+        cancellation?.Cancel();
+    }
+
+    private bool IsSameEmployee(int? employeeId)
+    {
+        return employeeId.HasValue &&
+               _auth.HasPermission(UserRole.Cashier) &&
+               _auth.CurrentEmployee?.Id == employeeId;
+    }
+
     public void RefreshPermissions()
     {
         if (!_auth.HasPermission(UserRole.Cashier))
         {
+            CancelPendingSearch();
+            _searchNeedsRefresh = false;
+            SetProperty(ref _searchQuery, string.Empty, nameof(SearchQuery));
             ClearCustomers();
             StatusMessage = null;
             ErrorMessage = null;
@@ -153,6 +257,10 @@ public sealed class CustomersViewModel : ViewModelBase
         if (!CanRead)
             return;
 
+        var completion = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        _operationCompleted = completion;
+
         IsBusy = true;
         StatusMessage = null;
         ErrorMessage = null;
@@ -168,9 +276,19 @@ public sealed class CustomersViewModel : ViewModelBase
         }
         finally
         {
-            IsBusy = false;
-            if (!_auth.HasPermission(UserRole.Cashier))
-                RefreshPermissions();
+            try
+            {
+                IsBusy = false;
+                if (!_auth.HasPermission(UserRole.Cashier))
+                    RefreshPermissions();
+            }
+            finally
+            {
+                if (ReferenceEquals(_operationCompleted, completion))
+                    _operationCompleted = null;
+
+                completion.TrySetResult(true);
+            }
         }
     }
 
@@ -178,12 +296,17 @@ public sealed class CustomersViewModel : ViewModelBase
     private async Task ReloadCustomersAsync(int? preferredId)
     {
         string query = SearchQuery.Trim();
+        int? employeeId = _auth.CurrentEmployee?.Id;
         var result = query.Length == 0
             ? await _customers.GetAllCustomersAsync()
             : await _customers.SearchCustomersAsync(query);
 
-        if (!_auth.HasPermission(UserRole.Cashier))
+        // Discard data from a previous query or an ended employee session.
+        if (!IsSameEmployee(employeeId) ||
+            !string.Equals(query, SearchQuery.Trim(), StringComparison.Ordinal))
             return;
+
+        _searchNeedsRefresh = false;
 
         if (!Succeeded(result))
         {

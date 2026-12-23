@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
@@ -59,6 +60,8 @@ public sealed class CashierViewModel : ViewModelBase
 
     private bool _isBusy;
     private bool _isDrinkCatalogLoaded;
+    private bool _requiresCatalogRefresh;
+    private bool _isReconcilingCart;
 
     private string? _statusMessage;
     private string? _errorMessage;
@@ -178,9 +181,12 @@ public sealed class CashierViewModel : ViewModelBase
             OnPropertyChanged(nameof(HasCartItems));
             OnPropertyChanged(nameof(Subtotal));
 
-            RecalculateTotals();
+            if (!_isReconcilingCart)
+            {
+                RecalculateTotals();
 
-            RefreshCommands();
+                RefreshCommands();
+            }
         };
 
         // Default drink filter.
@@ -368,6 +374,7 @@ public sealed class CashierViewModel : ViewModelBase
 
     public bool CanCheckout =>
         CanOperate &&
+        !_requiresCatalogRefresh &&
         HasCartItems &&
         !HasRejectedCustomer;
 
@@ -642,6 +649,17 @@ public sealed class CashierViewModel : ViewModelBase
         return LoadAsync();
     }
 
+    // Called after a committed catalog change in the manager screen.
+    // Preserve the draft purchase but prohibit checkout until refreshed.
+    public void InvalidateDrinkCatalog()
+    {
+        _requiresCatalogRefresh = true;
+
+        ClearDrinkCatalog();
+
+        RefreshCommands();
+    }
+
     // ==========================================
     // DRINK CATALOG LOADING
     // ==========================================
@@ -649,11 +667,11 @@ public sealed class CashierViewModel : ViewModelBase
     private async Task LoadDrinksAsync()
     {
         _isDrinkCatalogLoaded = false;
+        _requiresCatalogRefresh = true;
 
         int? employeeId = EmployeeId;
 
-        var result =
-            await _drinkService.GetAvailableDrinksAsync();
+        var result = await GetAvailableDrinksForReloadAsync();
 
         if (!IsSameEmployee(employeeId))
             return;
@@ -686,12 +704,86 @@ public sealed class CashierViewModel : ViewModelBase
 
         OnPropertyChanged(nameof(HasAvailableDrinks));
 
-        if (!HasAvailableDrinks)
-            StatusMessage = CoreResources.MsgNoResults;
+        ReconcileCartWithCatalog();
 
         _isDrinkCatalogLoaded = true;
+        _requiresCatalogRefresh = false;
+
+        if (!HasAvailableDrinks && StatusMessage is null)
+            StatusMessage = CoreResources.MsgNoResults;
 
         RefreshCommands();
+    }
+
+    private async Task<OperationResult<IReadOnlyList<Drink>>>
+        GetAvailableDrinksForReloadAsync()
+    {
+        try
+        {
+            return await _drinkService.GetAvailableDrinksAsync();
+        }
+        catch
+        {
+            ClearDrinkCatalog();
+            throw;
+        }
+    }
+
+    // Keep quantities of available drinks and reflect the current catalog.
+    // Calculate totals once, after all cart lines have been reconciled.
+    private void ReconcileCartWithCatalog()
+    {
+        bool cartChanged = false;
+
+        _isReconcilingCart = true;
+        try
+        {
+            for (int index = CartItems.Count - 1; index >= 0; index--)
+            {
+                CartItem existingItem = CartItems[index];
+
+                Drink? currentDrink = AvailableDrinks.FirstOrDefault(
+                    drink => drink.Id == existingItem.Drink.Id &&
+                             drink.IsActive);
+
+                if (currentDrink is null)
+                {
+                    CartItems.RemoveAt(index);
+                    cartChanged = true;
+                    continue;
+                }
+
+                Drink previousDrink = existingItem.Drink;
+
+                if (previousDrink.DrinkName == currentDrink.DrinkName &&
+                    previousDrink.DrinkPrice == currentDrink.DrinkPrice &&
+                    previousDrink.DrinkType == currentDrink.DrinkType &&
+                    previousDrink.DrinkImageLink == currentDrink.DrinkImageLink &&
+                    previousDrink.IsActive == currentDrink.IsActive)
+                {
+                    continue;
+                }
+
+                CartItems[index] = new CartItem(
+                    currentDrink,
+                    existingItem.Quantity);
+
+                cartChanged = true;
+            }
+        }
+        finally
+        {
+            _isReconcilingCart = false;
+
+            if (cartChanged)
+            {
+                RecalculateTotals();
+                RefreshCommands();
+            }
+        }
+
+        if (cartChanged)
+            StatusMessage = CoreResources.MsgPosCartCatalogUpdated;
     }
 
     // ==========================================
@@ -1491,6 +1583,7 @@ public sealed class CashierViewModel : ViewModelBase
             ResetCustomerState();
 
             ClearDrinkCatalog();
+            _requiresCatalogRefresh = false;
 
             ResetCartState();
 

@@ -1,0 +1,863 @@
+﻿<UserControl x:Class="CoffeeLoyalty.WPF.Views.DrinksView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:res="clr-namespace:CoffeeLoyalty.Core.resources;assembly=CoffeeLoyalty.Core"
+             xmlns:views="clr-namespace:CoffeeLoyalty.WPF.Views"
+             xmlns:vm="clr-namespace:CoffeeLoyalty.WPF.ViewModels"
+             xmlns:conv="clr-namespace:CoffeeLoyalty.WPF.Converters"
+             xmlns:lucide="http://lucide.net/wpf"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:DrinksViewModel,
+                                             IsDesignTimeCreatable=False}"
+             d:DesignWidth="1040"
+             d:DesignHeight="700"
+             Background="{DynamicResource CreamBrush}"
+             Foreground="{DynamicResource EspressoBrush}"
+             FontFamily="Segoe UI"
+             FontSize="14"
+             Language="en-IE"
+             UseLayoutRounding="True"
+             SnapsToDevicePixels="True">
+
+    <UserControl.Resources>
+
+        <!-- ========================================== -->
+        <!-- CONVERTERS                                 -->
+        <!-- ========================================== -->
+
+        <conv:DrinkImageConverter
+            x:Key="DrinkImageConverter" />
+
+        <BooleanToVisibilityConverter
+            x:Key="BooleanToVisibility" />
+
+        <!-- ========================================== -->
+        <!-- TOOLBAR BUTTON STYLES                      -->
+        <!-- ========================================== -->
+
+        <Style x:Key="DrinkPrimaryButtonStyle"
+               TargetType="Button"
+               BasedOn="{StaticResource PrimaryButtonStyle}">
+
+            <Setter Property="Height"
+                    Value="38" />
+
+            <Setter Property="MinHeight"
+                    Value="0" />
+
+            <Setter Property="Padding"
+                    Value="12,5" />
+
+            <Setter Property="FontSize"
+                    Value="13" />
+
+        </Style>
+
+        <Style x:Key="DrinkSecondaryButtonStyle"
+               TargetType="Button"
+               BasedOn="{StaticResource SecondaryButtonStyle}">
+
+            <Setter Property="Height"
+                    Value="38" />
+
+            <Setter Property="MinHeight"
+                    Value="0" />
+
+            <Setter Property="Padding"
+                    Value="11,5" />
+
+            <Setter Property="FontSize"
+                    Value="13" />
+
+        </Style>
+
+        <!-- ========================================== -->
+        <!-- DATAGRID HEADER STYLE                      -->
+        <!-- ========================================== -->
+
+        <Style x:Key="DrinkColumnHeaderStyle"
+               TargetType="DataGridColumnHeader">
+
+            <Setter Property="Background"
+                    Value="{DynamicResource LatteBrush}" />
+
+            <Setter Property="Foreground"
+                    Value="{DynamicResource EspressoBrush}" />
+
+            <Setter Property="FontSize"
+                    Value="13" />
+
+            <Setter Property="FontWeight"
+                    Value="SemiBold" />
+
+            <Setter Property="Height"
+                    Value="38" />
+
+            <Setter Property="Padding"
+                    Value="12,0" />
+
+            <Setter Property="VerticalContentAlignment"
+                    Value="Center" />
+
+            <Setter Property="BorderBrush"
+                    Value="{DynamicResource LatteHoverBrush}" />
+
+            <Setter Property="BorderThickness"
+                    Value="0,0,0,1" />
+
+        </Style>
+
+        <!-- ========================================== -->
+        <!-- DATAGRID ROW STYLE                         -->
+        <!-- ========================================== -->
+
+        <Style x:Key="DrinkRowStyle"
+               TargetType="DataGridRow">
+
+            <Setter Property="Height"
+                    Value="55" />
+
+            <Setter Property="Foreground"
+                    Value="{DynamicResource EspressoBrush}" />
+
+            <Setter Property="Background"
+                    Value="{DynamicResource MilkBrush}" />
+
+            <Style.Triggers>
+
+                <!-- Alternating rows -->
+
+                <Trigger Property="AlternationIndex"
+                         Value="1">
+
+                    <Setter Property="Background"
+                            Value="#FCF8F3" />
+
+                </Trigger>
+
+                <!-- Hover -->
+
+                <Trigger Property="IsMouseOver"
+                         Value="True">
+
+                    <Setter Property="Background"
+                            Value="{DynamicResource CreamBrush}" />
+
+                </Trigger>
+
+                <!-- Selected row -->
+
+                <Trigger Property="IsSelected"
+                         Value="True">
+
+                    <Setter Property="Background"
+                            Value="{DynamicResource LatteHoverBrush}" />
+
+                    <Setter Property="Foreground"
+                            Value="{DynamicResource EspressoBrush}" />
+
+                </Trigger>
+
+            </Style.Triggers>
+
+        </Style>
+
+        <!-- ========================================== -->
+        <!-- DATAGRID CELL STYLE                        -->
+        <!-- ========================================== -->
+
+        <Style x:Key="DrinkCellStyle"
+               TargetType="DataGridCell">
+
+            <Setter Property="Background"
+                    Value="Transparent" />
+
+            <Setter Property="Foreground"
+                    Value="{DynamicResource EspressoBrush}" />
+
+            <Setter Property="BorderThickness"
+                    Value="0" />
+
+            <Setter Property="Padding"
+                    Value="0" />
+
+            <Setter Property="VerticalContentAlignment"
+                    Value="Center" />
+
+            <Setter Property="Template">
+
+                <Setter.Value>
+
+                    <ControlTemplate TargetType="DataGridCell">
+
+                        <Border Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}"
+                                SnapsToDevicePixels="True">
+
+                            <ContentPresenter
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Center" />
+
+                        </Border>
+
+                    </ControlTemplate>
+
+                </Setter.Value>
+
+            </Setter>
+
+        </Style>
+
+    </UserControl.Resources>
+
+    <!-- ============================================== -->
+    <!-- MAIN LAYOUT                                    -->
+    <!-- ============================================== -->
+
+    <Grid Margin="16">
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- ============================================== -->
+        <!-- PAGE HEADER                                    -->
+        <!-- ============================================== -->
+
+        <views:SectionHeader Grid.Row="0"
+                             Margin="0,0,0,14"
+                             SectionTitle="{x:Static res:CoreResources.TitleDrinkMenu}" />
+
+        <!-- ============================================== -->
+        <!-- TOOLBAR                                        -->
+        <!-- ============================================== -->
+
+        <!-- WrapPanel keeps the toolbar usable
+             when the available window width decreases. -->
+
+        <WrapPanel Grid.Row="1"
+                   Orientation="Horizontal"
+                   Margin="0,0,0,8"
+                   Visibility="{Binding IsManager,
+                                        Converter={StaticResource BooleanToVisibility}}">
+
+            <!-- Add drink -->
+
+            <Button Style="{StaticResource DrinkPrimaryButtonStyle}"
+                    Command="{Binding AddDrinkCommand}"
+                    Margin="0,0,7,6">
+
+                <StackPanel Orientation="Horizontal">
+
+                    <lucide:LucideIcon Kind="Plus"
+                                       Size="17"
+                                       StrokeThickness="1.8"
+                                       Stroke="{DynamicResource MilkBrush}"
+                                       Margin="0,0,6,0" />
+
+                    <TextBlock Text="{x:Static res:CoreResources.BtnAddDrink}"
+                               VerticalAlignment="Center" />
+
+                </StackPanel>
+
+            </Button>
+
+            <!-- Edit drink -->
+
+            <Button Style="{StaticResource DrinkSecondaryButtonStyle}"
+                    Command="{Binding EditDrinkCommand}"
+                    Margin="0,0,7,6">
+
+                <StackPanel Orientation="Horizontal">
+
+                    <lucide:LucideIcon Kind="Pencil"
+                                       Size="16"
+                                       StrokeThickness="1.8"
+                                       Stroke="{DynamicResource CoffeePrimaryBrush}"
+                                       Margin="0,0,6,0" />
+
+                    <TextBlock Text="{x:Static res:CoreResources.BtnEdit}"
+                               VerticalAlignment="Center" />
+
+                </StackPanel>
+
+            </Button>
+
+            <!-- Activate drink -->
+
+            <Button Style="{StaticResource DrinkSecondaryButtonStyle}"
+                    Command="{Binding ActivateDrinkCommand}"
+                    Margin="0,0,7,6">
+
+                <StackPanel Orientation="Horizontal">
+
+                    <lucide:LucideIcon Kind="Check"
+                                       Size="17"
+                                       StrokeThickness="2"
+                                       Stroke="{DynamicResource SuccessBrush}"
+                                       Margin="0,0,6,0" />
+
+                    <TextBlock Text="{x:Static res:CoreResources.BtnSetDrinkActive}"
+                               VerticalAlignment="Center" />
+
+                </StackPanel>
+
+            </Button>
+
+            <!-- Deactivate drink -->
+
+            <Button Style="{StaticResource DrinkSecondaryButtonStyle}"
+                    Command="{Binding DeactivateDrinkCommand}"
+                    Margin="0,0,14,6">
+
+                <StackPanel Orientation="Horizontal">
+
+                    <lucide:LucideIcon Kind="Ban"
+                                       Size="16"
+                                       StrokeThickness="1.8"
+                                       Stroke="{DynamicResource ErrorBrush}"
+                                       Margin="0,0,6,0" />
+
+                    <TextBlock Text="{x:Static res:CoreResources.BtnSetDrinkInactive}"
+                               VerticalAlignment="Center" />
+
+                </StackPanel>
+
+            </Button>
+
+            <!-- ========================================== -->
+            <!-- SEARCH                                     -->
+            <!-- ========================================== -->
+
+            <Border Width="210"
+                    Height="38"
+                    Background="{DynamicResource MilkBrush}"
+                    BorderBrush="{DynamicResource LatteBrush}"
+                    BorderThickness="1"
+                    CornerRadius="7"
+                    Margin="0,0,12,6"
+                    IsEnabled="{Binding CanManageDrinks}">
+
+                <Grid>
+
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="36" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Search input -->
+
+                    <TextBox x:Name="SearchBox"
+                             Grid.Column="0"
+                             Text="{Binding SearchQuery,
+                                            Mode=TwoWay,
+                                            UpdateSourceTrigger=PropertyChanged}"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             Foreground="{DynamicResource EspressoBrush}"
+                             Padding="10,5"
+                             FontSize="13"
+                             VerticalContentAlignment="Center"
+                             AutomationProperties.Name="{x:Static res:CoreResources.HintSearchDrinks}">
+
+                        <TextBox.InputBindings>
+
+                            <KeyBinding Key="Enter"
+                                        Command="{Binding SearchCommand}" />
+
+                        </TextBox.InputBindings>
+
+                    </TextBox>
+
+                    <!-- Search placeholder -->
+
+                    <TextBlock Grid.Column="0"
+                               Text="{x:Static res:CoreResources.HintSearchDrinks}"
+                               Foreground="{DynamicResource MutedTextBrush}"
+                               FontSize="12"
+                               VerticalAlignment="Center"
+                               IsHitTestVisible="False"
+                               Margin="10,0">
+
+                        <TextBlock.Style>
+
+                            <Style TargetType="TextBlock">
+
+                                <Setter Property="Visibility"
+                                        Value="Collapsed" />
+
+                                <Style.Triggers>
+
+                                    <DataTrigger Binding="{Binding Text,
+                                                                   ElementName=SearchBox}"
+                                                 Value="">
+
+                                        <Setter Property="Visibility"
+                                                Value="Visible" />
+
+                                    </DataTrigger>
+
+                                </Style.Triggers>
+
+                            </Style>
+
+                        </TextBlock.Style>
+
+                    </TextBlock>
+
+                    <!-- Search action -->
+
+                    <Button Grid.Column="1"
+                            Style="{StaticResource DrinkPrimaryButtonStyle}"
+                            Command="{Binding SearchCommand}"
+                            AutomationProperties.Name="{x:Static res:CoreResources.BtnSearch}"
+                            ToolTip="{x:Static res:CoreResources.BtnSearch}"
+                            Width="34"
+                            Height="34"
+                            Padding="0"
+                            Margin="0,1,1,1">
+
+                        <lucide:LucideIcon Kind="Search"
+                                           Size="18"
+                                           StrokeThickness="1.9"
+                                           Stroke="{DynamicResource MilkBrush}" />
+
+                    </Button>
+
+                </Grid>
+
+            </Border>
+
+            <!-- ========================================== -->
+            <!-- DRINK TYPE FILTER                          -->
+            <!-- ========================================== -->
+
+            <StackPanel Orientation="Horizontal"
+                        Height="38"
+                        Margin="0,0,0,6"
+                        VerticalAlignment="Center">
+
+                <TextBlock Text="{x:Static res:CoreResources.LblType}"
+                           FontSize="13"
+                           VerticalAlignment="Center"
+                           Margin="0,0,6,0" />
+
+                <ComboBox Style="{StaticResource CoffeeComboBoxStyle}"
+                          ItemsSource="{Binding DrinkTypes}"
+                          SelectedItem="{Binding SelectedTypeFilter,
+                                                 Mode=TwoWay}"
+                          DisplayMemberPath="DisplayName"
+                          IsEnabled="{Binding CanManageDrinks}"
+                          Width="132"
+                          Height="38"
+                          AutomationProperties.Name="{x:Static res:CoreResources.LblType}" />
+
+            </StackPanel>
+
+        </WrapPanel>
+
+        <!-- ============================================== -->
+        <!-- DRINK CATALOG TABLE                            -->
+        <!-- ============================================== -->
+
+        <Border Grid.Row="2"
+                Background="{DynamicResource MilkBrush}"
+                BorderBrush="{DynamicResource LatteBrush}"
+                BorderThickness="1"
+                CornerRadius="9"
+                ClipToBounds="True">
+
+            <Grid>
+
+                <DataGrid ItemsSource="{Binding Drinks}"
+                          SelectedItem="{Binding SelectedDrink,
+                                                 Mode=TwoWay}"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          CanUserAddRows="False"
+                          CanUserDeleteRows="False"
+                          CanUserResizeRows="False"
+                          CanUserReorderColumns="False"
+                          CanUserSortColumns="False"
+                          HeadersVisibility="Column"
+                          RowHeaderWidth="0"
+                          SelectionMode="Single"
+                          SelectionUnit="FullRow"
+                          AlternationCount="2"
+                          GridLinesVisibility="Horizontal"
+                          HorizontalGridLinesBrush="{DynamicResource LatteBrush}"
+                          BorderThickness="0"
+                          Background="{DynamicResource MilkBrush}"
+                          Foreground="{DynamicResource EspressoBrush}"
+                          RowStyle="{StaticResource DrinkRowStyle}"
+                          ColumnHeaderStyle="{StaticResource DrinkColumnHeaderStyle}"
+                          CellStyle="{StaticResource DrinkCellStyle}"
+                          ScrollViewer.VerticalScrollBarVisibility="Auto"
+                          ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                          EnableRowVirtualization="True"
+                          EnableColumnVirtualization="True">
+
+                    <DataGrid.Columns>
+
+                        <!-- ============================== -->
+                        <!-- DRINK IMAGE AND NAME            -->
+                        <!-- ============================== -->
+
+                        <DataGridTemplateColumn
+                            Header="{x:Static res:CoreResources.LblDrink}"
+                            Width="2.2*"
+                            MinWidth="190">
+
+                            <DataGridTemplateColumn.CellTemplate>
+
+                                <DataTemplate>
+
+                                    <Grid Margin="12,0">
+
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="58" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <Border Grid.Column="0"
+                                                Width="48"
+                                                Height="43"
+                                                CornerRadius="6"
+                                                Background="{DynamicResource CreamBrush}"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center">
+
+                                            <Image Source="{Binding DrinkImageLink,
+                                                                    Converter={StaticResource DrinkImageConverter}}"
+                                                   Width="43"
+                                                   Height="39"
+                                                   Stretch="Uniform"
+                                                   VerticalAlignment="Center"
+                                                   HorizontalAlignment="Center" />
+
+                                        </Border>
+
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding DrinkName}"
+                                                   FontSize="14"
+                                                   FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   ToolTip="{Binding DrinkName}"
+                                                   VerticalAlignment="Center"
+                                                   Margin="3,0,0,0" />
+
+                                    </Grid>
+
+                                </DataTemplate>
+
+                            </DataGridTemplateColumn.CellTemplate>
+
+                        </DataGridTemplateColumn>
+
+                        <!-- ============================== -->
+                        <!-- DRINK TYPE                     -->
+                        <!-- ============================== -->
+
+                        <DataGridTemplateColumn
+                            Header="{x:Static res:CoreResources.LblType}"
+                            Width="1.1*"
+                            MinWidth="95">
+
+                            <DataGridTemplateColumn.CellTemplate>
+
+                                <DataTemplate>
+
+                                    <TextBlock Text="{Binding DrinkType}"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis"
+                                               ToolTip="{Binding DrinkType}"
+                                               Margin="12,0" />
+
+                                </DataTemplate>
+
+                            </DataGridTemplateColumn.CellTemplate>
+
+                        </DataGridTemplateColumn>
+
+                        <!-- ============================== -->
+                        <!-- PRICE                          -->
+                        <!-- ============================== -->
+
+                        <DataGridTemplateColumn
+                            Header="{x:Static res:CoreResources.LblPrice}"
+                            Width="110">
+
+                            <DataGridTemplateColumn.CellTemplate>
+
+                                <DataTemplate>
+
+                                    <TextBlock Text="{Binding DrinkPrice,
+                                                              StringFormat='€{0:0.00}'}"
+                                               FontWeight="SemiBold"
+                                               VerticalAlignment="Center"
+                                               Margin="12,0" />
+
+                                </DataTemplate>
+
+                            </DataGridTemplateColumn.CellTemplate>
+
+                        </DataGridTemplateColumn>
+
+                        <!-- ============================== -->
+                        <!-- AVAILABILITY STATUS            -->
+                        <!-- ============================== -->
+
+                        <DataGridTemplateColumn
+                            Header="{x:Static res:CoreResources.LblStatus}"
+                            Width="140">
+
+                            <DataGridTemplateColumn.CellTemplate>
+
+                                <DataTemplate>
+
+                                    <StackPanel Orientation="Horizontal"
+                                                VerticalAlignment="Center"
+                                                Margin="12,0">
+
+                                        <!-- Status indicator -->
+
+                                        <Ellipse Width="9"
+                                                 Height="9"
+                                                 VerticalAlignment="Center"
+                                                 Margin="0,0,8,0">
+
+                                            <Ellipse.Style>
+
+                                                <Style TargetType="Ellipse">
+
+                                                    <Setter Property="Fill"
+                                                            Value="{DynamicResource ErrorBrush}" />
+
+                                                    <Style.Triggers>
+
+                                                        <DataTrigger Binding="{Binding IsActive}"
+                                                                     Value="True">
+
+                                                            <Setter Property="Fill"
+                                                                    Value="{DynamicResource SuccessBrush}" />
+
+                                                        </DataTrigger>
+
+                                                    </Style.Triggers>
+
+                                                </Style>
+
+                                            </Ellipse.Style>
+
+                                        </Ellipse>
+
+                                        <!-- Status text -->
+
+                                        <TextBlock VerticalAlignment="Center"
+                                                   FontSize="13">
+
+                                            <TextBlock.Style>
+
+                                                <Style TargetType="TextBlock">
+
+                                                    <Setter Property="Text"
+                                                            Value="{x:Static res:CoreResources.StatusInactive}" />
+
+                                                    <Setter Property="Foreground"
+                                                            Value="{DynamicResource ErrorBrush}" />
+
+                                                    <Style.Triggers>
+
+                                                        <DataTrigger Binding="{Binding IsActive}"
+                                                                     Value="True">
+
+                                                            <Setter Property="Text"
+                                                                    Value="{x:Static res:CoreResources.StatusActive}" />
+
+                                                            <Setter Property="Foreground"
+                                                                    Value="{DynamicResource SuccessBrush}" />
+
+                                                        </DataTrigger>
+
+                                                    </Style.Triggers>
+
+                                                </Style>
+
+                                            </TextBlock.Style>
+
+                                        </TextBlock>
+
+                                    </StackPanel>
+
+                                </DataTemplate>
+
+                            </DataGridTemplateColumn.CellTemplate>
+
+                        </DataGridTemplateColumn>
+
+                    </DataGrid.Columns>
+
+                </DataGrid>
+
+                <!-- ====================================== -->
+                <!-- EMPTY CATALOG STATE                    -->
+                <!-- ====================================== -->
+
+                <StackPanel HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            IsHitTestVisible="False">
+
+                    <StackPanel.Style>
+
+                        <Style TargetType="StackPanel">
+
+                            <Setter Property="Visibility"
+                                    Value="Collapsed" />
+
+                            <Style.Triggers>
+
+                                <MultiDataTrigger>
+
+                                    <MultiDataTrigger.Conditions>
+
+                                        <Condition Binding="{Binding IsEmpty}"
+                                                   Value="True" />
+
+                                        <Condition Binding="{Binding IsCatalogLoaded}"
+                                                   Value="True" />
+
+                                        <Condition Binding="{Binding IsBusy}"
+                                                   Value="False" />
+
+                                        <Condition Binding="{Binding HasError}"
+                                                   Value="False" />
+
+                                    </MultiDataTrigger.Conditions>
+
+                                    <Setter Property="Visibility"
+                                            Value="Visible" />
+
+                                </MultiDataTrigger>
+
+                            </Style.Triggers>
+
+                        </Style>
+
+                    </StackPanel.Style>
+
+                    <lucide:LucideIcon Kind="Coffee"
+                                       Size="38"
+                                       StrokeThickness="1.5"
+                                       Stroke="{DynamicResource MutedTextBrush}"
+                                       HorizontalAlignment="Center"
+                                       Margin="0,0,0,10" />
+
+                    <TextBlock Text="{x:Static res:CoreResources.MsgNoResults}"
+                               Foreground="{DynamicResource MutedTextBrush}"
+                               FontSize="13"
+                               HorizontalAlignment="Center" />
+
+                </StackPanel>
+
+                <!-- ====================================== -->
+                <!-- BUSY OVERLAY                           -->
+                <!-- ====================================== -->
+
+                <Border Background="#DFFFFFFF"
+                        Visibility="{Binding IsBusy,
+                                             Converter={StaticResource BooleanToVisibility}}">
+
+                    <StackPanel HorizontalAlignment="Center"
+                                VerticalAlignment="Center">
+
+                        <ProgressBar Width="120"
+                                     Height="5"
+                                     IsIndeterminate="True"
+                                     Foreground="{DynamicResource CoffeePrimaryBrush}"
+                                     Margin="0,0,0,10" />
+
+                        <TextBlock Text="{x:Static res:CoreResources.MsgLoadingDrinkCatalog}"
+                                   Foreground="{DynamicResource MutedTextBrush}"
+                                   FontSize="13"
+                                   HorizontalAlignment="Center" />
+
+                    </StackPanel>
+
+                </Border>
+
+            </Grid>
+
+        </Border>
+
+        <!-- ============================================== -->
+        <!-- FOOTER AND STATUS FEEDBACK                     -->
+        <!-- ============================================== -->
+
+        <Grid Grid.Row="3"
+              Margin="1,11,1,0">
+
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Operation messages -->
+
+            <StackPanel Grid.Column="0">
+
+                <TextBlock Text="{Binding StatusMessage}"
+                           FontSize="12"
+                           Foreground="{DynamicResource SuccessBrush}"
+                           TextWrapping="Wrap">
+
+                    <TextBlock.Style>
+
+                        <Style TargetType="TextBlock">
+
+                            <Style.Triggers>
+
+                                <DataTrigger Binding="{Binding StatusMessage}"
+                                             Value="{x:Null}">
+
+                                    <Setter Property="Visibility"
+                                            Value="Collapsed" />
+
+                                </DataTrigger>
+
+                            </Style.Triggers>
+
+                        </Style>
+
+                    </TextBlock.Style>
+
+                </TextBlock>
+
+                <TextBlock Text="{Binding ErrorMessage}"
+                           FontSize="12"
+                           Foreground="{DynamicResource ErrorBrush}"
+                           TextWrapping="Wrap"
+                           Visibility="{Binding HasError,
+                                                Converter={StaticResource BooleanToVisibility}}" />
+
+            </StackPanel>
+
+            <!-- Visible drink count -->
+
+            <TextBlock Grid.Column="1"
+                       Text="{Binding VisibleDrinkCount,
+                                      StringFormat={x:Static res:CoreResources.LblDrinkCount}}"
+                       FontSize="12"
+                       Foreground="{DynamicResource MutedTextBrush}"
+                       VerticalAlignment="Center"
+                       Margin="12,0,0,0" />
+
+        </Grid>
+
+    </Grid>
+
+</UserControl>

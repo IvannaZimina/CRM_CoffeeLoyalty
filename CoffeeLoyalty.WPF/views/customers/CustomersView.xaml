@@ -1,9 +1,10 @@
-<UserControl x:Class="CoffeeLoyalty.WPF.Views.CustomersView"
+﻿<UserControl x:Class="CoffeeLoyalty.WPF.Views.CustomersView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:res="clr-namespace:CoffeeLoyalty.Core.resources;assembly=CoffeeLoyalty.Core"
+             xmlns:views="clr-namespace:CoffeeLoyalty.WPF.Views"
              xmlns:vm="clr-namespace:CoffeeLoyalty.WPF.ViewModels"
              xmlns:lucide="http://lucide.net/wpf"
              mc:Ignorable="d"
@@ -149,7 +150,7 @@
         </DataTemplate>
     </UserControl.Resources>
 
-    <Grid Margin="20">
+    <Grid Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -158,14 +159,9 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
-            <lucide:LucideIcon Kind="UsersRound" Size="29" StrokeThickness="1.8"
-                               Stroke="{DynamicResource CoffeePrimaryBrush}" VerticalAlignment="Center"
-                               Margin="0,0,12,0" />
-            <TextBlock Text="{x:Static res:CoreResources.TitleCustomers}"
-                       FontSize="29" FontWeight="SemiBold" VerticalAlignment="Center"
-                       TextWrapping="Wrap" />
-        </StackPanel>
+        <views:SectionHeader Grid.Row="0"
+                             Margin="0,0,0,14"
+                             SectionTitle="{x:Static res:CoreResources.TitleCustomers}" />
 
         <WrapPanel Grid.Row="1" Margin="0,0,0,5">
             <Button x:Name="AddCustomerButton"
@@ -219,15 +215,6 @@
                         <TextBox.InputBindings>
                             <KeyBinding Key="Enter" Command="{Binding SearchCommand}" />
                         </TextBox.InputBindings>
-                        <TextBox.Style>
-                            <Style TargetType="TextBox">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsBusy}" Value="True">
-                                        <Setter Property="IsEnabled" Value="False" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBox.Style>
                     </TextBox>
                     <TextBlock Text="{x:Static res:CoreResources.HintSearchCustomer}"
                                Foreground="{DynamicResource MutedTextBrush}" VerticalAlignment="Center"

@@ -20,6 +20,7 @@
     <Window.Resources>
 
         <!-- Temporary mapping for unfinished sections -->
+
         <DataTemplate DataType="{x:Type vm:SectionPlaceholderViewModel}">
 
             <views:SectionPlaceholderView />
@@ -27,6 +28,7 @@
         </DataTemplate>
 
         <!-- POS section ViewModel mapping -->
+
         <DataTemplate DataType="{x:Type vm:CashierViewModel}">
 
             <views:CashierView />
@@ -34,33 +36,47 @@
         </DataTemplate>
 
         <!-- Customers section ViewModel mapping -->
+
         <DataTemplate DataType="{x:Type vm:CustomersViewModel}">
 
             <views:CustomersView />
 
         </DataTemplate>
 
+        <!-- Drinks management section mapping -->
+
+        <DataTemplate DataType="{x:Type vm:DrinksViewModel}">
+
+            <views:DrinksView />
+
+        </DataTemplate>
+
     </Window.Resources>
 
     <!-- Main application shell -->
+
     <Grid IsEnabled="{Binding IsShellEnabled}">
 
         <Grid.ColumnDefinitions>
 
             <!-- Persistent sidebar navigation -->
+
             <ColumnDefinition Width="235" />
 
             <!-- Dynamic section content -->
+
             <ColumnDefinition Width="*" />
 
         </Grid.ColumnDefinitions>
 
         <!-- Navigation component -->
+
         <views:NavigationView
             Grid.Column="0"
             IsEnabled="{Binding IsNavigationEnabled}" />
 
         <!-- Active application section -->
+
         <ContentControl Grid.Column="1"
                         Content="{Binding CurrentViewModel}"
                         HorizontalContentAlignment="Stretch"

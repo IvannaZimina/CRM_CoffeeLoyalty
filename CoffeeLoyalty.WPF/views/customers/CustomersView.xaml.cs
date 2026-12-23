@@ -6,21 +6,25 @@ namespace CoffeeLoyalty.WPF.Views;
 
 public partial class CustomersView : UserControl
 {
+    private CustomersViewModel? _activeViewModel;
+
     public CustomersView()
     {
         InitializeComponent();
 
         Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
     }
 
-    // Load customer data when the navigation section is opened.
-    private async void OnLoaded(
-        object sender,
-        RoutedEventArgs e)
+    private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        if (DataContext is CustomersViewModel viewModel)
-        {
-            await viewModel.LoadAsync();
-        }
+        _activeViewModel = DataContext as CustomersViewModel;
+        _activeViewModel?.ResumeLiveSearch();
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        _activeViewModel?.PauseLiveSearch();
+        _activeViewModel = null;
     }
 }

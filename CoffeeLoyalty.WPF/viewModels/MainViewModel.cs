@@ -10,6 +10,7 @@ using CoffeeLoyalty.WPF.Commands;
 namespace CoffeeLoyalty.WPF.ViewModels;
 
 // Defines all application navigation sections.
+
 public enum NavigationSection
 {
     Pos,
@@ -22,13 +23,24 @@ public enum NavigationSection
 
 // Coordinates the main application navigation,
 // employee session, role-based access and logout.
+
 public sealed class MainViewModel : ViewModelBase
 {
+    // ==========================================
+    // DEPENDENCIES
+    // ==========================================
+
     private readonly IAuthService _authService;
 
     private readonly CustomersViewModel _customersViewModel;
 
     private readonly CashierViewModel _cashierViewModel;
+
+    private readonly DrinksViewModel _drinksViewModel;
+
+    // ==========================================
+    // BACKING FIELDS
+    // ==========================================
 
     private NavigationSection _selectedSection;
 
@@ -45,19 +57,27 @@ public sealed class MainViewModel : ViewModelBase
     public MainViewModel(
         IAuthService authService,
         CustomersViewModel customersViewModel,
-        CashierViewModel cashierViewModel)
+        CashierViewModel cashierViewModel,
+        DrinksViewModel drinksViewModel)
     {
         _authService = authService
-            ?? throw new ArgumentNullException(nameof(authService));
+            ?? throw new ArgumentNullException(
+                nameof(authService));
 
         _customersViewModel = customersViewModel
-            ?? throw new ArgumentNullException(nameof(customersViewModel));
+            ?? throw new ArgumentNullException(
+                nameof(customersViewModel));
 
         _cashierViewModel = cashierViewModel
-            ?? throw new ArgumentNullException(nameof(cashierViewModel));
+            ?? throw new ArgumentNullException(
+                nameof(cashierViewModel));
 
-        // Open the implemented POS as the
-        // initial application section.
+        _drinksViewModel = drinksViewModel
+            ?? throw new ArgumentNullException(
+                nameof(drinksViewModel));
+
+        // Open POS as the initial application section.
+
         _selectedSection = NavigationSection.Pos;
 
         _currentViewModel = _cashierViewModel;
@@ -66,12 +86,23 @@ public sealed class MainViewModel : ViewModelBase
             _ => LogoutAsync(),
             _ => CanLogout());
 
-        // Observe customer and POS operation state.
+        // Observe operation state across
+        // all implemented application sections.
+
         _customersViewModel.PropertyChanged +=
             OnChildViewModelPropertyChanged;
 
         _cashierViewModel.PropertyChanged +=
             OnChildViewModelPropertyChanged;
+
+        _drinksViewModel.PropertyChanged +=
+            OnChildViewModelPropertyChanged;
+
+        // Successful drink management operations
+        // invalidate the previously loaded POS catalog.
+
+        _drinksViewModel.CatalogChanged +=
+            OnDrinkCatalogChanged;
     }
 
     // ==========================================
@@ -122,7 +153,9 @@ public sealed class MainViewModel : ViewModelBase
 
         private set
         {
-            if (SetProperty(ref _isLoggingOut, value))
+            if (SetProperty(
+                    ref _isLoggingOut,
+                    value))
             {
                 RefreshOperationAvailability();
             }
@@ -133,20 +166,18 @@ public sealed class MainViewModel : ViewModelBase
         _authService.IsAuthenticated &&
         !IsLoggingOut;
 
-    // Customer or POS operations may be running
-    // independently of the current application section.
+    // Track incompatible operations in
+    // all existing application sections.
+
     public bool IsOperationInProgress =>
         _customersViewModel.IsBusy ||
-        _cashierViewModel.IsBusy;
+        _cashierViewModel.IsBusy ||
+        _drinksViewModel.IsBusy;
 
-    // Disable navigation while an incompatible
-    // operation is in progress.
     public bool IsNavigationEnabled =>
         IsShellEnabled &&
         !IsOperationInProgress;
 
-    // Prevent closing the application during
-    // checkout, customer operations or session cleanup.
     public bool CanCloseWindow =>
         !IsLoggingOut &&
         !IsOperationInProgress;
@@ -186,7 +217,8 @@ public sealed class MainViewModel : ViewModelBase
     public bool CanAccessSettings =>
         IsManager;
 
-    public bool CanNavigate(NavigationSection section)
+    public bool CanNavigate(
+        NavigationSection section)
     {
         if (!IsNavigationEnabled)
             return false;
@@ -225,18 +257,29 @@ public sealed class MainViewModel : ViewModelBase
 
         set
         {
-            // Prevent navigation to unauthorized sections
-            // or during incompatible operations.
+            // Prevent unauthorized navigation
+            // and navigation during busy operations.
+
             if (!CanNavigate(value))
                 return;
 
-            if (SetProperty(ref _selectedSection, value))
+            if (SetProperty(
+                    ref _selectedSection,
+                    value))
             {
                 CurrentViewModel =
                     CreateSectionViewModel(value);
 
                 OnPropertyChanged(
                     nameof(ActiveSectionTitle));
+
+                // Loading remains inside the
+                // corresponding presentation ViewModel.
+
+                if (value == NavigationSection.Drinks)
+                {
+                    _ = EnsureDrinkCatalogLoadedAsync();
+                }
             }
         }
     }
@@ -252,6 +295,40 @@ public sealed class MainViewModel : ViewModelBase
 
     public string ActiveSectionTitle =>
         GetSectionTitle(SelectedSection);
+
+    // ==========================================
+    // DRINK MANAGEMENT LIFECYCLE
+    // ==========================================
+
+    private async Task EnsureDrinkCatalogLoadedAsync()
+    {
+        try
+        {
+            await _drinksViewModel.EnsureLoadedAsync();
+        }
+        catch (Exception exception)
+        {
+            // The child ViewModel owns
+            // user-facing service feedback.
+
+            Trace.TraceError(
+                "Drink catalog initialization failed: {0}",
+                exception.GetType().Name);
+        }
+    }
+
+    private void OnDrinkCatalogChanged(
+        object? sender,
+        EventArgs e)
+    {
+        // Do not immediately reload the hidden POS
+        // while a management operation is running.
+        //
+        // CashierView will reload its catalog
+        // when it is hosted again.
+
+        _cashierViewModel.InvalidateDrinkCatalog();
+    }
 
     // ==========================================
     // LOGOUT COMMAND
@@ -282,6 +359,7 @@ public sealed class MainViewModel : ViewModelBase
             {
                 // Core owns authentication,
                 // session cleanup and audit logging.
+
                 var result =
                     await _authService.LogoutAsync();
 
@@ -300,6 +378,7 @@ public sealed class MainViewModel : ViewModelBase
 
             // Do not open a new login window
             // while the old session remains active.
+
             if (_authService.IsAuthenticated)
             {
                 LogoutErrorMessage =
@@ -308,8 +387,9 @@ public sealed class MainViewModel : ViewModelBase
                 return;
             }
 
-            // Clear state only after the Core session
-            // has actually ended.
+            // Clear presentation state only after
+            // the Core session has actually ended.
+
             ResetNavigationState();
 
             signedOut = true;
@@ -319,8 +399,6 @@ public sealed class MainViewModel : ViewModelBase
             IsLoggingOut = false;
         }
 
-        // Notify the application composition root
-        // after successful session cleanup.
         if (signedOut)
         {
             LogoutSucceeded?.Invoke(
@@ -335,13 +413,14 @@ public sealed class MainViewModel : ViewModelBase
 
     private void ResetNavigationState()
     {
-        // Refresh permissions and clear
-        // employee-specific customer state.
+        // Clear all employee-specific
+        // presentation state.
+
         _customersViewModel.RefreshPermissions();
 
-        // Clear POS cart, customer, bonus,
-        // catalog and purchase-result state.
         _cashierViewModel.RefreshPermissions();
+
+        _drinksViewModel.RefreshPermissions();
 
         SetProperty(
             ref _selectedSection,
@@ -360,8 +439,6 @@ public sealed class MainViewModel : ViewModelBase
 
     private void RefreshSessionProperties()
     {
-        // Refresh employee and role information.
-
         OnPropertyChanged(
             nameof(CurrentEmployeeName));
 
@@ -376,8 +453,6 @@ public sealed class MainViewModel : ViewModelBase
 
         OnPropertyChanged(
             nameof(IsCashier));
-
-        // Refresh navigation permissions.
 
         OnPropertyChanged(
             nameof(CanAccessPos));
@@ -406,10 +481,12 @@ public sealed class MainViewModel : ViewModelBase
         object? sender,
         PropertyChangedEventArgs e)
     {
-        // Both CustomersViewModel and CashierViewModel
-        // expose an IsBusy property.
+        // CustomersViewModel, CashierViewModel and
+        // DrinksViewModel expose an IsBusy property.
+
         if (string.IsNullOrEmpty(e.PropertyName) ||
-            e.PropertyName == nameof(CashierViewModel.IsBusy))
+            e.PropertyName ==
+                nameof(CashierViewModel.IsBusy))
         {
             RefreshOperationAvailability();
         }
@@ -473,19 +550,23 @@ public sealed class MainViewModel : ViewModelBase
     {
         return section switch
         {
-            // Reuse the same POS ViewModel so the active
-            // cart and customer remain intact during navigation.
+            // Preserve the active POS ViewModel
+            // during permitted navigation.
+
             NavigationSection.Pos =>
                 _cashierViewModel,
 
-            // Reuse the existing Customers section.
             NavigationSection.Customers =>
                 _customersViewModel,
 
-            // Preserve placeholders for unfinished sections.
+            // Reuse the active employee session's
+            // drink management ViewModel.
+
             NavigationSection.Drinks =>
-                new SectionPlaceholderViewModel(
-                    CoreResources.TitleDrinks),
+                _drinksViewModel,
+
+            // Preserve placeholders for
+            // unfinished application sections.
 
             NavigationSection.Logs =>
                 new SectionPlaceholderViewModel(

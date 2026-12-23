@@ -355,6 +355,15 @@ public partial class App : Application
             CustomerDialogService>();
 
         services.AddTransient<CustomersViewModel>();
+        // ==========================================
+        // DRINK MANAGEMENT
+        // ==========================================
+
+        services.AddTransient<
+            IDrinkDialogService,
+            DrinkDialogService>();
+
+        services.AddTransient<DrinksViewModel>();
 
         // ==========================================
         // POS VIEWMODEL
