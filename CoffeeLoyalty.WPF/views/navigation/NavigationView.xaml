@@ -1,0 +1,354 @@
+﻿<UserControl x:Class="CoffeeLoyalty.WPF.Views.NavigationView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:res="clr-namespace:CoffeeLoyalty.Core.resources;assembly=CoffeeLoyalty.Core"
+             xmlns:vm="clr-namespace:CoffeeLoyalty.WPF.ViewModels"
+             xmlns:lucide="http://lucide.net/wpf"
+             mc:Ignorable="d"
+             d:DesignWidth="235"
+             d:DesignHeight="750"
+             Background="{DynamicResource EspressoBrush}"
+             FontFamily="Segoe UI"
+             UseLayoutRounding="True"
+             SnapsToDevicePixels="True">
+
+    <UserControl.Resources>
+
+        <!-- Shared appearance of navigation items. -->
+
+        <Style x:Key="NavigationItemStyle"
+               TargetType="ListBoxItem">
+
+            <Setter Property="Foreground"
+                    Value="{DynamicResource MilkBrush}" />
+
+            <Setter Property="Background"
+                    Value="Transparent" />
+
+            <Setter Property="FontSize"
+                    Value="15" />
+
+            <Setter Property="FontWeight"
+                    Value="Medium" />
+
+            <Setter Property="MinHeight"
+                    Value="48" />
+
+            <Setter Property="Padding"
+                    Value="14,10" />
+
+            <Setter Property="Margin"
+                    Value="0,3" />
+
+            <Setter Property="Cursor"
+                    Value="Hand" />
+
+            <Setter Property="HorizontalContentAlignment"
+                    Value="Stretch" />
+
+            <Setter Property="Template">
+                <Setter.Value>
+
+                    <ControlTemplate TargetType="ListBoxItem">
+
+                        <Border x:Name="ItemBorder"
+                                Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}"
+                                CornerRadius="8"
+                                BorderThickness="1"
+                                BorderBrush="Transparent">
+
+                            <ContentPresenter
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="Center" />
+
+                        </Border>
+
+                        <ControlTemplate.Triggers>
+
+                            <Trigger Property="IsMouseOver"
+                                     Value="True">
+
+                                <Setter TargetName="ItemBorder"
+                                        Property="Background"
+                                        Value="{DynamicResource CoffeePrimaryHoverBrush}" />
+
+                            </Trigger>
+
+                            <Trigger Property="IsSelected"
+                                     Value="True">
+
+                                <Setter TargetName="ItemBorder"
+                                        Property="Background"
+                                        Value="{DynamicResource CaramelBrush}" />
+
+                                <Setter Property="Foreground"
+                                        Value="{DynamicResource EspressoBrush}" />
+
+                                <Setter Property="FontWeight"
+                                        Value="SemiBold" />
+
+                            </Trigger>
+
+                            <Trigger Property="IsKeyboardFocused"
+                                     Value="True">
+
+                                <Setter TargetName="ItemBorder"
+                                        Property="BorderBrush"
+                                        Value="{DynamicResource MilkBrush}" />
+
+                            </Trigger>
+
+                        </ControlTemplate.Triggers>
+
+                    </ControlTemplate>
+
+                </Setter.Value>
+            </Setter>
+
+        </Style>
+
+        <!-- Common navigation icon appearance. -->
+
+        <Style x:Key="NavigationIconStyle"
+               TargetType="lucide:LucideIcon">
+
+            <Setter Property="Size"
+                    Value="23" />
+
+            <Setter Property="StrokeThickness"
+                    Value="1.8" />
+
+            <Setter Property="Margin"
+                    Value="0,0,14,0" />
+
+            <Setter Property="VerticalAlignment"
+                    Value="Center" />
+
+            <Setter Property="Stroke"
+                    Value="{Binding Foreground,
+                            RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
+
+        </Style>
+
+    </UserControl.Resources>
+
+    <Grid Margin="14,22,14,18">
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Application branding. -->
+
+        <StackPanel Grid.Row="0"
+                    Orientation="Horizontal"
+                    Margin="8,4,0,30">
+
+            <lucide:LucideIcon
+                Kind="Coffee"
+                Size="28"
+                StrokeThickness="1.8"
+                Stroke="{DynamicResource MilkBrush}"
+                Margin="0,0,10,0"
+                VerticalAlignment="Center" />
+
+            <TextBlock
+                Text="{x:Static res:CoreResources.TitleApplication}"
+                Foreground="{DynamicResource MilkBrush}"
+                FontSize="18"
+                FontWeight="SemiBold"
+                VerticalAlignment="Center" />
+
+        </StackPanel>
+
+        <!-- Main section navigation. -->
+
+        <ListBox Grid.Row="1"
+                 Background="Transparent"
+                 BorderThickness="0"
+                 Padding="0"
+                 ItemContainerStyle="{StaticResource NavigationItemStyle}"
+                 SelectionMode="Single"
+                 SelectedValuePath="Tag"
+                 SelectedValue="{Binding SelectedSection, Mode=TwoWay}"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto">
+
+            <!-- POS -->
+
+            <ListBoxItem Tag="{x:Static vm:NavigationSection.Pos}">
+
+                <StackPanel Orientation="Horizontal">
+
+                    <lucide:LucideIcon
+                        Kind="ShoppingCart"
+                        Style="{StaticResource NavigationIconStyle}" />
+
+                    <TextBlock
+                        Text="{x:Static res:CoreResources.NavPos}"
+                        VerticalAlignment="Center" />
+
+                </StackPanel>
+
+            </ListBoxItem>
+
+            <!-- Customers -->
+
+            <ListBoxItem Tag="{x:Static vm:NavigationSection.Customers}">
+
+                <StackPanel Orientation="Horizontal">
+
+                    <lucide:LucideIcon
+                        Kind="UsersRound"
+                        Style="{StaticResource NavigationIconStyle}" />
+
+                    <TextBlock
+                        Text="{x:Static res:CoreResources.NavCustomers}"
+                        VerticalAlignment="Center" />
+
+                </StackPanel>
+
+            </ListBoxItem>
+
+            <!-- Drinks -->
+
+            <ListBoxItem Tag="{x:Static vm:NavigationSection.Drinks}">
+
+                <StackPanel Orientation="Horizontal">
+
+                    <lucide:LucideIcon
+                        Kind="Coffee"
+                        Style="{StaticResource NavigationIconStyle}" />
+
+                    <TextBlock
+                        Text="{x:Static res:CoreResources.NavDrinks}"
+                        VerticalAlignment="Center" />
+
+                </StackPanel>
+
+            </ListBoxItem>
+
+            <!-- Audit logs -->
+
+            <ListBoxItem Tag="{x:Static vm:NavigationSection.Logs}">
+
+                <StackPanel Orientation="Horizontal">
+
+                    <lucide:LucideIcon
+                        Kind="ClipboardList"
+                        Style="{StaticResource NavigationIconStyle}" />
+
+                    <TextBlock
+                        Text="{x:Static res:CoreResources.NavLogs}"
+                        VerticalAlignment="Center" />
+
+                </StackPanel>
+
+            </ListBoxItem>
+
+            <!-- Import / Export -->
+
+            <ListBoxItem Tag="{x:Static vm:NavigationSection.ImportExport}">
+
+                <StackPanel Orientation="Horizontal">
+
+                    <lucide:LucideIcon
+                        Kind="RefreshCw"
+                        Style="{StaticResource NavigationIconStyle}" />
+
+                    <TextBlock
+                        Text="{x:Static res:CoreResources.NavImportExport}"
+                        VerticalAlignment="Center" />
+
+                </StackPanel>
+
+            </ListBoxItem>
+
+            <!-- Settings -->
+
+            <ListBoxItem Tag="{x:Static vm:NavigationSection.Settings}">
+
+                <StackPanel Orientation="Horizontal">
+
+                    <lucide:LucideIcon
+                        Kind="Settings"
+                        Style="{StaticResource NavigationIconStyle}" />
+
+                    <TextBlock
+                        Text="{x:Static res:CoreResources.NavSettings}"
+                        VerticalAlignment="Center" />
+
+                </StackPanel>
+
+            </ListBoxItem>
+
+        </ListBox>
+
+        <!-- Footer and employee session information. -->
+
+        <StackPanel Grid.Row="2"
+                    Margin="0,18,0,0">
+
+            <Separator Background="{DynamicResource MutedTextBrush}"
+                       Margin="8,0,8,12" />
+
+            <!-- Logout will be connected during session integration. -->
+
+            <Button Style="{StaticResource CoffeeButtonBaseStyle}"
+                    Background="Transparent"
+                    BorderBrush="Transparent"
+                    Foreground="{DynamicResource MilkBrush}"
+                    HorizontalContentAlignment="Left"
+                    Padding="14,10"
+                    IsEnabled="False">
+
+                <StackPanel Orientation="Horizontal">
+
+                    <lucide:LucideIcon
+                        Kind="LogOut"
+                        Size="23"
+                        StrokeThickness="1.8"
+                        Stroke="{DynamicResource MilkBrush}"
+                        Margin="0,0,14,0" />
+
+                    <TextBlock
+                        Text="{x:Static res:CoreResources.NavLogout}"
+                        VerticalAlignment="Center" />
+
+                </StackPanel>
+
+            </Button>
+
+            <Border Background="{DynamicResource CoffeePrimaryBrush}"
+                    CornerRadius="8"
+                    Padding="14,10"
+                    Margin="0,10,0,0">
+
+                <StackPanel Orientation="Horizontal">
+
+                    <TextBlock
+                        Text="{x:Static res:CoreResources.LblRole}"
+                        Foreground="{DynamicResource LatteBrush}"
+                        FontSize="13"
+                        Margin="0,0,10,0" />
+
+                    <TextBlock
+                        Text="{Binding CurrentRoleDisplay}"
+                        Foreground="{DynamicResource MilkBrush}"
+                        FontSize="13"
+                        FontWeight="SemiBold" />
+
+                </StackPanel>
+
+            </Border>
+
+        </StackPanel>
+
+    </Grid>
+
+</UserControl>
