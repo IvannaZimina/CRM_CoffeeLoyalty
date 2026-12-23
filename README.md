@@ -454,3 +454,16 @@ architectural and technical support assistants. They were used for:
 
 AI-generated proposals were reviewed, integrated into the project, and verified through
 builds, automated testing, and manual application checks.
+
+## Views
+<img width="1157" height="705" alt="image" src="https://github.com/user-attachments/assets/2b5e39e8-aace-4744-9978-2a221a75cfb6" />
+<img width="1157" height="695" alt="image" src="https://github.com/user-attachments/assets/0387d1d7-2a46-42d5-845c-5c7c27c1b333" />
+<img width="1157" height="693" alt="image" src="https://github.com/user-attachments/assets/dd3d2600-1850-4c97-8f19-ad78c5db8348" />
+<img width="1157" height="696" alt="image" src="https://github.com/user-attachments/assets/79f49979-589f-45ab-a8b1-978bef4ea9cf" />
+<img width="1157" height="695" alt="image" src="https://github.com/user-attachments/assets/9733a39c-2a3b-4380-a1b8-9a5f377dc811" />
+<img width="1157" height="694" alt="image" src="https://github.com/user-attachments/assets/07cfc349-b3d6-4fb4-82ef-ec6fa3fb35ad" />
+
+
+
+
+
