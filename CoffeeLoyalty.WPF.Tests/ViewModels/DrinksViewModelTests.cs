@@ -390,7 +390,7 @@ public sealed class DrinksViewModelTests
     // ==========================================
 
     [Fact]
-    public async Task SearchCommand_FiltersByDrinkName()
+    public async Task SearchQuery_FiltersByDrinkNameImmediately()
     {
         var context = new TestContext();
 
@@ -400,8 +400,6 @@ public sealed class DrinksViewModelTests
             CreateDrink(3, "Americano"));
 
         context.ViewModel.SearchQuery = "latte";
-
-        context.ViewModel.SearchCommand.Execute(null);
 
         var drink = Assert.Single(
             context.ViewModel.Drinks);
@@ -426,7 +424,7 @@ public sealed class DrinksViewModelTests
     }
 
     [Fact]
-    public async Task SearchCommand_IsCaseInsensitive()
+    public async Task SearchQuery_IsCaseInsensitive()
     {
         var context = new TestContext();
 
@@ -435,8 +433,6 @@ public sealed class DrinksViewModelTests
             CreateDrink(2, "Latte"));
 
         context.ViewModel.SearchQuery = "  CAPPU  ";
-
-        context.ViewModel.SearchCommand.Execute(null);
 
         var drink = Assert.Single(
             context.ViewModel.Drinks);
@@ -447,7 +443,7 @@ public sealed class DrinksViewModelTests
     }
 
     [Fact]
-    public async Task SearchCommand_ClearingQuery_RestoresCatalog()
+    public async Task SearchQuery_ClearingQuery_RestoresCatalog()
     {
         var context = new TestContext();
 
@@ -457,14 +453,10 @@ public sealed class DrinksViewModelTests
 
         context.ViewModel.SearchQuery = "Latte";
 
-        context.ViewModel.SearchCommand.Execute(null);
-
         Assert.Single(
             context.ViewModel.Drinks);
 
         context.ViewModel.SearchQuery = string.Empty;
-
-        context.ViewModel.SearchCommand.Execute(null);
 
         Assert.Equal(
             2,
@@ -472,7 +464,7 @@ public sealed class DrinksViewModelTests
     }
 
     [Fact]
-    public async Task SearchCommand_NoMatches_ExposesEmptyState()
+    public async Task SearchQuery_NoMatches_ExposesEmptyState()
     {
         var context = new TestContext();
 
@@ -481,8 +473,6 @@ public sealed class DrinksViewModelTests
 
         context.ViewModel.SearchQuery =
             "Non-existent drink";
-
-        context.ViewModel.SearchCommand.Execute(null);
 
         Assert.Empty(
             context.ViewModel.Drinks);
@@ -494,6 +484,65 @@ public sealed class DrinksViewModelTests
             context.ViewModel.StatusMessage);
 
         Assert.False(context.ViewModel.HasError);
+    }
+
+    [Fact]
+    public async Task LiveSearch_PreservesSelectionWhenVisibleAndClearsHiddenSelection()
+    {
+        var context = new TestContext();
+
+        await context.LoadCatalogAsync(
+            CreateDrink(1, "Cappuccino"),
+            CreateDrink(2, "Latte"));
+
+        var selected = context.ViewModel.Drinks.Single(
+            drink => drink.Id == 1);
+
+        context.ViewModel.SelectedDrink = selected;
+        context.ViewModel.SearchQuery = "cap";
+
+        Assert.Same(selected, context.ViewModel.SelectedDrink);
+        Assert.True(context.ViewModel.CanEditDrink);
+
+        context.ViewModel.SearchQuery = "lat";
+
+        Assert.Null(context.ViewModel.SelectedDrink);
+        Assert.False(context.ViewModel.CanEditDrink);
+        Assert.Equal("Latte", Assert.Single(context.ViewModel.Drinks).DrinkName);
+    }
+
+    [Fact]
+    public async Task SearchCommand_RemainsAvailableAfterLiveFiltering()
+    {
+        var context = new TestContext();
+
+        await context.LoadCatalogAsync(
+            CreateDrink(1, "Cappuccino"),
+            CreateDrink(2, "Latte"));
+
+        context.ViewModel.SearchQuery = "lat";
+
+        Assert.True(context.ViewModel.SearchCommand.CanExecute(null));
+        context.ViewModel.SearchCommand.Execute(null);
+
+        Assert.Equal("Latte", Assert.Single(context.ViewModel.Drinks).DrinkName);
+        context.DrinkService.Verify(
+            service => service.GetAllDrinksAsync(It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task SearchQuery_BeforeInitialLoad_IsAppliedWhenCatalogArrives()
+    {
+        var context = new TestContext();
+
+        context.ViewModel.SearchQuery = "lat";
+
+        await context.LoadCatalogAsync(
+            CreateDrink(1, "Cappuccino"),
+            CreateDrink(2, "Latte"));
+
+        Assert.Equal("Latte", Assert.Single(context.ViewModel.Drinks).DrinkName);
     }
 
     // ==========================================
@@ -549,8 +598,6 @@ public sealed class DrinksViewModelTests
                 filter => filter.Value == "Tee");
 
         context.ViewModel.SearchQuery = "green";
-
-        context.ViewModel.SearchCommand.Execute(null);
 
         var drink = Assert.Single(
             context.ViewModel.Drinks);

@@ -220,9 +220,14 @@ public sealed class DrinksViewModel : ViewModelBase
 
         set
         {
-            SetProperty(
-                ref _searchQuery,
-                value ?? string.Empty);
+            if (SetProperty(
+                    ref _searchQuery,
+                    value ?? string.Empty) &&
+                CanManageDrinks &&
+                IsCatalogLoaded)
+            {
+                ApplyFilters(SelectedDrink?.Id);
+            }
         }
     }
 
