@@ -1191,4 +1191,13 @@
   <data name="MsgLoadingAuditLogs" xml:space="preserve">
     <value>Loading audit entries...</value>
   </data>
+  <data name="ValImportedCardIdPositive" xml:space="preserve">
+    <value>An explicitly imported loyalty card ID must be positive.</value>
+  </data>
+  <data name="ErrorJsonImportCategoryNotFound" xml:space="preserve">
+    <value>Customers[{0}]: CategoryId {1} does not exist in the destination database.</value>
+  </data>
+  <data name="ErrorJsonImportBirthDateFuture" xml:space="preserve">
+    <value>Customers[{0}]: BirthDate cannot be in the future.</value>
+  </data>
 </root>

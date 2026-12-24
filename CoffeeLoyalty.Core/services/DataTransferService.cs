@@ -43,6 +43,7 @@ public class DataTransferService : IDataTransferService
     private readonly IAuthService _authService;
     private readonly ILogService _logService;
     private readonly ITransactionFactory _transactionFactory;
+    private readonly ICategoryRepository _categoryRepository;
 
     public DataTransferService(
         IDrinkRepository drinkRepository,
@@ -52,7 +53,8 @@ public class DataTransferService : IDataTransferService
         ILogRepository logRepository,
         IAuthService authService,
         ILogService logService,
-        ITransactionFactory transactionFactory)
+        ITransactionFactory transactionFactory,
+        ICategoryRepository categoryRepository)
     {
         _drinkRepository = drinkRepository ?? throw new ArgumentNullException(nameof(drinkRepository));
         _customerRepository = customerRepository ?? throw new ArgumentNullException(nameof(customerRepository));
@@ -62,6 +64,7 @@ public class DataTransferService : IDataTransferService
         _authService = authService ?? throw new ArgumentNullException(nameof(authService));
         _logService = logService ?? throw new ArgumentNullException(nameof(logService));
         _transactionFactory = transactionFactory ?? throw new ArgumentNullException(nameof(transactionFactory));
+        _categoryRepository = categoryRepository ?? throw new ArgumentNullException(nameof(categoryRepository));
     }
 
     // ==========================================
@@ -321,6 +324,13 @@ public class DataTransferService : IDataTransferService
             IReadOnlyList<Customer> existingCustomers = await _customerRepository.GetAllAsync(cancellationToken);
             IReadOnlyList<LoyaltyCard> existingCards = await _cardRepository.GetAllAsync(cancellationToken);
 
+            // Validate category references against the destination database, not the source file.
+            HashSet<int> existingCategoryIds = customersList!.Count == 0
+                ? []
+                : (await _categoryRepository.GetAllAsync(cancellationToken))
+                    .Select(category => category.Id).ToHashSet();
+            DateOnly today = DateOnly.FromDateTime(DateTime.Today);
+
             HashSet<string> existingDrinkNames = existingDrinks
                 .Select(d => d.DrinkName.Trim())
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -385,6 +395,17 @@ public class DataTransferService : IDataTransferService
                 if (!customer.CategoryId.HasValue || !ValidationHelper.IsPositive(customer.CategoryId.Value))
                 {
                     errors.Add(string.Format(CoreResources.ErrorJsonImportCategoryId, i));
+                }
+                else if (!existingCategoryIds.Contains(customer.CategoryId.Value))
+                {
+                    errors.Add(string.Format(CoreResources.ErrorJsonImportCategoryNotFound,
+                        i, customer.CategoryId.Value));
+                }
+
+                // Match regular customer registration: birth date is optional, but cannot be in the future.
+                if (customer.BirthDate.HasValue && customer.BirthDate.Value > today)
+                {
+                    errors.Add(string.Format(CoreResources.ErrorJsonImportBirthDateFuture, i));
                 }
 
                 if (customer.BonusBalance.HasValue && !ValidationHelper.IsNonNegative(customer.BonusBalance.Value))
@@ -557,7 +578,8 @@ public class DataTransferService : IDataTransferService
 
                 // Only resolve references to customers that existed before import or were mapped in this batch.
                 // Do not query a separate connection for uncommitted customer rows.
-                foreach (CardTransferDto dto in payload.Cards)
+                // Insert all explicitly numbered cards first so generated IDs cannot take their numbers.
+                foreach (CardTransferDto dto in payload.Cards.OrderByDescending(card => card.Id.HasValue))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     int sourceId = dto.CustomerId!.Value;
@@ -567,8 +589,13 @@ public class DataTransferService : IDataTransferService
                         customerId = sourceId;
                     }
                     LoyaltyCard card = new(customerId, dto.IsActive ?? true);
-                    int id = await _cardRepository.AddAsync(card, sharedTransaction, cancellationToken);
-                    if (id <= 0) throw new InvalidOperationException();
+                    int id = dto.Id is int explicitId
+                        ? await _cardRepository.AddWithExplicitIdAsync(card, explicitId, sharedTransaction, cancellationToken)
+                        : await _cardRepository.AddAsync(card, sharedTransaction, cancellationToken);
+
+                    // Treat a repository that does not honor the explicit ID as an import failure.
+                    if (id <= 0 || (dto.Id.HasValue && id != dto.Id.Value))
+                        throw new InvalidOperationException();
                     importedCount++;
                 }
 

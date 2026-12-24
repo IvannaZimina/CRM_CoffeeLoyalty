@@ -3215,5 +3215,23 @@ namespace CoffeeLoyalty.Core.resources {
             }
         }
 
+        public static string ValImportedCardIdPositive {
+            get {
+                return ResourceManager.GetString("ValImportedCardIdPositive", resourceCulture);
+            }
+        }
+
+        public static string ErrorJsonImportCategoryNotFound {
+            get {
+                return ResourceManager.GetString("ErrorJsonImportCategoryNotFound", resourceCulture);
+            }
+        }
+
+        public static string ErrorJsonImportBirthDateFuture {
+            get {
+                return ResourceManager.GetString("ErrorJsonImportBirthDateFuture", resourceCulture);
+            }
+        }
+
     }
 }

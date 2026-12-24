@@ -59,7 +59,7 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         using EfTestDatabase database = new();
         DataTransferService service = new(
             drinkRepo, customerRepo, cardRepo, purchaseRepo, logRepo,
-            authService, logService, new EfTransactionFactory(database.Factory));
+            authService, logService, new EfTransactionFactory(database.Factory), new FakeCategoryRepository());
 
         string tempFile = Path.ChangeExtension(database.DatabasePath, ".json");
 
@@ -131,7 +131,7 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         DataTransferService service = new(
             drinkRepo, new FakeCustomerRepository(), new FakeCardRepository(),
             new FakePurchaseRepository(), new FakeLogRepository(),
-            authService, logService, new EfTransactionFactory(database.Factory));
+            authService, logService, new EfTransactionFactory(database.Factory), new FakeCategoryRepository());
 
         string dummyPath = Path.ChangeExtension(database.DatabasePath, ".json");
 
@@ -206,7 +206,7 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
             new FakeCardRepository([card1]),
             new FakePurchaseRepository([purchase1]),
             new FakeLogRepository([logEntry1]),
-            authService, logService, new EfTransactionFactory(database.Factory));
+            authService, logService, new EfTransactionFactory(database.Factory), new FakeCategoryRepository());
 
         string tempFile = Path.ChangeExtension(database.DatabasePath, ".json");
 
@@ -284,7 +284,7 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         DataTransferService service = new(
             new FakeDrinkRepository(), new FakeCustomerRepository(), new FakeCardRepository(),
             new FakePurchaseRepository(), new FakeLogRepository(),
-            authService, logService, new EfTransactionFactory(database.Factory));
+            authService, logService, new EfTransactionFactory(database.Factory), new FakeCategoryRepository());
 
         DataTransferPayloadDto payload = new()
         {
@@ -372,7 +372,7 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         DataTransferService service = new(
             new FakeDrinkRepository([existingDrink]), new FakeCustomerRepository(), new FakeCardRepository(),
             new FakePurchaseRepository(), new FakeLogRepository(),
-            authService, logService, new EfTransactionFactory(database.Factory));
+            authService, logService, new EfTransactionFactory(database.Factory), new FakeCategoryRepository());
 
         DataTransferPayloadDto invalidPayload = new()
         {
@@ -448,7 +448,7 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         using EfTestDatabase database = new();
         DataTransferService service = new(
             drinkRepo, customerRepo, cardRepo, new FakePurchaseRepository(), new FakeLogRepository(),
-            authService, logService, new EfTransactionFactory(database.Factory));
+            authService, logService, new EfTransactionFactory(database.Factory), new FakeCategoryRepository());
 
         DataTransferPayloadDto payload = new()
         {
@@ -695,6 +695,24 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
             Task.FromResult(true);
     }
 
+    // Validation uses the destination's categories, not IDs inferred from imported customers.
+    private sealed class FakeCategoryRepository : ICategoryRepository
+    {
+        private readonly CustomerCategory _category = new("Basic") { Id = 1 };
+
+        public Task<IReadOnlyList<CustomerCategory>> GetAllAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<CustomerCategory>>(new[] { _category });
+
+        public Task<CustomerCategory?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
+            Task.FromResult<CustomerCategory?>(id == _category.Id ? _category : null);
+
+        public Task<int> AddAsync(CustomerCategory category, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<bool> UpdateAsync(CustomerCategory category, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+    }
+
     // Fake ICardRepository supporting export reads and import writes.
     private sealed class FakeCardRepository(IReadOnlyList<LoyaltyCard>? items = null) : ICardRepository
     {
@@ -717,15 +735,23 @@ public class DataTransferServiceAccessTests(ITestOutputHelper output)
         public Task<IReadOnlyList<LoyaltyCard>> GetByCustomerIdAsync(int customerId, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<LoyaltyCard>>(_items.Where(c => c.CustomerId == customerId).ToList());
 
-        // Adds a card and assigns a synthetic ID if needed.
-        public Task<int> AddAsync(LoyaltyCard card, CancellationToken cancellationToken = default)
+        // Regular card issuance mirrors SQLite: the input key is ignored.
+        public Task<int> AddAsync(LoyaltyCard card, CancellationToken cancellationToken = default) =>
+            InsertAsync(card, _items.Select(item => item.Id).DefaultIfEmpty(0).Max() + 1);
+
+        private Task<int> InsertAsync(LoyaltyCard card, int assignedId)
         {
-            int assignedId = card.Id > 0 ? card.Id : _items.Count + 1;
+            if (assignedId <= 0 || _items.Any(item => item.Id == assignedId))
+                throw new InvalidOperationException("Invalid or conflicting card ID.");
+
             card.Id = assignedId;
             _items.Add(card);
             AddedCards.Add(card);
             return Task.FromResult(assignedId);
         }
+
+        public Task<int> AddWithExplicitIdAsync(LoyaltyCard card, int explicitId, object transaction,
+            CancellationToken cancellationToken = default) => InsertAsync(card, explicitId);
 
         // Transaction overload from interface.
         public Task<int> AddAsync(

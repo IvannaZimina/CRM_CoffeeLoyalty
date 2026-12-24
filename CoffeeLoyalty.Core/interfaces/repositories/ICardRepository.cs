@@ -38,6 +38,14 @@ public interface ICardRepository
         object? transaction,
         CancellationToken cancellationToken = default);
 
+    // Imports a positive, explicitly supplied card ID inside the caller-owned transaction.
+    // Regular card issuance continues to use AddAsync and database-generated IDs.
+    Task<int> AddWithExplicitIdAsync(
+        LoyaltyCard card,
+        int explicitId,
+        object transaction,
+        CancellationToken cancellationToken = default);
+
     // Activates or blocks an existing loyalty card.
     // Setting isActive to false preserves the card and purchase history.
     // Returns false when no card exists with the specified ID.
