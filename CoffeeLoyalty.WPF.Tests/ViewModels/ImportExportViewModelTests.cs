@@ -455,6 +455,29 @@ public sealed class ImportExportViewModelTests
     }
 
     [Fact]
+    public async Task RefreshNotificationFailureDoesNotMisreportCommittedImport()
+    {
+        using var context = new TestContext();
+        var vm = context.ViewModel;
+        vm.ImportFilePath = context.ImportPath;
+        int notifications = 0;
+        vm.DataImported += (_, _) =>
+        {
+            notifications++;
+            throw new InvalidOperationException("refresh failure");
+        };
+        context.Service.Setup(s => s.ImportFromJsonAsync(context.ImportPath, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<int>.Success(1));
+
+        await vm.ImportCommand.ExecuteAsync();
+
+        Assert.Equal(1, notifications);
+        Assert.Equal(CoreResources.MsgDataImported, vm.StatusMessage);
+        Assert.False(vm.HasError);
+        Assert.False(vm.IsBusy);
+    }
+
+    [Fact]
     public async Task RealServicesImportAndExportJsonAndRevalidateModifiedFiles()
     {
         using var files = new TestContext();

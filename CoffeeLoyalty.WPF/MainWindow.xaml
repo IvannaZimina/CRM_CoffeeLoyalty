@@ -59,6 +59,12 @@
 
         </DataTemplate>
 
+        <DataTemplate DataType="{x:Type vm:ImportExportViewModel}">
+
+            <views:ImportExportView />
+
+        </DataTemplate>
+
     </Window.Resources>
 
     <!-- Main application shell -->
