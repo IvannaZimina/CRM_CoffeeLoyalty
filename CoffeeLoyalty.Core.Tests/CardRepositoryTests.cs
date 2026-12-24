@@ -461,11 +461,14 @@ public class CardRepositoryTests(ITestOutputHelper output)
             int newCustomerId = await customers.AddAsync(customer, transaction);
 
             // Both EF Core repositories must see the same uncommitted customer.
-            LoyaltyCard card = new(newCustomerId);
+            // Regular registration must ignore a supplied card ID even in a transaction.
+            LoyaltyCard card = new(newCustomerId) { Id = 999 };
             int cardId = await cards.AddAsync(card, transaction);
 
             Assert.True(newCustomerId > 0);
             Assert.True(cardId > 0);
+            Assert.NotEqual(999, cardId);
+            Assert.Equal(cardId, card.Id);
             Assert.Same(connection, transaction.Connection);
 
             await efTransaction.CommitAsync();

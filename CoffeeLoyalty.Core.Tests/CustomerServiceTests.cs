@@ -776,6 +776,10 @@ public class CustomerServiceTests(ITestOutputHelper output)
             return id;
         }
 
+        public Task<int> AddWithExplicitIdAsync(LoyaltyCard card, int explicitId, object transaction,
+            CancellationToken cancellationToken = default) =>
+            inner.AddWithExplicitIdAsync(card, explicitId, transaction, cancellationToken);
+
         public Task<bool> SetActiveStatusAsync(int cardId, bool isActive, CancellationToken cancellationToken = default) =>
             inner.SetActiveStatusAsync(cardId, isActive, cancellationToken);
     }

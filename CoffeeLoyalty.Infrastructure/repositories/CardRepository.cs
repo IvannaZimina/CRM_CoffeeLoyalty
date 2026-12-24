@@ -89,23 +89,48 @@ public sealed class CardRepository : ICardRepository
         AddAsync(card, null, cancellationToken);
 
     // Issues a card inside the caller's transaction when supplied.
-    public async Task<int> AddAsync(
+    public Task<int> AddAsync(
         LoyaltyCard card,
         object? transaction,
+        CancellationToken cancellationToken = default) =>
+        InsertAsync(card, transaction, null, cancellationToken);
+
+    // Only the import path accepts an explicitly supplied ID.
+    public async Task<int> AddWithExplicitIdAsync(
+        LoyaltyCard card,
+        int explicitId,
+        object transaction,
         CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(card);
+        ArgumentNullException.ThrowIfNull(transaction);
+        if (explicitId <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(explicitId),
+                CoreResources.ValImportedCardIdPositive);
+        }
+
+        return await InsertAsync(card, transaction, explicitId, cancellationToken);
+    }
+
+    private async Task<int> InsertAsync(
+        LoyaltyCard card,
+        object? transaction,
+        int? explicitId,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(card);
 
         await using var context = await CreateContextAsync(transaction, cancellationToken);
 
-        // Preserve the original insert behavior: SQLite generates a new card ID.
-        // Foreign key validation is handled by the mapped database constraint.
-        LoyaltyCard created = new(card.CustomerId, card.IsActive);
+        // A zero key uses SQLite-generated identity; a positive explicit key is inserted as supplied.
+        // AddAsync never uses the input card's ID. Foreign keys and uniqueness remain DB constraints.
+        LoyaltyCard created = new(card.CustomerId, card.IsActive) { Id = explicitId ?? 0 };
 
         context.Cards.Add(created);
         await context.SaveChangesAsync(cancellationToken);
 
-        // Assign the generated ID after a successful insert.
+        // Assign the persisted ID after a successful insert.
         // The caller still controls the final commit of an external transaction.
         card.Id = created.Id;
         return card.Id;

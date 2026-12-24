@@ -72,7 +72,7 @@ public sealed class CoreServiceWorkflowTests(ITestOutputHelper output)
                 new UserDrinkRepository(factory), drinks, cards, customers, new BonusService(),
                 auth, logService, new EfTransactionFactory(factory));
             DataTransferService transferService = new(drinks, customers, cards, purchases,
-                logs, auth, logService, new EfTransactionFactory(factory));
+                logs, auth, logService, new EfTransactionFactory(factory), new CategoryRepository(factory));
 
             // Cashier registers a new customer and performs the first purchase.
             session.SetCurrentEmployee(cashier);

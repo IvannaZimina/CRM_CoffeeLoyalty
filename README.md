@@ -305,9 +305,17 @@ DataTransferService provides Manager-only JSON export, import validation, and tr
 import at the Core service level. Version 1.0 of the payload contains an exported timestamp,
 drinks, customers, cards, purchase headers, and logs.
 
-Import inserts validated drinks, customers, and cards. Purchase and log history from the
-payload are ignored with a warning. JSON export is not a complete database backup or a
-legacy database migration mechanism.
+Import inserts validated drinks, customers, and cards. Explicit positive loyalty card IDs
+are preserved; cards without an ID receive a database-generated ID. Explicit card IDs
+must be unique in the file and must not exist in the destination database. They are inserted
+before auto-numbered cards so generated IDs cannot consume a reserved card number.
+Imported customer IDs are still remapped to new database IDs, and cards are linked to
+the correct owner. Customer categories must exist in the destination database, and optional
+birth dates cannot be in the future. Validation occurs before import writes, and the same
+transaction rolls back all inserts if persistence fails.
+
+Purchase and log history from the payload are ignored with a warning. JSON export is not
+a complete database backup or a legacy database migration mechanism.
 
 ### Drink Images
 
