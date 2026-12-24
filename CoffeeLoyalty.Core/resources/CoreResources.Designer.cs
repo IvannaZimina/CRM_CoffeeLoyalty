@@ -3233,5 +3233,47 @@ namespace CoffeeLoyalty.Core.resources {
             }
         }
 
+        public static string MsgJsonExportInProgress {
+            get {
+                return ResourceManager.GetString("MsgJsonExportInProgress", resourceCulture);
+            }
+        }
+
+        public static string MsgJsonValidationInProgress {
+            get {
+                return ResourceManager.GetString("MsgJsonValidationInProgress", resourceCulture);
+            }
+        }
+
+        public static string MsgJsonImportInProgress {
+            get {
+                return ResourceManager.GetString("MsgJsonImportInProgress", resourceCulture);
+            }
+        }
+
+        public static string MsgJsonValidationSucceeded {
+            get {
+                return ResourceManager.GetString("MsgJsonValidationSucceeded", resourceCulture);
+            }
+        }
+
+        public static string MsgJsonRecordsExported {
+            get {
+                return ResourceManager.GetString("MsgJsonRecordsExported", resourceCulture);
+            }
+        }
+
+        public static string MsgJsonRecordsImported {
+            get {
+                return ResourceManager.GetString("MsgJsonRecordsImported", resourceCulture);
+            }
+        }
+
+        public static string ErrorJsonExportDirectoryNotFound {
+            get {
+                return ResourceManager.GetString("ErrorJsonExportDirectoryNotFound", resourceCulture);
+            }
+        }
+
     }
 }
