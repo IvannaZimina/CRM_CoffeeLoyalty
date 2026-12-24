@@ -486,7 +486,8 @@ public sealed class MainViewModelTests
                 null!,
                 context.DrinksViewModel,
                 context.LogsViewModel,
-                context.ImportExportViewModel));
+                context.ImportExportViewModel,
+                context.SettingsViewModel));
     }
 
     [Theory]
@@ -683,7 +684,8 @@ public sealed class MainViewModelTests
                 context.CashierViewModel,
                 null!,
                 context.LogsViewModel,
-                context.ImportExportViewModel));
+                context.ImportExportViewModel,
+                context.SettingsViewModel));
     }
 
     [Fact]
@@ -1067,7 +1069,7 @@ public sealed class MainViewModelTests
     // ==========================================
 
     [Fact]
-    public void LogsAndImportExportViewTemplates_InitializeAndUseRealViewModelBindings()
+    public void LogsImportExportAndSettingsViewTemplates_InitializeAndUseRealViewModelBindings()
     {
         ExceptionDispatchInfo? failure = null;
         var thread = new Thread(() =>
@@ -1180,8 +1182,9 @@ public sealed class MainViewModelTests
                 Assert.Equal(CoreResources.ValLogDateRangeInvalid, error.Text);
                 Assert.Empty(vm.Logs);
 
-                // WPF allows one Application instance per process; check the second view in the same STA shell.
+                // WPF allows one Application instance per process; check all views in the same STA shell.
                 VerifyImportExportViewTemplate(context, window);
+                VerifySettingsViewTemplate(context, window);
             }
             catch (Exception exception)
             {
@@ -1214,7 +1217,7 @@ public sealed class MainViewModelTests
         var context = CreateContext(UserRole.Manager);
         Assert.Throws<ArgumentNullException>(() =>
             new MainViewModel(context.AuthService, context.CustomersViewModel,
-                context.CashierViewModel, context.DrinksViewModel, null!, context.ImportExportViewModel));
+                context.CashierViewModel, context.DrinksViewModel, null!, context.ImportExportViewModel, context.SettingsViewModel));
     }
 
     [Fact]
@@ -1353,7 +1356,7 @@ public sealed class MainViewModelTests
         var context = CreateContext(UserRole.Manager);
         Assert.Throws<ArgumentNullException>(() =>
             new MainViewModel(context.AuthService, context.CustomersViewModel,
-                context.CashierViewModel, context.DrinksViewModel, context.LogsViewModel, null!));
+                context.CashierViewModel, context.DrinksViewModel, context.LogsViewModel, null!, context.SettingsViewModel));
     }
 
     [Fact]
@@ -1659,6 +1662,91 @@ public sealed class MainViewModelTests
         Assert.Equal(Visibility.Collapsed, progress.Visibility);
     }
 
+    // ==========================================
+    // READ-ONLY SETTINGS INTEGRATION
+    // ==========================================
+
+    [Fact]
+    public void Constructor_RejectsMissingSettingsViewModel()
+    {
+        var context = CreateContext(UserRole.Manager);
+        Assert.Throws<ArgumentNullException>(() =>
+            new MainViewModel(context.AuthService, context.CustomersViewModel,
+                context.CashierViewModel, context.DrinksViewModel, context.LogsViewModel,
+                context.ImportExportViewModel, null!));
+    }
+
+    [Fact]
+    public void Manager_SettingsNavigationReusesViewModelAndRefreshesSessionDetails()
+    {
+        var context = CreateContext(UserRole.Manager);
+        var shell = context.ViewModel;
+        var settings = context.SettingsViewModel;
+        var notifications = new List<string?>();
+        settings.PropertyChanged += (_, e) => notifications.Add(e.PropertyName);
+
+        shell.SelectedSection = NavigationSection.Settings;
+        Assert.Same(settings, shell.CurrentViewModel);
+        Assert.Equal(CoreResources.TitleSettings, shell.ActiveSectionTitle);
+        Assert.Contains(settings.SessionDetails, row => row.Value == "test_employee");
+
+        shell.SelectedSection = NavigationSection.Pos;
+        notifications.Clear();
+        shell.SelectedSection = NavigationSection.Settings;
+
+        Assert.Same(settings, shell.CurrentViewModel);
+        Assert.Contains(nameof(SettingsViewModel.SessionDetails), notifications);
+        Assert.Contains(nameof(SettingsViewModel.LoyaltyDetails), notifications);
+    }
+
+    [Fact]
+    public async Task LogoutFromSettings_ClearsSessionInformationAndReturnsToPos()
+    {
+        var context = CreateContext(UserRole.Manager);
+        var shell = context.ViewModel;
+        shell.SelectedSection = NavigationSection.Settings;
+        Assert.NotEmpty(context.SettingsViewModel.SessionDetails);
+
+        await shell.LogoutCommand.ExecuteAsync();
+
+        Assert.Equal(NavigationSection.Pos, shell.SelectedSection);
+        Assert.Same(context.CashierViewModel, shell.CurrentViewModel);
+        Assert.False(shell.CanAccessSettings);
+        Assert.False(context.SettingsViewModel.CanViewSettings);
+        Assert.Empty(context.SettingsViewModel.SessionDetails);
+        Assert.Empty(context.SettingsViewModel.ApplicationDetails);
+        Assert.Empty(context.SettingsViewModel.LoyaltyDetails);
+    }
+
+    private static void VerifySettingsViewTemplate(TestContext context, MainWindow window)
+    {
+        var vm = context.SettingsViewModel;
+        context.ViewModel.SelectedSection = NavigationSection.Settings;
+        window.UpdateLayout();
+        Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+        window.UpdateLayout();
+
+        var view = Assert.IsType<SettingsView>(FindVisualChild<SettingsView>(window));
+        Assert.Same(vm, view.DataContext);
+
+        foreach (var (name, expected) in new (string Name, IReadOnlyList<SettingsInfoRow> Expected)[]
+        {
+            ("SessionInfoList", vm.SessionDetails),
+            ("ApplicationInfoList", vm.ApplicationDetails),
+            ("LoyaltyInfoList", vm.LoyaltyDetails)
+        })
+        {
+            var list = Assert.IsType<ItemsControl>(view.FindName(name));
+            list.GetBindingExpression(ItemsControl.ItemsSourceProperty)!.UpdateTarget();
+            Assert.Equal<SettingsInfoRow>(expected, list.Items.Cast<SettingsInfoRow>());
+            Assert.True(list.IsVisible);
+            Assert.True(list.ActualWidth > 0);
+        }
+
+        Assert.Null(FindVisualChild<TextBox>(view));
+        Assert.Null(FindVisualChild<PasswordBox>(view));
+    }
+
     private sealed class TemporaryTransferFiles : IDisposable
     {
         public string DirectoryPath { get; } = Directory.CreateTempSubdirectory("CoffeeLoyalty-Issue116-").FullName;
@@ -1760,6 +1848,7 @@ public sealed class MainViewModelTests
         var logsViewModel = new LogsViewModel(logService.Object, authService);
         var transferService = new Mock<IDataTransferService>(MockBehavior.Strict);
         var importExportViewModel = new ImportExportViewModel(transferService.Object, authService);
+        var settingsViewModel = new SettingsViewModel(authService);
 
         // Use the real MainViewModel.
 
@@ -1769,7 +1858,8 @@ public sealed class MainViewModelTests
             cashierViewModel,
             drinksViewModel,
             logsViewModel,
-            importExportViewModel);
+            importExportViewModel,
+            settingsViewModel);
 
         return new TestContext(
             mainViewModel,
@@ -1784,6 +1874,7 @@ public sealed class MainViewModelTests
             drinksViewModel,
             logsViewModel,
             importExportViewModel,
+            settingsViewModel,
             transferService,
             drinkDialogService,
             customerDialogService);
@@ -1820,6 +1911,7 @@ public sealed class MainViewModelTests
         DrinksViewModel DrinksViewModel,
         LogsViewModel LogsViewModel,
         ImportExportViewModel ImportExportViewModel,
+        SettingsViewModel SettingsViewModel,
         Mock<IDataTransferService> TransferService,
         Mock<IDrinkDialogService> DrinkDialogService,
         Mock<ICustomerDialogService> CustomerDialogService);

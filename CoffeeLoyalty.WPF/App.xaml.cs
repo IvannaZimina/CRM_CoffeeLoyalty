@@ -371,6 +371,8 @@ public partial class App : Application
         // Each authenticated shell has its own JSON transfer state.
         services.AddTransient<ImportExportViewModel>();
 
+        services.AddTransient<SettingsViewModel>();
+
         // ==========================================
         // POS VIEWMODEL
         // ==========================================

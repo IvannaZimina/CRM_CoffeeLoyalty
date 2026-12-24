@@ -3341,5 +3341,101 @@ namespace CoffeeLoyalty.Core.resources {
             }
         }
 
+        public static string TitleSettingsSession {
+            get {
+                return ResourceManager.GetString("TitleSettingsSession", resourceCulture);
+            }
+        }
+
+        public static string TitleSettingsApplication {
+            get {
+                return ResourceManager.GetString("TitleSettingsApplication", resourceCulture);
+            }
+        }
+
+        public static string TitleSettingsLoyalty {
+            get {
+                return ResourceManager.GetString("TitleSettingsLoyalty", resourceCulture);
+            }
+        }
+
+        public static string LblSettingsApplication {
+            get {
+                return ResourceManager.GetString("LblSettingsApplication", resourceCulture);
+            }
+        }
+
+        public static string LblSettingsStorage {
+            get {
+                return ResourceManager.GetString("LblSettingsStorage", resourceCulture);
+            }
+        }
+
+        public static string LblSettingsVersion {
+            get {
+                return ResourceManager.GetString("LblSettingsVersion", resourceCulture);
+            }
+        }
+
+        public static string LblSettingsAccrual {
+            get {
+                return ResourceManager.GetString("LblSettingsAccrual", resourceCulture);
+            }
+        }
+
+        public static string LblSettingsRedemption {
+            get {
+                return ResourceManager.GetString("LblSettingsRedemption", resourceCulture);
+            }
+        }
+
+        public static string LblSettingsEligibility {
+            get {
+                return ResourceManager.GetString("LblSettingsEligibility", resourceCulture);
+            }
+        }
+
+        public static string LblSettingsCategories {
+            get {
+                return ResourceManager.GetString("LblSettingsCategories", resourceCulture);
+            }
+        }
+
+        public static string SettingsStorageValue {
+            get {
+                return ResourceManager.GetString("SettingsStorageValue", resourceCulture);
+            }
+        }
+
+        public static string SettingsAccrualValue {
+            get {
+                return ResourceManager.GetString("SettingsAccrualValue", resourceCulture);
+            }
+        }
+
+        public static string SettingsRedemptionValue {
+            get {
+                return ResourceManager.GetString("SettingsRedemptionValue", resourceCulture);
+            }
+        }
+
+        public static string SettingsEligibilityValue {
+            get {
+                return ResourceManager.GetString("SettingsEligibilityValue", resourceCulture);
+            }
+        }
+
+        public static string SettingsCategoriesValue {
+            get {
+                return ResourceManager.GetString("SettingsCategoriesValue", resourceCulture);
+            }
+        }
+
+        public static string HintSettingsReadOnly {
+            get {
+                return ResourceManager.GetString("HintSettingsReadOnly", resourceCulture);
+            }
+        }
+
     }
 }
