@@ -1200,4 +1200,25 @@
   <data name="ErrorJsonImportBirthDateFuture" xml:space="preserve">
     <value>Customers[{0}]: BirthDate cannot be in the future.</value>
   </data>
+  <data name="MsgJsonExportInProgress" xml:space="preserve">
+    <value>Exporting JSON data...</value>
+  </data>
+  <data name="MsgJsonValidationInProgress" xml:space="preserve">
+    <value>Validating JSON file...</value>
+  </data>
+  <data name="MsgJsonImportInProgress" xml:space="preserve">
+    <value>Importing JSON data...</value>
+  </data>
+  <data name="MsgJsonValidationSucceeded" xml:space="preserve">
+    <value>Validation passed.</value>
+  </data>
+  <data name="MsgJsonRecordsExported" xml:space="preserve">
+    <value>Records exported: {0}</value>
+  </data>
+  <data name="MsgJsonRecordsImported" xml:space="preserve">
+    <value>Records imported: {0}</value>
+  </data>
+  <data name="ErrorJsonExportDirectoryNotFound" xml:space="preserve">
+    <value>The export destination folder does not exist.</value>
+  </data>
 </root>
