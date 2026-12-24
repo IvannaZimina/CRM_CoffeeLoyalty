@@ -1125,4 +1125,43 @@
   <data name="MsgPosCartCatalogUpdated" xml:space="preserve">
     <value>The cart was updated to reflect the current drink catalog. Review the items and total before checkout.</value>
   </data>
+  <data name="BtnEditCustomer" xml:space="preserve">
+    <value>Edit customer</value>
+  </data>
+  <data name="BtnActivateCustomer" xml:space="preserve">
+    <value>Activate customer</value>
+  </data>
+  <data name="BtnDeactivateCustomer" xml:space="preserve">
+    <value>Deactivate customer</value>
+  </data>
+  <data name="BtnIssueCard" xml:space="preserve">
+    <value>Issue card</value>
+  </data>
+  <data name="BtnActivateCard" xml:space="preserve">
+    <value>Activate card</value>
+  </data>
+  <data name="BtnBlockCard" xml:space="preserve">
+    <value>Block card</value>
+  </data>
+  <data name="DlgConfirmActivateCustomer" xml:space="preserve">
+    <value>Are you sure you want to activate this customer account?</value>
+  </data>
+  <data name="DlgConfirmDeactivateCustomer" xml:space="preserve">
+    <value>Are you sure you want to deactivate this customer account? Its individual card statuses will not change.</value>
+  </data>
+  <data name="DlgConfirmIssueCard" xml:space="preserve">
+    <value>Issue an additional loyalty card for this customer?</value>
+  </data>
+  <data name="DlgConfirmActivateCard" xml:space="preserve">
+    <value>Are you sure you want to activate the selected loyalty card?</value>
+  </data>
+  <data name="DlgConfirmBlockCard" xml:space="preserve">
+    <value>Are you sure you want to block the selected loyalty card? The customer account and other cards will not change.</value>
+  </data>
+  <data name="MsgSelectCardToManage" xml:space="preserve">
+    <value>Select a card to change its status.</value>
+  </data>
+  <data name="MsgCustomerBonusSelectionUpdated" xml:space="preserve">
+    <value>The customer data changed. Review the updated bonus redemption before checkout.</value>
+  </data>
 </root>

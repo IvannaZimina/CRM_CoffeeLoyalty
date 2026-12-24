@@ -968,6 +968,58 @@ public sealed class MainViewModelTests
         Assert.True(pos.CheckoutCommand.CanExecute(null));
     }
 
+    [Fact]
+    public async Task CommittedCustomerChange_InvalidatesPosAndRefreshesExactCardOnReturn()
+    {
+        var context = CreateContext(UserRole.Manager);
+        var shell = context.ViewModel;
+        var pos = context.CashierViewModel;
+        var drink = await LoadDrinkAsync(context);
+        await SelectCustomerAsync(context);
+        pos.AddToCartCommand.Execute(drink);
+
+        var customer = pos.SelectedCustomer!;
+        var card = pos.SelectedCard!;
+        var updated = new Customer(customer.CategoryId, customer.CustomerName,
+            customer.BonusBalance, isActive: false) { Id = customer.Id };
+        var customers = context.CustomersViewModel;
+        shell.SelectedSection = NavigationSection.Customers;
+
+        context.CustomerService.Setup(s => s.GetAllCustomersAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<Customer>>.Success(new[] { customer }));
+        await customers.LoadAsync();
+        customers.SelectedCustomer = Assert.Single(customers.Customers);
+
+        context.CustomerDialogService.Setup(s => s.Confirm(
+            CoreResources.DlgConfirmDeactivateCustomer, CoreResources.TitleConfirmation)).Returns(true);
+        context.CustomerService.Setup(s => s.SetCustomerActiveStatusAsync(customer.Id, false,
+            It.IsAny<CancellationToken>())).ReturnsAsync(OperationResult.Success());
+        context.CustomerService.Setup(s => s.GetAllCustomersAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<Customer>>.Success(new[] { updated }));
+        context.CustomerService.Setup(s => s.GetCustomerByCardAsync(card.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<Customer>.Success(updated));
+
+        await customers.DeactivateCustomerCommand.ExecuteAsync();
+
+        Assert.False(customers.HasError);
+        Assert.False(pos.CheckoutCommand.CanExecute(null));
+        Assert.Single(pos.CartItems);
+        Assert.Same(customer, pos.SelectedCustomer);
+
+        shell.SelectedSection = NavigationSection.Pos;
+        await pos.EnsureLoadedAsync();
+
+        Assert.Same(pos, shell.CurrentViewModel);
+        Assert.Same(updated, pos.FoundCustomer);
+        Assert.Same(card, pos.FoundCard);
+        Assert.True(pos.HasRejectedCustomer);
+        Assert.Null(pos.SelectedCustomer);
+        Assert.Single(pos.CartItems);
+        Assert.False(pos.CheckoutCommand.CanExecute(null));
+        context.CustomerService.Verify(s => s.GetCustomerByCardAsync(card.Id,
+            It.IsAny<CancellationToken>()), Times.Exactly(2));
+    }
+
     private static async Task<Drink> LoadDrinkAsync(TestContext context)
     {
         var drink = new Drink("Cappuccino", 3.80m, "Coffee") { Id = 1 };
@@ -1101,7 +1153,8 @@ public sealed class MainViewModelTests
             purchaseService,
             customerService,
             drinksViewModel,
-            drinkDialogService);
+            drinkDialogService,
+            customerDialogService);
     }
 
     private sealed record TestContext(
@@ -1115,5 +1168,6 @@ public sealed class MainViewModelTests
         Mock<IPurchaseService> PurchaseService,
         Mock<ICustomerService> CustomerService,
         DrinksViewModel DrinksViewModel,
-        Mock<IDrinkDialogService> DrinkDialogService);
+        Mock<IDrinkDialogService> DrinkDialogService,
+        Mock<ICustomerDialogService> CustomerDialogService);
 }

@@ -3083,5 +3083,83 @@ namespace CoffeeLoyalty.Core.resources {
                 return ResourceManager.GetString("WarningJsonImportIgnoredHistory", resourceCulture);
             }
         }
+        public static string BtnEditCustomer {
+            get {
+                return ResourceManager.GetString("BtnEditCustomer", resourceCulture);
+            }
+        }
+
+        public static string BtnActivateCustomer {
+            get {
+                return ResourceManager.GetString("BtnActivateCustomer", resourceCulture);
+            }
+        }
+
+        public static string BtnDeactivateCustomer {
+            get {
+                return ResourceManager.GetString("BtnDeactivateCustomer", resourceCulture);
+            }
+        }
+
+        public static string BtnIssueCard {
+            get {
+                return ResourceManager.GetString("BtnIssueCard", resourceCulture);
+            }
+        }
+
+        public static string BtnActivateCard {
+            get {
+                return ResourceManager.GetString("BtnActivateCard", resourceCulture);
+            }
+        }
+
+        public static string BtnBlockCard {
+            get {
+                return ResourceManager.GetString("BtnBlockCard", resourceCulture);
+            }
+        }
+
+        public static string DlgConfirmActivateCustomer {
+            get {
+                return ResourceManager.GetString("DlgConfirmActivateCustomer", resourceCulture);
+            }
+        }
+
+        public static string DlgConfirmDeactivateCustomer {
+            get {
+                return ResourceManager.GetString("DlgConfirmDeactivateCustomer", resourceCulture);
+            }
+        }
+
+        public static string DlgConfirmIssueCard {
+            get {
+                return ResourceManager.GetString("DlgConfirmIssueCard", resourceCulture);
+            }
+        }
+
+        public static string DlgConfirmActivateCard {
+            get {
+                return ResourceManager.GetString("DlgConfirmActivateCard", resourceCulture);
+            }
+        }
+
+        public static string DlgConfirmBlockCard {
+            get {
+                return ResourceManager.GetString("DlgConfirmBlockCard", resourceCulture);
+            }
+        }
+
+        public static string MsgSelectCardToManage {
+            get {
+                return ResourceManager.GetString("MsgSelectCardToManage", resourceCulture);
+            }
+        }
+
+        public static string MsgCustomerBonusSelectionUpdated {
+            get {
+                return ResourceManager.GetString("MsgCustomerBonusSelectionUpdated", resourceCulture);
+            }
+        }
+
     }
 }
