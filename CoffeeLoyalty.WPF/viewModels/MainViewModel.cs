@@ -40,6 +40,8 @@ public sealed class MainViewModel : ViewModelBase
 
     private readonly LogsViewModel _logsViewModel;
 
+    private readonly ImportExportViewModel _importExportViewModel;
+
     // ==========================================
     // BACKING FIELDS
     // ==========================================
@@ -61,7 +63,8 @@ public sealed class MainViewModel : ViewModelBase
         CustomersViewModel customersViewModel,
         CashierViewModel cashierViewModel,
         DrinksViewModel drinksViewModel,
-        LogsViewModel logsViewModel)
+        LogsViewModel logsViewModel,
+        ImportExportViewModel importExportViewModel)
     {
         _authService = authService
             ?? throw new ArgumentNullException(
@@ -82,6 +85,9 @@ public sealed class MainViewModel : ViewModelBase
         _logsViewModel = logsViewModel
             ?? throw new ArgumentNullException(
                 nameof(logsViewModel));
+
+        _importExportViewModel = importExportViewModel
+            ?? throw new ArgumentNullException(nameof(importExportViewModel));
 
         // Open POS as the initial application section.
 
@@ -107,6 +113,12 @@ public sealed class MainViewModel : ViewModelBase
 
         _logsViewModel.PropertyChanged +=
             OnChildViewModelPropertyChanged;
+
+        _importExportViewModel.PropertyChanged +=
+            OnChildViewModelPropertyChanged;
+
+        _importExportViewModel.DataImported +=
+            OnDataImported;
 
         // Successful drink management operations
         // invalidate the previously loaded POS catalog.
@@ -186,7 +198,8 @@ public sealed class MainViewModel : ViewModelBase
         _customersViewModel.IsBusy ||
         _cashierViewModel.IsBusy ||
         _drinksViewModel.IsBusy ||
-        _logsViewModel.IsBusy;
+        _logsViewModel.IsBusy ||
+        _importExportViewModel.IsBusy;
 
     public bool IsNavigationEnabled =>
         IsShellEnabled &&
@@ -226,7 +239,7 @@ public sealed class MainViewModel : ViewModelBase
         _logsViewModel.CanViewLogs;
 
     public bool CanAccessImportExport =>
-        IsManager;
+        _importExportViewModel.CanImportExport;
 
     public bool CanAccessSettings =>
         IsManager;
@@ -376,6 +389,16 @@ public sealed class MainViewModel : ViewModelBase
         _cashierViewModel.InvalidateCustomerSelection();
     }
 
+    private void OnDataImported(object? sender, EventArgs e)
+    {
+        // Imported records may change either catalog and the available customer/card data.
+        // Refresh on the next visit rather than launching hidden-section work during import.
+        // CustomersView already reloads its current search on each activation.
+        _drinksViewModel.InvalidateCatalog();
+        _cashierViewModel.InvalidateDrinkCatalog();
+        _cashierViewModel.InvalidateCustomerSelection();
+    }
+
     // ==========================================
     // LOGOUT COMMAND
     // ==========================================
@@ -469,6 +492,8 @@ public sealed class MainViewModel : ViewModelBase
         _drinksViewModel.RefreshPermissions();
 
         _logsViewModel.RefreshPermissions();
+
+        _importExportViewModel.RefreshPermissions();
 
         SetProperty(
             ref _selectedSection,
@@ -616,12 +641,11 @@ public sealed class MainViewModel : ViewModelBase
             NavigationSection.Logs =>
                 _logsViewModel,
 
-            // Preserve placeholders for unfinished application sections.
-
+            // Reuse the selected file paths within the authenticated manager's session.
             NavigationSection.ImportExport =>
-                new SectionPlaceholderViewModel(
-                    CoreResources.TitleImportExport),
+                _importExportViewModel,
 
+            // Preserve placeholders for unfinished application sections.
             NavigationSection.Settings =>
                 new SectionPlaceholderViewModel(
                     CoreResources.TitleSettings),

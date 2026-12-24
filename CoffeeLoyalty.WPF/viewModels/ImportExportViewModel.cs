@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
@@ -35,6 +36,9 @@ public sealed class ImportExportViewModel : ViewModelBase
         ValidateImportCommand = new AsyncRelayCommand(_ => ValidateImportAsync(), _ => CanImport);
         ImportCommand = new AsyncRelayCommand(_ => ImportAsync(), _ => CanImport);
     }
+
+    // Notify the shell only when an import has actually committed records.
+    public event EventHandler? DataImported;
 
     public AsyncRelayCommand ExportCommand { get; }
     public AsyncRelayCommand ValidateImportCommand { get; }
@@ -191,6 +195,9 @@ public sealed class ImportExportViewModel : ViewModelBase
             ResultSummary = string.Format(CultureInfo.CurrentCulture,
                 exporting ? CoreResources.MsgJsonRecordsExported : CoreResources.MsgJsonRecordsImported,
                 result.Value);
+
+            if (!exporting && result.Value > 0)
+                NotifyDataImported();
         }
         catch (Exception)
         {
@@ -204,6 +211,19 @@ public sealed class ImportExportViewModel : ViewModelBase
         finally
         {
             IsBusy = false;
+        }
+    }
+
+    private void NotifyDataImported()
+    {
+        try
+        {
+            DataImported?.Invoke(this, EventArgs.Empty);
+        }
+        catch (Exception exception)
+        {
+            // Presentation refresh must not turn a committed import into a reported failure.
+            Trace.TraceWarning("Import refresh notification failed: {0}", exception.GetType().Name);
         }
     }
 

@@ -368,6 +368,9 @@ public partial class App : Application
         // Each authenticated shell has its own audit log state.
         services.AddTransient<LogsViewModel>();
 
+        // Each authenticated shell has its own JSON transfer state.
+        services.AddTransient<ImportExportViewModel>();
+
         // ==========================================
         // POS VIEWMODEL
         // ==========================================

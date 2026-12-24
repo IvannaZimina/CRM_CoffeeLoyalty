@@ -388,6 +388,13 @@ public sealed class DrinksViewModel : ViewModelBase
         return LoadAsync();
     }
 
+    // The next visit reloads the catalog after an import commits new records.
+    // Preserve the manager's current search and filters until that reload.
+    public void InvalidateCatalog()
+    {
+        IsCatalogLoaded = false;
+    }
+
     // Called by the application shell when
     // employee permissions or session state change.
 

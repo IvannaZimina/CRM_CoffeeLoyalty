@@ -3275,5 +3275,71 @@ namespace CoffeeLoyalty.Core.resources {
             }
         }
 
+        public static string TitleExportJson {
+            get {
+                return ResourceManager.GetString("TitleExportJson", resourceCulture);
+            }
+        }
+
+        public static string TitleImportJson {
+            get {
+                return ResourceManager.GetString("TitleImportJson", resourceCulture);
+            }
+        }
+
+        public static string HintJsonExportContents {
+            get {
+                return ResourceManager.GetString("HintJsonExportContents", resourceCulture);
+            }
+        }
+
+        public static string HintJsonImportContents {
+            get {
+                return ResourceManager.GetString("HintJsonImportContents", resourceCulture);
+            }
+        }
+
+        public static string LblJsonExportDestination {
+            get {
+                return ResourceManager.GetString("LblJsonExportDestination", resourceCulture);
+            }
+        }
+
+        public static string LblJsonImportSource {
+            get {
+                return ResourceManager.GetString("LblJsonImportSource", resourceCulture);
+            }
+        }
+
+        public static string BtnBrowseJson {
+            get {
+                return ResourceManager.GetString("BtnBrowseJson", resourceCulture);
+            }
+        }
+
+        public static string BtnValidateJson {
+            get {
+                return ResourceManager.GetString("BtnValidateJson", resourceCulture);
+            }
+        }
+
+        public static string TitleJsonExportDialog {
+            get {
+                return ResourceManager.GetString("TitleJsonExportDialog", resourceCulture);
+            }
+        }
+
+        public static string TitleJsonImportDialog {
+            get {
+                return ResourceManager.GetString("TitleJsonImportDialog", resourceCulture);
+            }
+        }
+
+        public static string FilterJsonFiles {
+            get {
+                return ResourceManager.GetString("FilterJsonFiles", resourceCulture);
+            }
+        }
+
     }
 }

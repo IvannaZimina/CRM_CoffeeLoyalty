@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Runtime.ExceptionServices;
 using System.Windows;
@@ -484,7 +485,8 @@ public sealed class MainViewModelTests
                 context.CustomersViewModel,
                 null!,
                 context.DrinksViewModel,
-                context.LogsViewModel));
+                context.LogsViewModel,
+                context.ImportExportViewModel));
     }
 
     [Theory]
@@ -680,7 +682,8 @@ public sealed class MainViewModelTests
                 context.CustomersViewModel,
                 context.CashierViewModel,
                 null!,
-                context.LogsViewModel));
+                context.LogsViewModel,
+                context.ImportExportViewModel));
     }
 
     [Fact]
@@ -1064,7 +1067,7 @@ public sealed class MainViewModelTests
     // ==========================================
 
     [Fact]
-    public void LogsViewTemplate_InitializesAndUsesRealViewModelBindings()
+    public void LogsAndImportExportViewTemplates_InitializeAndUseRealViewModelBindings()
     {
         ExceptionDispatchInfo? failure = null;
         var thread = new Thread(() =>
@@ -1176,6 +1179,9 @@ public sealed class MainViewModelTests
                 error.GetBindingExpression(TextBlock.TextProperty)!.UpdateTarget();
                 Assert.Equal(CoreResources.ValLogDateRangeInvalid, error.Text);
                 Assert.Empty(vm.Logs);
+
+                // WPF allows one Application instance per process; check the second view in the same STA shell.
+                VerifyImportExportViewTemplate(context, window);
             }
             catch (Exception exception)
             {
@@ -1198,7 +1204,7 @@ public sealed class MainViewModelTests
         thread.IsBackground = true;
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        Assert.True(thread.Join(TimeSpan.FromSeconds(15)), "STA view check timed out.");
+        Assert.True(thread.Join(TimeSpan.FromSeconds(25)), "STA view check timed out.");
         failure?.Throw();
     }
 
@@ -1208,7 +1214,7 @@ public sealed class MainViewModelTests
         var context = CreateContext(UserRole.Manager);
         Assert.Throws<ArgumentNullException>(() =>
             new MainViewModel(context.AuthService, context.CustomersViewModel,
-                context.CashierViewModel, context.DrinksViewModel, null!));
+                context.CashierViewModel, context.DrinksViewModel, null!, context.ImportExportViewModel));
     }
 
     [Fact]
@@ -1337,6 +1343,338 @@ public sealed class MainViewModelTests
     // TEST CONTEXT
     // ==========================================
 
+    // ==========================================
+    // JSON TRANSFER INTEGRATION
+    // ==========================================
+
+    [Fact]
+    public void Constructor_RejectsMissingImportExportViewModel()
+    {
+        var context = CreateContext(UserRole.Manager);
+        Assert.Throws<ArgumentNullException>(() =>
+            new MainViewModel(context.AuthService, context.CustomersViewModel,
+                context.CashierViewModel, context.DrinksViewModel, context.LogsViewModel, null!));
+    }
+
+    [Fact]
+    public void Manager_ImportExportNavigationReusesViewModelAndSelectedPaths()
+    {
+        var context = CreateContext(UserRole.Manager);
+        using var files = new TemporaryTransferFiles();
+        var shell = context.ViewModel;
+        var transfer = context.ImportExportViewModel;
+
+        shell.SelectedSection = NavigationSection.ImportExport;
+        Assert.Same(transfer, shell.CurrentViewModel);
+        Assert.Equal(CoreResources.TitleImportExport, shell.ActiveSectionTitle);
+        transfer.ExportFilePath = files.ExportPath;
+        transfer.ImportFilePath = files.ImportPath;
+
+        shell.SelectedSection = NavigationSection.Pos;
+        shell.SelectedSection = NavigationSection.ImportExport;
+        Assert.Same(transfer, shell.CurrentViewModel);
+        Assert.Equal(files.ExportPath, transfer.ExportFilePath);
+        Assert.Equal(files.ImportPath, transfer.ImportFilePath);
+        context.TransferService.VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData("Export")]
+    [InlineData("Validate")]
+    [InlineData("Import")]
+    public async Task PendingTransferBlocksNavigationLogoutAndWindowClosing(string operation)
+    {
+        var context = CreateContext(UserRole.Manager);
+        using var files = new TemporaryTransferFiles();
+        var shell = context.ViewModel;
+        var transfer = context.ImportExportViewModel;
+        shell.SelectedSection = NavigationSection.ImportExport;
+        transfer.ExportFilePath = files.ExportPath;
+        transfer.ImportFilePath = files.ImportPath;
+
+        var writes = new TaskCompletionSource<OperationResult<int>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var preview = new TaskCompletionSource<OperationResult<IReadOnlyList<string>>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        context.TransferService.Setup(s => s.ExportToJsonAsync(files.ExportPath, It.IsAny<CancellationToken>())).Returns(writes.Task);
+        context.TransferService.Setup(s => s.ImportFromJsonAsync(files.ImportPath, It.IsAny<CancellationToken>())).Returns(writes.Task);
+        context.TransferService.Setup(s => s.ValidateImportAsync(files.ImportPath, It.IsAny<CancellationToken>())).Returns(preview.Task);
+        Task running = operation switch
+        {
+            "Export" => transfer.ExportCommand.ExecuteAsync(),
+            "Validate" => transfer.ValidateImportCommand.ExecuteAsync(),
+            _ => transfer.ImportCommand.ExecuteAsync()
+        };
+
+        try
+        {
+            Assert.True(transfer.IsBusy);
+            Assert.True(shell.IsOperationInProgress);
+            Assert.False(shell.IsNavigationEnabled);
+            Assert.False(shell.CanCloseWindow);
+            Assert.False(shell.LogoutCommand.CanExecute(null));
+
+            shell.SelectedSection = NavigationSection.Pos;
+            await shell.LogoutCommand.ExecuteAsync();
+            Assert.Equal(NavigationSection.ImportExport, shell.SelectedSection);
+            Assert.True(context.Session.IsAuthenticated);
+        }
+        finally
+        {
+            writes.TrySetResult(OperationResult<int>.Success(0));
+            preview.TrySetResult(OperationResult<IReadOnlyList<string>>.Success(Array.Empty<string>()));
+            await running.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+
+        Assert.False(shell.IsOperationInProgress);
+        Assert.True(shell.IsNavigationEnabled);
+        Assert.True(shell.CanCloseWindow);
+        Assert.True(shell.LogoutCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task LogoutClearsTransferPathsWarningsAndFeedback()
+    {
+        var context = CreateContext(UserRole.Manager);
+        using var files = new TemporaryTransferFiles();
+        var shell = context.ViewModel;
+        var transfer = context.ImportExportViewModel;
+        shell.SelectedSection = NavigationSection.ImportExport;
+        transfer.ExportFilePath = files.ExportPath;
+        transfer.ImportFilePath = files.ImportPath;
+        context.TransferService.Setup(s => s.ValidateImportAsync(files.ImportPath, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<string>>.Success(new[] { CoreResources.WarningJsonImportIgnoredHistory }));
+        await transfer.ValidateImportCommand.ExecuteAsync();
+        Assert.True(transfer.HasWarning);
+
+        await shell.LogoutCommand.ExecuteAsync();
+
+        Assert.False(context.Session.IsAuthenticated);
+        Assert.False(shell.CanAccessImportExport);
+        Assert.False(transfer.CanImportExport);
+        Assert.Null(transfer.ExportFilePath);
+        Assert.Null(transfer.ImportFilePath);
+        Assert.Empty(transfer.StatusMessage);
+        Assert.Empty(transfer.WarningMessage);
+        Assert.Empty(transfer.ResultSummary);
+        Assert.Empty(transfer.ErrorMessage);
+        Assert.Same(context.CashierViewModel, shell.CurrentViewModel);
+    }
+
+    [Fact]
+    public async Task CommittedImportRefreshesBothCatalogsAndExactCardWithoutLosingCart()
+    {
+        var context = CreateContext(UserRole.Manager);
+        using var files = new TemporaryTransferFiles();
+        var shell = context.ViewModel;
+        var transfer = context.ImportExportViewModel;
+        var pos = context.CashierViewModel;
+        var original = await LoadDrinkAsync(context);
+        await SelectCustomerAsync(context);
+        var card = pos.SelectedCard!;
+        pos.AddToCartCommand.Execute(original);
+        pos.AddToCartCommand.Execute(original);
+        var cartLine = Assert.Single(pos.CartItems);
+
+        context.DrinkService.Setup(s => s.GetAllDrinksAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<Drink>>.Success(new[] { original }));
+        shell.SelectedSection = NavigationSection.Drinks;
+        await context.DrinksViewModel.EnsureLoadedAsync();
+        Assert.True(context.DrinksViewModel.IsCatalogLoaded);
+
+        shell.SelectedSection = NavigationSection.ImportExport;
+        transfer.ImportFilePath = files.ImportPath;
+        context.TransferService.Setup(s => s.ImportFromJsonAsync(files.ImportPath, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<int>.Success(1));
+        await transfer.ImportCommand.ExecuteAsync();
+
+        Assert.Equal(CoreResources.MsgDataImported, transfer.StatusMessage);
+        Assert.False(context.DrinksViewModel.IsCatalogLoaded);
+        Assert.Empty(pos.AvailableDrinks);
+        Assert.Same(cartLine, Assert.Single(pos.CartItems));
+        Assert.False(pos.CheckoutCommand.CanExecute(null));
+        context.DrinkService.Verify(s => s.GetAvailableDrinksAsync(It.IsAny<CancellationToken>()), Times.Once);
+        context.DrinkService.Verify(s => s.GetAllDrinksAsync(It.IsAny<CancellationToken>()), Times.Once);
+
+        var imported = new Drink("Imported tea", 3.10m, "Tea") { Id = 20 };
+        var refreshedCatalog = new[] { original, imported };
+        context.DrinkService.Setup(s => s.GetAllDrinksAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<Drink>>.Success(refreshedCatalog));
+        context.DrinkService.Setup(s => s.GetAvailableDrinksAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<Drink>>.Success(refreshedCatalog));
+
+        shell.SelectedSection = NavigationSection.Drinks;
+        await context.DrinksViewModel.EnsureLoadedAsync();
+        Assert.Contains(imported, context.DrinksViewModel.Drinks);
+
+        shell.SelectedSection = NavigationSection.Pos;
+        await pos.EnsureLoadedAsync();
+        Assert.Contains(imported, pos.AvailableDrinks);
+        Assert.Equal(2, Assert.Single(pos.CartItems).Quantity);
+        Assert.Equal(card.Id, pos.SelectedCard?.Id);
+        Assert.True(pos.CheckoutCommand.CanExecute(null));
+        context.CustomerService.Verify(s => s.GetCustomerByCardAsync(card.Id, It.IsAny<CancellationToken>()), Times.Exactly(2));
+        context.DrinkService.Verify(s => s.GetAvailableDrinksAsync(It.IsAny<CancellationToken>()), Times.Exactly(2));
+        context.DrinkService.Verify(s => s.GetAllDrinksAsync(It.IsAny<CancellationToken>()), Times.Exactly(2));
+    }
+
+    [Theory]
+    [InlineData("Export")]
+    [InlineData("Validate")]
+    [InlineData("FailedImport")]
+    [InlineData("EmptyImport")]
+    public async Task TransferWithoutCommittedRecordsDoesNotInvalidateCatalogs(string operation)
+    {
+        var context = CreateContext(UserRole.Manager);
+        using var files = new TemporaryTransferFiles();
+        var shell = context.ViewModel;
+        var transfer = context.ImportExportViewModel;
+        var original = await LoadDrinkAsync(context);
+        context.DrinkService.Setup(s => s.GetAllDrinksAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<Drink>>.Success(new[] { original }));
+        shell.SelectedSection = NavigationSection.Drinks;
+        await context.DrinksViewModel.EnsureLoadedAsync();
+        shell.SelectedSection = NavigationSection.ImportExport;
+        transfer.ExportFilePath = files.ExportPath;
+        transfer.ImportFilePath = files.ImportPath;
+        context.TransferService.Setup(s => s.ExportToJsonAsync(files.ExportPath, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<int>.Success(5));
+        context.TransferService.Setup(s => s.ValidateImportAsync(files.ImportPath, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<string>>.Success(Array.Empty<string>()));
+        context.TransferService.Setup(s => s.ImportFromJsonAsync(files.ImportPath, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(operation == "FailedImport"
+                ? OperationResult<int>.Failure(CoreResources.ErrorJsonImportPersistence, "IMPORT_PERSISTENCE_ERROR")
+                : OperationResult<int>.Success(0));
+
+        await (operation switch
+        {
+            "Export" => transfer.ExportCommand.ExecuteAsync(),
+            "Validate" => transfer.ValidateImportCommand.ExecuteAsync(),
+            _ => transfer.ImportCommand.ExecuteAsync()
+        });
+
+        Assert.True(context.DrinksViewModel.IsCatalogLoaded);
+        Assert.Same(original, Assert.Single(context.CashierViewModel.AvailableDrinks));
+        Assert.Equal(operation == "FailedImport", transfer.HasError);
+    }
+
+    private static void VerifyImportExportViewTemplate(TestContext context, MainWindow window)
+    {
+        using var files = new TemporaryTransferFiles();
+        var vm = context.ImportExportViewModel;
+        context.ViewModel.SelectedSection = NavigationSection.ImportExport;
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        window.UpdateLayout();
+        Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+        window.UpdateLayout();
+
+        var view = Assert.IsType<ImportExportView>(FindVisualChild<ImportExportView>(window));
+        Assert.Same(vm, view.DataContext);
+
+        var exportPath = Assert.IsType<TextBox>(view.FindName("ExportPathBox"));
+        var importPath = Assert.IsType<TextBox>(view.FindName("ImportPathBox"));
+        var export = Assert.IsType<Button>(view.FindName("ExportButton"));
+        var validate = Assert.IsType<Button>(view.FindName("ValidateImportButton"));
+        var import = Assert.IsType<Button>(view.FindName("ImportButton"));
+        var browseExport = Assert.IsType<Button>(view.FindName("BrowseExportButton"));
+        var browseImport = Assert.IsType<Button>(view.FindName("BrowseImportButton"));
+        var feedback = Assert.IsType<Border>(view.FindName("TransferFeedbackPanel"));
+        var progress = Assert.IsType<ProgressBar>(view.FindName("TransferProgress"));
+        var status = Assert.IsType<TextBlock>(view.FindName("TransferStatusText"));
+        var summary = Assert.IsType<TextBlock>(view.FindName("TransferSummaryText"));
+        var warning = Assert.IsType<TextBlock>(view.FindName("TransferWarningText"));
+        var error = Assert.IsType<TextBlock>(view.FindName("TransferErrorText"));
+
+        foreach (var button in new[] { export, validate, import })
+            button.GetBindingExpression(Button.CommandProperty)!.UpdateTarget();
+
+        Assert.Same(vm.ExportCommand, export.Command);
+        Assert.Same(vm.ValidateImportCommand, validate.Command);
+        Assert.Same(vm.ImportCommand, import.Command);
+        Assert.True(exportPath.IsReadOnly);
+        Assert.True(importPath.IsReadOnly);
+        Assert.True(exportPath.ActualWidth > 0);
+        Assert.True(importPath.ActualWidth > 0);
+        Assert.True(browseExport.IsEnabled);
+        Assert.True(browseImport.IsEnabled);
+        Assert.False(export.IsEnabled);
+        Assert.False(validate.IsEnabled);
+        Assert.False(import.IsEnabled);
+        Assert.Equal(Visibility.Collapsed, feedback.Visibility);
+
+        // The standard file dialogs assign these same path properties on successful selection.
+        vm.ExportFilePath = files.ExportPath;
+        vm.ImportFilePath = files.ImportPath;
+        exportPath.GetBindingExpression(TextBox.TextProperty)!.UpdateTarget();
+        importPath.GetBindingExpression(TextBox.TextProperty)!.UpdateTarget();
+        Assert.Equal(files.ExportPath, exportPath.Text);
+        Assert.Equal(files.ImportPath, importPath.Text);
+        Assert.True(export.IsEnabled);
+        Assert.True(validate.IsEnabled);
+        Assert.True(import.IsEnabled);
+
+        context.TransferService.Setup(s => s.ValidateImportAsync(files.ImportPath, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<string>>.Success(new[] { CoreResources.WarningJsonImportIgnoredHistory }));
+        Assert.True(vm.ValidateImportCommand.ExecuteAsync().IsCompletedSuccessfully);
+        warning.GetBindingExpression(TextBlock.TextProperty)!.UpdateTarget();
+        status.GetBindingExpression(TextBlock.TextProperty)!.UpdateTarget();
+        Assert.Equal(CoreResources.WarningJsonImportIgnoredHistory, warning.Text);
+        Assert.Equal(CoreResources.MsgJsonValidationSucceeded, status.Text);
+        Assert.Equal(Visibility.Visible, feedback.Visibility);
+        Assert.Equal(Visibility.Visible, warning.Visibility);
+
+        var completion = new TaskCompletionSource<OperationResult<int>>();
+        context.TransferService.Setup(s => s.ExportToJsonAsync(files.ExportPath, It.IsAny<CancellationToken>()))
+            .Returns(completion.Task);
+        var running = vm.ExportCommand.ExecuteAsync();
+        try
+        {
+            progress.GetBindingExpression(ProgressBar.IsIndeterminateProperty)!.UpdateTarget();
+            progress.GetBindingExpression(UIElement.VisibilityProperty)!.UpdateTarget();
+            window.UpdateLayout();
+            Assert.Equal(Visibility.Visible, progress.Visibility);
+            Assert.True(progress.IsIndeterminate);
+            Assert.False(browseExport.IsEnabled);
+            Assert.False(browseImport.IsEnabled);
+            Assert.False(import.IsEnabled);
+            Assert.False(context.ViewModel.CanCloseWindow);
+        }
+        finally
+        {
+            completion.TrySetResult(OperationResult<int>.Success(3));
+            Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+        }
+        Assert.True(running.IsCompletedSuccessfully);
+        Assert.True(browseExport.IsEnabled);
+        status.GetBindingExpression(TextBlock.TextProperty)!.UpdateTarget();
+        summary.GetBindingExpression(TextBlock.TextProperty)!.UpdateTarget();
+        Assert.Equal(CoreResources.MsgDataExported, status.Text);
+        Assert.Equal(string.Format(CoreResources.MsgJsonRecordsExported, 3), summary.Text);
+        Assert.False(vm.HasWarning);
+
+        vm.ImportFilePath = Path.Combine(files.DirectoryPath, "missing.json");
+        Assert.True(vm.ImportCommand.ExecuteAsync().IsCompletedSuccessfully);
+        error.GetBindingExpression(TextBlock.TextProperty)!.UpdateTarget();
+        Assert.Equal(CoreResources.ErrorJsonFileNotFound, error.Text);
+        Assert.True(vm.HasError);
+        Assert.Equal(Visibility.Collapsed, progress.Visibility);
+    }
+
+    private sealed class TemporaryTransferFiles : IDisposable
+    {
+        public string DirectoryPath { get; } = Directory.CreateTempSubdirectory("CoffeeLoyalty-Issue116-").FullName;
+        public string ImportPath { get; }
+        public string ExportPath { get; }
+
+        public TemporaryTransferFiles()
+        {
+            ImportPath = Path.Combine(DirectoryPath, "import.json");
+            ExportPath = Path.Combine(DirectoryPath, "export.json");
+            File.WriteAllText(ImportPath, "{}");
+        }
+
+        public void Dispose() => Directory.Delete(DirectoryPath, recursive: true);
+    }
+
     private static TestContext CreateContext(UserRole role)
     {
         // Use the real Core session.
@@ -1420,6 +1758,8 @@ public sealed class MainViewModelTests
             .ReturnsAsync(OperationResult<IReadOnlyList<LogEntry>>.Success(Array.Empty<LogEntry>()));
 
         var logsViewModel = new LogsViewModel(logService.Object, authService);
+        var transferService = new Mock<IDataTransferService>(MockBehavior.Strict);
+        var importExportViewModel = new ImportExportViewModel(transferService.Object, authService);
 
         // Use the real MainViewModel.
 
@@ -1428,7 +1768,8 @@ public sealed class MainViewModelTests
             customersViewModel,
             cashierViewModel,
             drinksViewModel,
-            logsViewModel);
+            logsViewModel,
+            importExportViewModel);
 
         return new TestContext(
             mainViewModel,
@@ -1442,6 +1783,8 @@ public sealed class MainViewModelTests
             customerService,
             drinksViewModel,
             logsViewModel,
+            importExportViewModel,
+            transferService,
             drinkDialogService,
             customerDialogService);
     }
@@ -1476,6 +1819,8 @@ public sealed class MainViewModelTests
         Mock<ICustomerService> CustomerService,
         DrinksViewModel DrinksViewModel,
         LogsViewModel LogsViewModel,
+        ImportExportViewModel ImportExportViewModel,
+        Mock<IDataTransferService> TransferService,
         Mock<IDrinkDialogService> DrinkDialogService,
         Mock<ICustomerDialogService> CustomerDialogService);
 }

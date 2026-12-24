@@ -1221,4 +1221,37 @@
   <data name="ErrorJsonExportDirectoryNotFound" xml:space="preserve">
     <value>The export destination folder does not exist.</value>
   </data>
+  <data name="TitleExportJson" xml:space="preserve">
+    <value>Export JSON</value>
+  </data>
+  <data name="TitleImportJson" xml:space="preserve">
+    <value>Import JSON</value>
+  </data>
+  <data name="HintJsonExportContents" xml:space="preserve">
+    <value>Export drinks, customers, loyalty cards, purchase headers and audit logs to a JSON file. An existing destination file will be replaced.</value>
+  </data>
+  <data name="HintJsonImportContents" xml:space="preserve">
+    <value>Import drinks, customers and loyalty cards. Conflicting records are rejected. Purchase and audit history are not restored.</value>
+  </data>
+  <data name="LblJsonExportDestination" xml:space="preserve">
+    <value>Destination file</value>
+  </data>
+  <data name="LblJsonImportSource" xml:space="preserve">
+    <value>Source file</value>
+  </data>
+  <data name="BtnBrowseJson" xml:space="preserve">
+    <value>Browse...</value>
+  </data>
+  <data name="BtnValidateJson" xml:space="preserve">
+    <value>Validate file</value>
+  </data>
+  <data name="TitleJsonExportDialog" xml:space="preserve">
+    <value>Export CoffeeLoyalty data</value>
+  </data>
+  <data name="TitleJsonImportDialog" xml:space="preserve">
+    <value>Choose a JSON import file</value>
+  </data>
+  <data name="FilterJsonFiles" xml:space="preserve">
+    <value>JSON files (*.json)|*.json|All files (*.*)|*.*</value>
+  </data>
 </root>
