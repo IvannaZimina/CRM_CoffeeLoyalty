@@ -51,6 +51,14 @@
 
         </DataTemplate>
 
+        <!-- Audit log section mapping -->
+
+        <DataTemplate DataType="{x:Type vm:LogsViewModel}">
+
+            <views:LogsView />
+
+        </DataTemplate>
+
     </Window.Resources>
 
     <!-- Main application shell -->

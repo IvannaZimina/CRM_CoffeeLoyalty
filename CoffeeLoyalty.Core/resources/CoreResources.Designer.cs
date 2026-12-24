@@ -3179,5 +3179,41 @@ namespace CoffeeLoyalty.Core.resources {
             }
         }
 
+        public static string BtnApplyFilters {
+            get {
+                return ResourceManager.GetString("BtnApplyFilters", resourceCulture);
+            }
+        }
+
+        public static string BtnRefreshLogs {
+            get {
+                return ResourceManager.GetString("BtnRefreshLogs", resourceCulture);
+            }
+        }
+
+        public static string BtnClearFilters {
+            get {
+                return ResourceManager.GetString("BtnClearFilters", resourceCulture);
+            }
+        }
+
+        public static string LblAuditLocalDateTime {
+            get {
+                return ResourceManager.GetString("LblAuditLocalDateTime", resourceCulture);
+            }
+        }
+
+        public static string LblEmployeeId {
+            get {
+                return ResourceManager.GetString("LblEmployeeId", resourceCulture);
+            }
+        }
+
+        public static string MsgLoadingAuditLogs {
+            get {
+                return ResourceManager.GetString("MsgLoadingAuditLogs", resourceCulture);
+            }
+        }
+
     }
 }
