@@ -365,6 +365,9 @@ public partial class App : Application
 
         services.AddTransient<DrinksViewModel>();
 
+        // Each authenticated shell has its own audit log state.
+        services.AddTransient<LogsViewModel>();
+
         // ==========================================
         // POS VIEWMODEL
         // ==========================================

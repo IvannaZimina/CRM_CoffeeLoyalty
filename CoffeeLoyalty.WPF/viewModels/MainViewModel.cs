@@ -38,6 +38,8 @@ public sealed class MainViewModel : ViewModelBase
 
     private readonly DrinksViewModel _drinksViewModel;
 
+    private readonly LogsViewModel _logsViewModel;
+
     // ==========================================
     // BACKING FIELDS
     // ==========================================
@@ -58,7 +60,8 @@ public sealed class MainViewModel : ViewModelBase
         IAuthService authService,
         CustomersViewModel customersViewModel,
         CashierViewModel cashierViewModel,
-        DrinksViewModel drinksViewModel)
+        DrinksViewModel drinksViewModel,
+        LogsViewModel logsViewModel)
     {
         _authService = authService
             ?? throw new ArgumentNullException(
@@ -75,6 +78,10 @@ public sealed class MainViewModel : ViewModelBase
         _drinksViewModel = drinksViewModel
             ?? throw new ArgumentNullException(
                 nameof(drinksViewModel));
+
+        _logsViewModel = logsViewModel
+            ?? throw new ArgumentNullException(
+                nameof(logsViewModel));
 
         // Open POS as the initial application section.
 
@@ -96,6 +103,9 @@ public sealed class MainViewModel : ViewModelBase
             OnChildViewModelPropertyChanged;
 
         _drinksViewModel.PropertyChanged +=
+            OnChildViewModelPropertyChanged;
+
+        _logsViewModel.PropertyChanged +=
             OnChildViewModelPropertyChanged;
 
         // Successful drink management operations
@@ -175,7 +185,8 @@ public sealed class MainViewModel : ViewModelBase
     public bool IsOperationInProgress =>
         _customersViewModel.IsBusy ||
         _cashierViewModel.IsBusy ||
-        _drinksViewModel.IsBusy;
+        _drinksViewModel.IsBusy ||
+        _logsViewModel.IsBusy;
 
     public bool IsNavigationEnabled =>
         IsShellEnabled &&
@@ -212,7 +223,7 @@ public sealed class MainViewModel : ViewModelBase
         IsManager;
 
     public bool CanAccessLogs =>
-        IsManager;
+        _logsViewModel.CanViewLogs;
 
     public bool CanAccessImportExport =>
         IsManager;
@@ -283,6 +294,10 @@ public sealed class MainViewModel : ViewModelBase
                 {
                     _ = EnsureDrinkCatalogLoadedAsync();
                 }
+                else if (value == NavigationSection.Logs)
+                {
+                    PendingLogsLoadTask = ReloadLogsAsync();
+                }
             }
         }
     }
@@ -298,6 +313,28 @@ public sealed class MainViewModel : ViewModelBase
 
     public string ActiveSectionTitle =>
         GetSectionTitle(SelectedSection);
+
+    // The host can await the automatic reload started by navigation.
+    public Task PendingLogsLoadTask { get; private set; } = Task.CompletedTask;
+
+    // ==========================================
+    // AUDIT LOG LIFECYCLE
+    // ==========================================
+
+    private async Task ReloadLogsAsync()
+    {
+        try
+        {
+            // Re-read on every visit; other sections may have written audit events.
+            await _logsViewModel.LoadAsync();
+        }
+        catch (Exception exception)
+        {
+            Trace.TraceError(
+                "Audit log initialization failed: {0}",
+                exception.GetType().Name);
+        }
+    }
 
     // ==========================================
     // DRINK MANAGEMENT LIFECYCLE
@@ -431,6 +468,8 @@ public sealed class MainViewModel : ViewModelBase
 
         _drinksViewModel.RefreshPermissions();
 
+        _logsViewModel.RefreshPermissions();
+
         SetProperty(
             ref _selectedSection,
             NavigationSection.Pos,
@@ -490,8 +529,7 @@ public sealed class MainViewModel : ViewModelBase
         object? sender,
         PropertyChangedEventArgs e)
     {
-        // CustomersViewModel, CashierViewModel and
-        // DrinksViewModel expose an IsBusy property.
+        // All implemented section ViewModels expose an IsBusy property.
 
         if (string.IsNullOrEmpty(e.PropertyName) ||
             e.PropertyName ==
@@ -574,12 +612,11 @@ public sealed class MainViewModel : ViewModelBase
             NavigationSection.Drinks =>
                 _drinksViewModel,
 
-            // Preserve placeholders for
-            // unfinished application sections.
-
+            // Reuse the audit log filters within the current employee session.
             NavigationSection.Logs =>
-                new SectionPlaceholderViewModel(
-                    CoreResources.TitleLogs),
+                _logsViewModel,
+
+            // Preserve placeholders for unfinished application sections.
 
             NavigationSection.ImportExport =>
                 new SectionPlaceholderViewModel(

@@ -1173,4 +1173,22 @@
   <data name="MsgAuditEntriesLoaded" xml:space="preserve">
     <value>Audit entries: {0}</value>
   </data>
+  <data name="BtnApplyFilters" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="BtnRefreshLogs" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="BtnClearFilters" xml:space="preserve">
+    <value>Clear filters</value>
+  </data>
+  <data name="LblAuditLocalDateTime" xml:space="preserve">
+    <value>Date &amp; time (local)</value>
+  </data>
+  <data name="LblEmployeeId" xml:space="preserve">
+    <value>Employee ID</value>
+  </data>
+  <data name="MsgLoadingAuditLogs" xml:space="preserve">
+    <value>Loading audit entries...</value>
+  </data>
 </root>

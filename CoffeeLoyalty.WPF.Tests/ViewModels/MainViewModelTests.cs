@@ -1,5 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.ExceptionServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
 using System.Threading;
 using System.Threading.Tasks;
 using CoffeeLoyalty.Core.DTOs;
@@ -12,6 +17,7 @@ using CoffeeLoyalty.Core.resources;
 using CoffeeLoyalty.Core.Services;
 using CoffeeLoyalty.WPF.Helpers;
 using CoffeeLoyalty.WPF.ViewModels;
+using CoffeeLoyalty.WPF.Views;
 using Moq;
 using Xunit;
 
@@ -477,7 +483,8 @@ public sealed class MainViewModelTests
                 context.AuthService,
                 context.CustomersViewModel,
                 null!,
-                context.DrinksViewModel));
+                context.DrinksViewModel,
+                context.LogsViewModel));
     }
 
     [Theory]
@@ -672,7 +679,8 @@ public sealed class MainViewModelTests
                 context.AuthService,
                 context.CustomersViewModel,
                 context.CashierViewModel,
-                null!));
+                null!,
+                context.LogsViewModel));
     }
 
     [Fact]
@@ -1052,6 +1060,280 @@ public sealed class MainViewModelTests
     }
 
     // ==========================================
+    // AUDIT LOG INTEGRATION
+    // ==========================================
+
+    [Fact]
+    public void LogsViewTemplate_InitializesAndUsesRealViewModelBindings()
+    {
+        ExceptionDispatchInfo? failure = null;
+        var thread = new Thread(() =>
+        {
+            Application? application = null;
+            MainWindow? window = null;
+            try
+            {
+                var context = CreateContext(UserRole.Manager);
+                var vm = context.LogsViewModel;
+                var entry = new LogEntry("EMPLOYEES", "LogLogin", "Signed in", employeeId: 1);
+                context.LogService
+    .Setup(service => service.GetAllAsync(It.IsAny<CancellationToken>()))
+    .ReturnsAsync(OperationResult<IReadOnlyList<LogEntry>>.Success(new[] { entry }));
+
+                context.ViewModel.SelectedSection = NavigationSection.Logs;
+                vm.FromDate = new DateTime(2026, 1, 15);
+                vm.SelectedLogType = "LogLogin";
+
+                application = new Application
+                {
+                    ShutdownMode = ShutdownMode.OnExplicitShutdown
+                };
+
+                foreach (var dictionary in new[]
+                {
+    "Brushes.xaml",
+    "Buttons.xaml",
+    "ComboBoxes.xaml"
+})
+                {
+                    application.Resources.MergedDictionaries.Add(
+                        new ResourceDictionary
+                        {
+                            Source = new Uri(
+                                $"pack://application:,,,/CoffeeLoyalty.WPF;component/resources/{dictionary}",
+                                UriKind.Absolute)
+                        });
+                }
+
+                // Resolve the actual shell DataTemplate, without showing a window.
+                // Host the actual audit log view inside the application shell.
+                window = new MainWindow(context.ViewModel)
+                {
+                    ShowActivated = false,
+                    ShowInTaskbar = false,
+                    Opacity = 0
+                };
+
+                window.Show();
+                window.UpdateLayout();
+
+                Dispatcher.CurrentDispatcher.Invoke(
+                    DispatcherPriority.ApplicationIdle,
+                    new Action(() => { }));
+
+                window.UpdateLayout();
+
+                var view = Assert.IsType<LogsView>(
+                    FindVisualChild<LogsView>(window));
+
+                Assert.Same(vm, view.DataContext);
+
+                var grid = Assert.IsType<DataGrid>(view.FindName("AuditLogsGrid"));
+                var from = Assert.IsType<DatePicker>(view.FindName("FromDatePicker"));
+                var to = Assert.IsType<DatePicker>(view.FindName("ToDatePicker"));
+                var action = Assert.IsType<ComboBox>(view.FindName("ActionTypeComboBox"));
+                var apply = Assert.IsType<Button>(view.FindName("ApplyFilterButton"));
+                var refresh = Assert.IsType<Button>(view.FindName("RefreshLogsButton"));
+                var clear = Assert.IsType<Button>(view.FindName("ClearFiltersButton"));
+
+                // Resolve bindings in the same STA dispatcher that created the controls.
+                grid.GetBindingExpression(ItemsControl.ItemsSourceProperty)!.UpdateTarget();
+                from.GetBindingExpression(DatePicker.SelectedDateProperty)!.UpdateTarget();
+                to.GetBindingExpression(DatePicker.SelectedDateProperty)!.UpdateTarget();
+                action.GetBindingExpression(ItemsControl.ItemsSourceProperty)!.UpdateTarget();
+                action.GetBindingExpression(ComboBox.SelectedValueProperty)!.UpdateTarget();
+                apply.GetBindingExpression(Button.CommandProperty)!.UpdateTarget();
+                refresh.GetBindingExpression(Button.CommandProperty)!.UpdateTarget();
+                clear.GetBindingExpression(Button.CommandProperty)!.UpdateTarget();
+
+                Assert.Same(vm.Logs, grid.ItemsSource);
+                Assert.True(grid.IsReadOnly);
+                Assert.False(grid.AutoGenerateColumns);
+                Assert.False(grid.CanUserAddRows);
+                Assert.False(grid.CanUserDeleteRows);
+                Assert.Equal(new[]
+                {
+                    CoreResources.LblAuditLocalDateTime, CoreResources.LblActionType,
+                    CoreResources.LblEmployeeId, CoreResources.LblObjectType,
+                    CoreResources.LblObjectId, CoreResources.LblDescription
+                }, grid.Columns.Select(column => Assert.IsType<string>(column.Header)).ToArray());
+                Assert.Equal(vm.FromDate, from.SelectedDate);
+                Assert.Null(to.SelectedDate);
+                Assert.Same(vm.AvailableLogTypes, action.ItemsSource);
+                Assert.Equal("LogLogin", Assert.IsType<string>(action.SelectedValue));
+                Assert.Same(vm.ApplyFilterCommand, apply.Command);
+                Assert.Same(vm.LoadLogsCommand, refresh.Command);
+                Assert.Same(vm.ClearFiltersCommand, clear.Command);
+
+                to.SetCurrentValue(DatePicker.SelectedDateProperty, new DateTime(2026, 1, 14));
+                to.GetBindingExpression(DatePicker.SelectedDateProperty)!.UpdateSource();
+                Assert.Equal(new DateTime(2026, 1, 14), vm.ToDate);
+
+                // The invalid range is handled by the ViewModel, not the view.
+                // Validation completes synchronously without a service request.
+                Assert.True(vm.LoadAsync().IsCompletedSuccessfully);
+                var error = Assert.IsType<TextBlock>(view.FindName("LogErrorText"));
+                error.GetBindingExpression(TextBlock.TextProperty)!.UpdateTarget();
+                Assert.Equal(CoreResources.ValLogDateRangeInvalid, error.Text);
+                Assert.Empty(vm.Logs);
+            }
+            catch (Exception exception)
+            {
+                failure = ExceptionDispatchInfo.Capture(exception);
+            }
+            finally
+            {
+                try
+                {
+                    window?.Close();
+                    application?.Shutdown();
+                    Dispatcher.CurrentDispatcher.InvokeShutdown();
+                }
+                catch (Exception exception)
+                {
+                    failure ??= ExceptionDispatchInfo.Capture(exception);
+                }
+            }
+        });
+        thread.IsBackground = true;
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        Assert.True(thread.Join(TimeSpan.FromSeconds(15)), "STA view check timed out.");
+        failure?.Throw();
+    }
+
+    [Fact]
+    public void Constructor_RejectsMissingLogsViewModel()
+    {
+        var context = CreateContext(UserRole.Manager);
+        Assert.Throws<ArgumentNullException>(() =>
+            new MainViewModel(context.AuthService, context.CustomersViewModel,
+                context.CashierViewModel, context.DrinksViewModel, null!));
+    }
+
+    [Fact]
+    public async Task Manager_LogsNavigationLoadsAndRefreshesRealViewModel()
+    {
+        var context = CreateContext(UserRole.Manager);
+        var shell = context.ViewModel;
+        var first = new LogEntry("EMPLOYEES", "LogLogin", "Signed in");
+        var second = new LogEntry("CUSTOMERS", "LogCustomerRegistered", "Customer registered");
+        context.LogService.SetupSequence(service => service.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<LogEntry>>.Success(new[] { first }))
+            .ReturnsAsync(OperationResult<IReadOnlyList<LogEntry>>.Success(new[] { second, first }));
+
+        shell.SelectedSection = NavigationSection.Logs;
+        await shell.PendingLogsLoadTask;
+        Assert.Same(context.LogsViewModel, shell.CurrentViewModel);
+        Assert.Same(first, Assert.Single(context.LogsViewModel.Logs));
+
+        shell.SelectedSection = NavigationSection.Customers;
+        shell.SelectedSection = NavigationSection.Logs;
+        await shell.PendingLogsLoadTask;
+
+        Assert.Same(context.LogsViewModel, shell.CurrentViewModel);
+        Assert.Equal(new[] { second, first }, context.LogsViewModel.Logs.ToArray());
+        context.LogService.Verify(service => service.GetAllAsync(It.IsAny<CancellationToken>()), Times.Exactly(2));
+    }
+
+    [Fact]
+    public async Task Manager_LogsReentryPreservesFiltersAndReloadsMatchingRows()
+    {
+        var context = CreateContext(UserRole.Manager);
+        var shell = context.ViewModel;
+        var row = new LogEntry("EMPLOYEES", "LogLogin", "Signed in");
+        context.LogService.Setup(service => service.GetByActionTypeAsync("LogLogin", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<LogEntry>>.Success(new[] { row }));
+
+        shell.SelectedSection = NavigationSection.Logs;
+        await shell.PendingLogsLoadTask;
+        context.LogsViewModel.SelectedLogType = "LogLogin";
+        context.LogsViewModel.FromDate = DateTime.Today.AddDays(-1);
+
+        shell.SelectedSection = NavigationSection.Pos;
+        shell.SelectedSection = NavigationSection.Logs;
+        await shell.PendingLogsLoadTask;
+
+        Assert.Equal("LogLogin", context.LogsViewModel.SelectedLogType);
+        Assert.Equal(DateTime.Today.AddDays(-1), context.LogsViewModel.FromDate);
+        Assert.Same(row, Assert.Single(context.LogsViewModel.Logs));
+        context.LogService.Verify(service => service.GetByActionTypeAsync(
+            "LogLogin", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public void Cashier_LogsNavigationDoesNotRequestAuditData()
+    {
+        var context = CreateContext(UserRole.Cashier);
+        context.ViewModel.SelectedSection = NavigationSection.Logs;
+        Assert.False(context.ViewModel.CanAccessLogs);
+        Assert.Same(context.CashierViewModel, context.ViewModel.CurrentViewModel);
+        Assert.Empty(context.LogsViewModel.Logs);
+        context.LogService.Verify(service => service.GetAllAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task PendingLogsLoad_BlocksNavigationLogoutAndWindowClosing()
+    {
+        var context = CreateContext(UserRole.Manager);
+        var shell = context.ViewModel;
+        var pending = new TaskCompletionSource<OperationResult<IReadOnlyList<LogEntry>>>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        context.LogService.Setup(service => service.GetAllAsync(It.IsAny<CancellationToken>()))
+            .Returns(pending.Task);
+
+        shell.SelectedSection = NavigationSection.Logs;
+        try
+        {
+            Assert.True(context.LogsViewModel.IsBusy);
+            Assert.True(shell.IsOperationInProgress);
+            Assert.False(shell.IsNavigationEnabled);
+            Assert.False(shell.CanCloseWindow);
+            Assert.False(shell.LogoutCommand.CanExecute(null));
+            shell.SelectedSection = NavigationSection.Pos;
+            await shell.LogoutCommand.ExecuteAsync();
+            Assert.Equal(NavigationSection.Logs, shell.SelectedSection);
+            Assert.True(context.Session.IsAuthenticated);
+        }
+        finally
+        {
+            pending.TrySetResult(OperationResult<IReadOnlyList<LogEntry>>.Success(Array.Empty<LogEntry>()));
+            await shell.PendingLogsLoadTask.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+
+        Assert.False(shell.IsOperationInProgress);
+        Assert.True(shell.IsNavigationEnabled);
+        Assert.True(shell.CanCloseWindow);
+        Assert.True(shell.LogoutCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task LogoutCommand_ClearsAuditRecordsAndFilters()
+    {
+        var context = CreateContext(UserRole.Manager);
+        var shell = context.ViewModel;
+        var row = new LogEntry("System", "HistoricalAuditEvent", "Legacy record");
+        context.LogService.Setup(service => service.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<LogEntry>>.Success(new[] { row }));
+
+        shell.SelectedSection = NavigationSection.Logs;
+        await shell.PendingLogsLoadTask;
+        Assert.Same(row, Assert.Single(context.LogsViewModel.Logs));
+        context.LogsViewModel.SelectedLogType = row.ActionType;
+        context.LogsViewModel.FromDate = DateTime.Today;
+        await shell.LogoutCommand.ExecuteAsync();
+
+        Assert.False(context.Session.IsAuthenticated);
+        Assert.False(context.LogsViewModel.CanViewLogs);
+        Assert.Empty(context.LogsViewModel.Logs);
+        Assert.Empty(context.LogsViewModel.SelectedLogType);
+        Assert.Null(context.LogsViewModel.FromDate);
+        Assert.Empty(context.LogsViewModel.StatusMessage);
+        Assert.DoesNotContain(context.LogsViewModel.AvailableLogTypes, option => option.ActionType == row.ActionType);
+        Assert.Same(context.CashierViewModel, shell.CurrentViewModel);
+    }
+
+    // ==========================================
     // TEST CONTEXT
     // ==========================================
 
@@ -1134,13 +1416,19 @@ public sealed class MainViewModelTests
             authService,
             drinkDialogService.Object);
 
+        logService.Setup(service => service.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<LogEntry>>.Success(Array.Empty<LogEntry>()));
+
+        var logsViewModel = new LogsViewModel(logService.Object, authService);
+
         // Use the real MainViewModel.
 
         var mainViewModel = new MainViewModel(
             authService,
             customersViewModel,
             cashierViewModel,
-            drinksViewModel);
+            drinksViewModel,
+            logsViewModel);
 
         return new TestContext(
             mainViewModel,
@@ -1153,8 +1441,27 @@ public sealed class MainViewModelTests
             purchaseService,
             customerService,
             drinksViewModel,
+            logsViewModel,
             drinkDialogService,
             customerDialogService);
+    }
+
+    private static T? FindVisualChild<T>(DependencyObject root)
+    where T : DependencyObject
+    {
+        if (root is T match)
+            return match;
+
+        for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            var result = FindVisualChild<T>(child);
+
+            if (result is not null)
+                return result;
+        }
+
+        return null;
     }
 
     private sealed record TestContext(
@@ -1168,6 +1475,7 @@ public sealed class MainViewModelTests
         Mock<IPurchaseService> PurchaseService,
         Mock<ICustomerService> CustomerService,
         DrinksViewModel DrinksViewModel,
+        LogsViewModel LogsViewModel,
         Mock<IDrinkDialogService> DrinkDialogService,
         Mock<ICustomerDialogService> CustomerDialogService);
 }
