@@ -1164,4 +1164,13 @@
   <data name="MsgCustomerBonusSelectionUpdated" xml:space="preserve">
     <value>The customer data changed. Review the updated bonus redemption before checkout.</value>
   </data>
+  <data name="LblAllLogActions" xml:space="preserve">
+    <value>All actions</value>
+  </data>
+  <data name="ValLogDateRangeInvalid" xml:space="preserve">
+    <value>The start date must be on or before the end date.</value>
+  </data>
+  <data name="MsgAuditEntriesLoaded" xml:space="preserve">
+    <value>Audit entries: {0}</value>
+  </data>
 </root>
