@@ -22,6 +22,7 @@ public sealed class CustomersViewModel : ViewModelBase
     private readonly ICustomerDialogService _dialogs;
     private string _searchQuery = string.Empty;
     private Customer? _selectedCustomer;
+    private LoyaltyCard? _selectedCard;
     private string? _statusMessage;
     private string? _errorMessage;
     private bool _isBusy;
@@ -58,8 +59,20 @@ public sealed class CustomersViewModel : ViewModelBase
             _ => RunAsync(EditCustomerAsync),
             _ => CanEditCustomer);
         DeactivateCustomerCommand = new AsyncRelayCommand(
-            _ => RunAsync(DeactivateCustomerAsync),
+            _ => RunAsync(() => SetCustomerActiveAsync(false)),
             _ => CanDeactivateCustomer);
+        ActivateCustomerCommand = new AsyncRelayCommand(
+            _ => RunAsync(() => SetCustomerActiveAsync(true)),
+            _ => CanActivateCustomer);
+        IssueCardCommand = new AsyncRelayCommand(
+            _ => RunAsync(IssueCardAsync),
+            _ => CanIssueCard);
+        BlockCardCommand = new AsyncRelayCommand(
+            _ => RunAsync(() => SetCardActiveAsync(false)),
+            _ => CanBlockCard);
+        ActivateCardCommand = new AsyncRelayCommand(
+            _ => RunAsync(() => SetCardActiveAsync(true)),
+            _ => CanActivateCard);
     }
 
     public ObservableCollection<Customer> Customers { get; } = new();
@@ -70,6 +83,13 @@ public sealed class CustomersViewModel : ViewModelBase
     public AsyncRelayCommand AddCustomerCommand { get; }
     public AsyncRelayCommand EditCustomerCommand { get; }
     public AsyncRelayCommand DeactivateCustomerCommand { get; }
+    public AsyncRelayCommand ActivateCustomerCommand { get; }
+    public AsyncRelayCommand IssueCardCommand { get; }
+    public AsyncRelayCommand BlockCardCommand { get; }
+    public AsyncRelayCommand ActivateCardCommand { get; }
+
+    // Only committed changes invalidate the POS customer snapshot.
+    public event EventHandler? CustomerChanged;
 
     public string SearchQuery
     {
@@ -95,15 +115,40 @@ public sealed class CustomersViewModel : ViewModelBase
 
             if (SetProperty(ref _selectedCustomer, value))
             {
-                SelectedCustomerCards.Clear();
+                ClearCards();
                 RefreshCommands();
             }
+        }
+    }
+
+    public LoyaltyCard? SelectedCard
+    {
+        get => _selectedCard;
+        set
+        {
+            // Accept only a loaded card belonging to the currently selected customer.
+            if (value is not null &&
+                (SelectedCustomer is null ||
+                 value.CustomerId != SelectedCustomer.Id ||
+                 !SelectedCustomerCards.Contains(value)))
+                return;
+
+            if (SetProperty(ref _selectedCard, value))
+                RefreshCommands();
         }
     }
 
     public bool IsManager => _auth.HasPermission(UserRole.Manager);
     public bool CanEditCustomer => !IsBusy && IsManager && SelectedCustomer is not null;
     public bool CanDeactivateCustomer => CanEditCustomer && SelectedCustomer?.IsActive == true;
+    public bool CanActivateCustomer => CanEditCustomer && SelectedCustomer?.IsActive == false;
+    public bool CanIssueCard => CanEditCustomer && SelectedCustomer?.IsActive == true;
+    private bool CanManageSelectedCard => CanEditCustomer &&
+        SelectedCard is not null &&
+        SelectedCard.CustomerId == SelectedCustomer?.Id &&
+        SelectedCustomerCards.Contains(SelectedCard);
+    public bool CanBlockCard => CanManageSelectedCard && SelectedCard?.IsActive == true;
+    public bool CanActivateCard => CanManageSelectedCard && SelectedCard?.IsActive == false;
     private bool CanRead => !IsBusy && _auth.HasPermission(UserRole.Cashier);
 
     public bool IsBusy
@@ -254,11 +299,19 @@ public sealed class CustomersViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsManager));
         OnPropertyChanged(nameof(CanEditCustomer));
         OnPropertyChanged(nameof(CanDeactivateCustomer));
+        OnPropertyChanged(nameof(CanActivateCustomer));
+        OnPropertyChanged(nameof(CanIssueCard));
+        OnPropertyChanged(nameof(CanBlockCard));
+        OnPropertyChanged(nameof(CanActivateCard));
         SearchCommand.RaiseCanExecuteChanged();
         LoadCardsCommand.RaiseCanExecuteChanged();
         AddCustomerCommand.RaiseCanExecuteChanged();
         EditCustomerCommand.RaiseCanExecuteChanged();
         DeactivateCustomerCommand.RaiseCanExecuteChanged();
+        ActivateCustomerCommand.RaiseCanExecuteChanged();
+        IssueCardCommand.RaiseCanExecuteChanged();
+        BlockCardCommand.RaiseCanExecuteChanged();
+        ActivateCardCommand.RaiseCanExecuteChanged();
     }
 
     // One busy state prevents overlapping searches, writes and modal dialogs.
@@ -334,19 +387,27 @@ public sealed class CustomersViewModel : ViewModelBase
     private void ClearCustomers()
     {
         SelectedCustomer = null;
-        SelectedCustomerCards.Clear();
+        ClearCards();
         Customers.Clear();
+    }
+
+    private void ClearCards()
+    {
+        SelectedCard = null;
+        SelectedCustomerCards.Clear();
     }
 
     // The customer may have multiple cards. Load the selected customer's
     // real card records on demand, not a guessed card number from Customer.Id.
-    private async Task LoadSelectedCardsAsync()
+    private Task LoadSelectedCardsAsync() => LoadSelectedCardsAsync(SelectedCard?.Id);
+
+    private async Task LoadSelectedCardsAsync(int? preferredCardId)
     {
         var selected = SelectedCustomer;
         if (selected is null)
             return;
 
-        SelectedCustomerCards.Clear();
+        ClearCards();
         var result = await _customers.GetCustomerCardsAsync(selected.Id);
 
         // A selection changed while awaiting the service must not get stale cards.
@@ -358,7 +419,12 @@ public sealed class CustomersViewModel : ViewModelBase
             return;
 
         foreach (var card in result.Value!)
-            SelectedCustomerCards.Add(card);
+        {
+            if (card.CustomerId == selected.Id)
+                SelectedCustomerCards.Add(card);
+        }
+
+        SelectedCard = SelectedCustomerCards.FirstOrDefault(card => card.Id == preferredCardId);
     }
 
     private async Task AddCustomerAsync()
@@ -372,7 +438,7 @@ public sealed class CustomersViewModel : ViewModelBase
             input.CustomerName.Trim(), input.BirthDate);
 
         if (Succeeded(result))
-            await RefreshAfterSaveAsync(result.Value!.CustomerId);
+            await RefreshAfterSaveAsync(result.Value!.CustomerId, result.Value!.Id);
     }
 
     private async Task EditCustomerAsync()
@@ -398,33 +464,76 @@ public sealed class CustomersViewModel : ViewModelBase
         // Core updates only personal details, preserving balances/category/status.
         var result = await _customers.UpdateCustomerAsync(updated);
         if (Succeeded(result))
-            await RefreshAfterSaveAsync(selected.Id);
+            await RefreshAfterSaveAsync(selected.Id, SelectedCard?.Id);
     }
 
-    private async Task DeactivateCustomerAsync()
+    private async Task SetCustomerActiveAsync(bool isActive)
+    {
+        var selected = SelectedCustomer;
+        if (!IsManager || selected is null || selected.IsActive == isActive)
+            return;
+
+        int? preferredCardId = SelectedCard?.Id;
+        string message = isActive
+            ? CoreResources.DlgConfirmActivateCustomer
+            : CoreResources.DlgConfirmDeactivateCustomer;
+
+        if (!_dialogs.Confirm(message, CoreResources.TitleConfirmation) || !IsManager)
+            return;
+
+        // Account status is independent of every individual card status.
+        var result = await _customers.SetCustomerActiveStatusAsync(selected.Id, isActive);
+        if (Succeeded(result))
+            await RefreshAfterSaveAsync(selected.Id, preferredCardId);
+    }
+
+    private async Task IssueCardAsync()
     {
         var selected = SelectedCustomer;
         if (!IsManager || selected?.IsActive != true)
             return;
 
-        if (!_dialogs.Confirm(CoreResources.DlgConfirmDeactivate, CoreResources.TitleConfirmation))
+        if (!_dialogs.Confirm(CoreResources.DlgConfirmIssueCard, CoreResources.TitleConfirmation) || !IsManager)
             return;
 
-        // Deactivate the account, not its individual card records or purchase history.
-        var result = await _customers.SetCustomerActiveStatusAsync(selected.Id, false);
+        // Core assigns the new card number and checks that the account is active.
+        var result = await _customers.IssueCardAsync(selected.Id);
         if (Succeeded(result))
-            await RefreshAfterSaveAsync(selected.Id);
+            await RefreshAfterSaveAsync(selected.Id, result.Value!.Id);
     }
 
-    private async Task RefreshAfterSaveAsync(int customerId)
+    private async Task SetCardActiveAsync(bool isActive)
     {
-        // A committed write and a failed subsequent refresh are distinct outcomes.
+        var customer = SelectedCustomer;
+        var card = SelectedCard;
+        if (!IsManager || customer is null || card is null ||
+            card.CustomerId != customer.Id || !SelectedCustomerCards.Contains(card) ||
+            card.IsActive == isActive)
+            return;
+
+        string message = isActive
+            ? CoreResources.DlgConfirmActivateCard
+            : CoreResources.DlgConfirmBlockCard;
+
+        if (!_dialogs.Confirm(message, CoreResources.TitleConfirmation) || !IsManager)
+            return;
+
+        // Only this card changes; other cards and the customer account remain unchanged.
+        var result = await _customers.SetCardActiveStatusAsync(card.Id, isActive);
+        if (Succeeded(result))
+            await RefreshAfterSaveAsync(customer.Id, card.Id);
+    }
+
+    private async Task RefreshAfterSaveAsync(int customerId, int? preferredCardId = null)
+    {
+        // Publish the committed write even if the subsequent list refresh fails.
         StatusMessage = CoreResources.MsgSavedSuccessfully;
+        CustomerChanged?.Invoke(this, EventArgs.Empty);
         try
         {
             await ReloadCustomersAsync(customerId);
-            if (SelectedCustomer is not null)
-                await LoadSelectedCardsAsync();
+            if (SelectedCustomer?.Id == customerId)
+                await LoadSelectedCardsAsync(preferredCardId);
         }
         catch
         {

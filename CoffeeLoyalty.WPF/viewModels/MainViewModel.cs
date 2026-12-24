@@ -103,6 +103,9 @@ public sealed class MainViewModel : ViewModelBase
 
         _drinksViewModel.CatalogChanged +=
             OnDrinkCatalogChanged;
+
+        _customersViewModel.CustomerChanged +=
+            OnCustomerChanged;
     }
 
     // ==========================================
@@ -328,6 +331,12 @@ public sealed class MainViewModel : ViewModelBase
         // when it is hosted again.
 
         _cashierViewModel.InvalidateDrinkCatalog();
+    }
+
+    private void OnCustomerChanged(object? sender, EventArgs e)
+    {
+        // Revalidate the exact POS card when its view is hosted again.
+        _cashierViewModel.InvalidateCustomerSelection();
     }
 
     // ==========================================

@@ -1711,6 +1711,144 @@ public sealed class CashierViewModelTests
         };
     }
 
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task CustomerRefresh_BlocksCheckoutForInactiveAccountOrBlockedCard(
+        bool customerActive, bool cardActive)
+    {
+        var context = new TestContext(UserRole.Manager);
+        var customer = CreateCustomer();
+        var card = CreateCard(customer);
+        await context.SelectCustomerAsync(customer, card);
+        await context.AddDrinkAsync();
+        var vm = context.ViewModel;
+        var line = Assert.Single(vm.CartItems);
+        vm.UseBonuses = true;
+        vm.PointsToRedeem = 10;
+        Assert.True(vm.CheckoutCommand.CanExecute(null));
+
+        var updated = CreateCustomer(isActive: customerActive);
+        var updatedCard = CreateCard(updated, isActive: cardActive);
+        context.SetupCustomerLookup(updated, updatedCard);
+        vm.InvalidateCustomerSelection();
+        Assert.False(vm.CheckoutCommand.CanExecute(null));
+
+        await vm.EnsureLoadedAsync();
+
+        Assert.Same(updated, vm.FoundCustomer);
+        Assert.Same(updatedCard, vm.FoundCard);
+        Assert.True(vm.HasRejectedCustomer);
+        Assert.Null(vm.SelectedCustomer);
+        Assert.Null(vm.SelectedCard);
+        Assert.False(vm.HasActiveCard);
+        Assert.False(vm.UseBonuses);
+        Assert.Equal(0, vm.PointsToRedeem);
+        Assert.Same(line, Assert.Single(vm.CartItems));
+        Assert.False(vm.CheckoutCommand.CanExecute(null));
+        await vm.CheckoutCommand.ExecuteAsync();
+        context.Purchases.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task CustomerRefresh_UpdatesProfileAndBalanceWithoutLosingCartOrValidRedemption()
+    {
+        var context = new TestContext(UserRole.Manager);
+        var customer = CreateCustomer(bonusBalance: 300);
+        await context.SelectCustomerAsync(customer, CreateCard(customer));
+        await context.AddDrinkAsync();
+        var vm = context.ViewModel;
+        var line = Assert.Single(vm.CartItems);
+        vm.UseBonuses = true;
+        vm.PointsToRedeem = 40;
+
+        var updated = CreateCustomer("Corrected name", bonusBalance: 20);
+        var card = CreateCard(updated);
+        context.SetupCustomerLookup(updated, card);
+        vm.InvalidateCustomerSelection();
+        await vm.EnsureLoadedAsync();
+
+        Assert.Same(updated, vm.SelectedCustomer);
+        Assert.Same(card, vm.SelectedCard);
+        Assert.Equal(20, vm.AvailableBonuses);
+        Assert.Equal(20, vm.PointsToRedeem);
+        Assert.True(vm.UseBonuses);
+        Assert.Equal(CoreResources.MsgCustomerBonusSelectionUpdated, vm.StatusMessage);
+        Assert.Same(line, Assert.Single(vm.CartItems));
+        Assert.Equal(context.Bonuses.CalculateFinalAmount(vm.Subtotal, 20), vm.FinalTotal);
+        Assert.True(vm.CheckoutCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task CustomerRefresh_FailureBlocksCheckoutUntilRetryOrExplicitClear()
+    {
+        var context = new TestContext(UserRole.Manager);
+        var customer = CreateCustomer();
+        var card = CreateCard(customer);
+        await context.SelectCustomerAsync(customer, card);
+        await context.AddDrinkAsync();
+        var vm = context.ViewModel;
+        vm.InvalidateCustomerSelection();
+
+        context.Customers.Setup(s => s.GetCustomerByCardAsync(card.Id,
+            It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<Customer>.Failure(CoreResources.ErrorCustomerOperationFailed));
+        await vm.EnsureLoadedAsync();
+        Assert.Null(vm.SelectedCustomer);
+        Assert.Equal(card.Id.ToString(), vm.CardNumberQuery);
+        Assert.True(vm.HasCustomerLookupError);
+        Assert.False(vm.CheckoutCommand.CanExecute(null));
+
+        await vm.FindCustomerCommand.ExecuteAsync();
+        Assert.False(vm.CheckoutCommand.CanExecute(null));
+        Assert.Single(vm.CartItems);
+
+        context.SetupCustomerLookup(customer, card);
+        await vm.EnsureLoadedAsync();
+        Assert.True(vm.HasActiveCard);
+        Assert.True(vm.CheckoutCommand.CanExecute(null));
+
+        vm.InvalidateCustomerSelection();
+        vm.ClearCustomerCommand.Execute(null);
+        Assert.Empty(vm.CardNumberQuery);
+        Assert.True(vm.CheckoutCommand.CanExecute(null));
+        Assert.Single(vm.CartItems);
+    }
+
+    [Fact]
+    public async Task CustomerRefresh_WithoutSelectedCardKeepsWalkInOrder()
+    {
+        var context = new TestContext(UserRole.Manager);
+        await context.AddDrinkAsync();
+        var vm = context.ViewModel;
+        vm.InvalidateCustomerSelection();
+        await vm.EnsureLoadedAsync();
+        Assert.True(vm.CheckoutCommand.CanExecute(null));
+        Assert.Single(vm.CartItems);
+        context.Customers.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task CustomerRefresh_ReactivatedCardBecomesEligibleAgain()
+    {
+        var context = new TestContext(UserRole.Manager);
+        var customer = CreateCustomer();
+        await context.SelectCustomerAsync(customer, CreateCard(customer, isActive: false));
+        await context.AddDrinkAsync();
+        var vm = context.ViewModel;
+        Assert.True(vm.HasRejectedCustomer);
+
+        var active = CreateCard(customer);
+        context.SetupCustomerLookup(customer, active);
+        vm.InvalidateCustomerSelection();
+        await vm.EnsureLoadedAsync();
+
+        Assert.Same(active, vm.SelectedCard);
+        Assert.False(vm.HasRejectedCustomer);
+        Assert.True(vm.CheckoutCommand.CanExecute(null));
+        Assert.Single(vm.CartItems);
+    }
+
     private static Customer CreateCustomer(
         string name = "Anna Peterson",
         int bonusBalance = 300,

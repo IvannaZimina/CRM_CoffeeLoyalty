@@ -61,6 +61,7 @@ public sealed class CashierViewModel : ViewModelBase
     private bool _isBusy;
     private bool _isDrinkCatalogLoaded;
     private bool _requiresCatalogRefresh;
+    private bool _requiresCustomerRefresh;
     private bool _isReconcilingCart;
 
     private string? _statusMessage;
@@ -375,6 +376,7 @@ public sealed class CashierViewModel : ViewModelBase
     public bool CanCheckout =>
         CanOperate &&
         !_requiresCatalogRefresh &&
+        !_requiresCustomerRefresh &&
         HasCartItems &&
         !HasRejectedCustomer;
 
@@ -641,12 +643,67 @@ public sealed class CashierViewModel : ViewModelBase
     // Called by the view each time it is hosted.
     // Failed catalog requests can be retried.
 
-    public Task EnsureLoadedAsync()
+    public async Task EnsureLoadedAsync()
     {
-        if (_isDrinkCatalogLoaded || !CanOperate)
-            return Task.CompletedTask;
+        if (!CanOperate)
+            return;
 
-        return LoadAsync();
+        if (!_isDrinkCatalogLoaded)
+            await LoadAsync();
+
+        if (_requiresCustomerRefresh && CanOperate)
+            await RunAsync(RefreshCustomerSelectionAsync);
+    }
+
+    // Committed customer changes may invalidate the selected POS card.
+    // The cart is preserved; checkout waits for the current card lookup.
+    public void InvalidateCustomerSelection()
+    {
+        if (FoundCard is null && SelectedCard is null && !_requiresCustomerRefresh)
+            return;
+
+        _requiresCustomerRefresh = true;
+        RefreshCommands();
+    }
+
+    private async Task RefreshCustomerSelectionAsync()
+    {
+        bool useBonuses = UseBonuses;
+        int previousPoints = PointsToRedeem;
+        int? employeeId = EmployeeId;
+
+        try
+        {
+            // Reuse the same exact-card lookup and Core eligibility checks as manual search.
+            await FindCustomerAsync();
+            if (!IsSameEmployee(employeeId))
+                return;
+
+            // A failed lookup must not silently turn a loyalty purchase into a walk-in order.
+            _requiresCustomerRefresh = !HasFoundCustomer &&
+                !string.IsNullOrWhiteSpace(CardNumberQuery);
+
+            // Restore redemption only if still permitted by the refreshed Core data.
+            if (HasActiveCard && HasCartItems && useBonuses && MaxRedeemableBonuses > 0)
+            {
+                SetProperty(ref _useBonuses, true, nameof(UseBonuses));
+                SetProperty(ref _pointsToRedeem,
+                    Math.Min(previousPoints, MaxRedeemableBonuses), nameof(PointsToRedeem));
+                RecalculateTotals();
+            }
+
+            if (HasActiveCard && previousPoints != PointsToRedeem)
+                StatusMessage = CoreResources.MsgCustomerBonusSelectionUpdated;
+        }
+        catch
+        {
+            _requiresCustomerRefresh = true;
+            throw;
+        }
+        finally
+        {
+            RefreshCommands();
+        }
     }
 
     // Called after a committed catalog change in the manager screen.
@@ -1356,22 +1413,35 @@ public sealed class CashierViewModel : ViewModelBase
 
     private async Task FindCustomerAsync()
     {
+        bool refreshRequired = _requiresCustomerRefresh;
+        int? employeeId = EmployeeId;
         ClearSelectedCustomer();
 
-        if (!int.TryParse(
-                CardNumberQuery.Trim(),
-                NumberStyles.None,
-                CultureInfo.InvariantCulture,
-                out int cardId) ||
-            cardId <= 0)
+        try
         {
-            ReportCustomerLookupError(
-                CoreResources.ErrorCustomerInvalidInput);
+            if (!int.TryParse(
+                    CardNumberQuery.Trim(),
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out int cardId) ||
+                cardId <= 0)
+            {
+                ReportCustomerLookupError(
+                    CoreResources.ErrorCustomerInvalidInput);
 
-            return;
+                return;
+            }
+
+            await LoadCustomerByCardAsync(cardId);
         }
+        finally
+        {
+            if (refreshRequired && IsSameEmployee(employeeId) &&
+                !HasFoundCustomer && !string.IsNullOrWhiteSpace(CardNumberQuery))
+                _requiresCustomerRefresh = true;
 
-        await LoadCustomerByCardAsync(cardId);
+            RefreshCommands();
+        }
     }
 
     private async Task LoadCustomerByCardAsync(int cardId)
@@ -1537,6 +1607,7 @@ public sealed class CashierViewModel : ViewModelBase
 
     private void ClearSelectedCustomer()
     {
+        _requiresCustomerRefresh = false;
         ResetBonusRedemption();
 
         // Remove the actual purchase association.
