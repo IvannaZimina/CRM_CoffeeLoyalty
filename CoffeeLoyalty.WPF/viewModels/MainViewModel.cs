@@ -42,6 +42,8 @@ public sealed class MainViewModel : ViewModelBase
 
     private readonly ImportExportViewModel _importExportViewModel;
 
+    private readonly SettingsViewModel _settingsViewModel;
+
     // ==========================================
     // BACKING FIELDS
     // ==========================================
@@ -64,7 +66,8 @@ public sealed class MainViewModel : ViewModelBase
         CashierViewModel cashierViewModel,
         DrinksViewModel drinksViewModel,
         LogsViewModel logsViewModel,
-        ImportExportViewModel importExportViewModel)
+        ImportExportViewModel importExportViewModel,
+        SettingsViewModel settingsViewModel)
     {
         _authService = authService
             ?? throw new ArgumentNullException(
@@ -88,6 +91,9 @@ public sealed class MainViewModel : ViewModelBase
 
         _importExportViewModel = importExportViewModel
             ?? throw new ArgumentNullException(nameof(importExportViewModel));
+
+        _settingsViewModel = settingsViewModel
+            ?? throw new ArgumentNullException(nameof(settingsViewModel));
 
         // Open POS as the initial application section.
 
@@ -242,7 +248,7 @@ public sealed class MainViewModel : ViewModelBase
         _importExportViewModel.CanImportExport;
 
     public bool CanAccessSettings =>
-        IsManager;
+        _settingsViewModel.CanViewSettings;
 
     public bool CanNavigate(
         NavigationSection section)
@@ -310,6 +316,10 @@ public sealed class MainViewModel : ViewModelBase
                 else if (value == NavigationSection.Logs)
                 {
                     PendingLogsLoadTask = ReloadLogsAsync();
+                }
+                else if (value == NavigationSection.Settings)
+                {
+                    _settingsViewModel.RefreshPermissions();
                 }
             }
         }
@@ -495,6 +505,8 @@ public sealed class MainViewModel : ViewModelBase
 
         _importExportViewModel.RefreshPermissions();
 
+        _settingsViewModel.RefreshPermissions();
+
         SetProperty(
             ref _selectedSection,
             NavigationSection.Pos,
@@ -645,10 +657,9 @@ public sealed class MainViewModel : ViewModelBase
             NavigationSection.ImportExport =>
                 _importExportViewModel,
 
-            // Preserve placeholders for unfinished application sections.
+            // Read-only settings reflect the current manager session.
             NavigationSection.Settings =>
-                new SectionPlaceholderViewModel(
-                    CoreResources.TitleSettings),
+                _settingsViewModel,
 
             _ => throw new ArgumentOutOfRangeException(
                 nameof(section))

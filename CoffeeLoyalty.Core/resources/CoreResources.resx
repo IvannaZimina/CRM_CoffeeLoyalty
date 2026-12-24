@@ -1254,4 +1254,52 @@
   <data name="FilterJsonFiles" xml:space="preserve">
     <value>JSON files (*.json)|*.json|All files (*.*)|*.*</value>
   </data>
+  <data name="TitleSettingsSession" xml:space="preserve">
+    <value>Current session</value>
+  </data>
+  <data name="TitleSettingsApplication" xml:space="preserve">
+    <value>Application information</value>
+  </data>
+  <data name="TitleSettingsLoyalty" xml:space="preserve">
+    <value>Loyalty rules</value>
+  </data>
+  <data name="LblSettingsApplication" xml:space="preserve">
+    <value>Application</value>
+  </data>
+  <data name="LblSettingsStorage" xml:space="preserve">
+    <value>Data storage</value>
+  </data>
+  <data name="LblSettingsVersion" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="LblSettingsAccrual" xml:space="preserve">
+    <value>Earn bonuses</value>
+  </data>
+  <data name="LblSettingsRedemption" xml:space="preserve">
+    <value>Redeem bonuses</value>
+  </data>
+  <data name="LblSettingsEligibility" xml:space="preserve">
+    <value>Eligibility</value>
+  </data>
+  <data name="LblSettingsCategories" xml:space="preserve">
+    <value>Loyalty categories</value>
+  </data>
+  <data name="SettingsStorageValue" xml:space="preserve">
+    <value>Local SQLite / EF Core</value>
+  </data>
+  <data name="SettingsAccrualValue" xml:space="preserve">
+    <value>{0:0.##} points per €1 paid, rounded down to whole points.</value>
+  </data>
+  <data name="SettingsRedemptionValue" xml:space="preserve">
+    <value>€{0:0.00} discount per point, limited by the available balance and purchase amount.</value>
+  </data>
+  <data name="SettingsEligibilityValue" xml:space="preserve">
+    <value>Only active customers with an active loyalty card. Walk-in purchases do not earn or redeem bonuses.</value>
+  </data>
+  <data name="SettingsCategoriesValue" xml:space="preserve">
+    <value>All categories use the same rate. Automatic upgrades are not enabled.</value>
+  </data>
+  <data name="HintSettingsReadOnly" xml:space="preserve">
+    <value>These rules are defined in the current application version and are not editable here.</value>
+  </data>
 </root>

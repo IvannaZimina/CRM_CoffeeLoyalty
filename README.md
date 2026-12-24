@@ -21,8 +21,8 @@ and a WPF presentation layer.
 **Current development status:** The Core business layer, EF Core persistence, and the main WPF
 operational screens are implemented. The application supports employee authentication,
 role-based navigation, customer management, drink catalog management, POS checkout, and
-purchase confirmation. The remaining WPF work consists of the audit log viewer, import/export,
-settings, and final end-to-end verification.
+purchase confirmation, the audit log viewer, JSON import/export, and a read-only settings
+section. The remaining work includes final end-to-end verification and UI refinement.
 
 ## Target Users and Problem Solved
 
@@ -31,8 +31,7 @@ The application supports two system roles:
 - **Cashier** — searches for a customer by loyalty card number, registers new customers,
   selects drinks, creates purchases, and applies available bonuses.
 - **Manager** — has access to cashier operations, customer editing and deactivation, and
-  drink catalog management. Manager-only audit log, import/export, and settings screens
-  will complete the administrative interface.
+  drink catalog management, audit logs, JSON import/export, and read-only settings.
 
 CoffeeLoyalty replaces paper records with a centralized customer and purchase database,
 applies consistent loyalty rules, maintains purchase history, and provides an audit trail
@@ -57,9 +56,10 @@ for important business operations.
 - **Catalog synchronization** — drink catalog changes are reflected in the POS catalog
   and unfinished cart, without repeating purchase processing.
 
-Core also provides loyalty-card activation/blocking, audit log retrieval and filtering,
-and Manager-only JSON export, import validation, and transactional import. The corresponding
-administrative WPF screens are still under development.
+- **Administrative screens** — audit log filtering, JSON export, import validation and
+  transactional import, and read-only settings showing the authenticated manager,
+  current loyalty rules, application version and storage information.
+- **Loyalty card management** — Manager-only card issuance, blocking and activation.
 
 ### Business Data
 
@@ -95,6 +95,8 @@ The current educational loyalty formula is fixed at five bonus points per euro o
 amount, rounded down to whole points. Each redeemed bonus point provides a discount of EUR 0.01.
 Loyalty categories are stored and can be assigned to customers, but category-specific accrual
 rates and upgrade thresholds are intentionally not active in the current version.
+Settings displays the Core conversion rates directly; no editable settings or settings
+persistence are provided in this version.
 
 ## Team
 
@@ -389,9 +391,9 @@ may follow the system language.
 | Customers | Customer search, registration, loyalty details, and Manager management actions. | Implemented |
 | Drinks | Manager drink catalog management, search, filtering, and editor dialog. | Implemented |
 | Purchase confirmation | Completed purchase details and loyalty summary. | Implemented |
-| Logs | Manager-facing audit log viewer. | Planned |
-| Import / Export | Manager-facing JSON data transfer interface. | Planned |
-| Settings | Application settings interface. | Planned |
+| Logs | Manager-facing audit log viewer. | Implemented |
+| Import / Export | Manager-facing JSON data transfer interface. | Implemented |
+| Settings | Manager-facing session, application and fixed loyalty rule information. | Implemented (read-only) |
 
 A reusable SectionHeader provides consistent branding and section titles. Shared colors,
 brushes, button styles, and a coffee-themed non-editable ComboBox style provide consistent

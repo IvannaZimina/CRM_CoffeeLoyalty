@@ -65,6 +65,12 @@
 
         </DataTemplate>
 
+        <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+
+            <views:SettingsView />
+
+        </DataTemplate>
+
     </Window.Resources>
 
     <!-- Main application shell -->
