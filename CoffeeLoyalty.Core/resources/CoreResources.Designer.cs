@@ -3161,5 +3161,23 @@ namespace CoffeeLoyalty.Core.resources {
             }
         }
 
+        public static string LblAllLogActions {
+            get {
+                return ResourceManager.GetString("LblAllLogActions", resourceCulture);
+            }
+        }
+
+        public static string ValLogDateRangeInvalid {
+            get {
+                return ResourceManager.GetString("ValLogDateRangeInvalid", resourceCulture);
+            }
+        }
+
+        public static string MsgAuditEntriesLoaded {
+            get {
+                return ResourceManager.GetString("MsgAuditEntriesLoaded", resourceCulture);
+            }
+        }
+
     }
 }
