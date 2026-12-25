@@ -28,6 +28,10 @@ public partial class MessageDialogWindow : Window
         MessageText.Text = message;
 
         var confirmation = kind == MessageDialogKind.Confirmation;
+        if (confirmation)
+        {
+            SetResourceReference(BackgroundProperty, "CoffeeQuestionBackgroundBrush");
+        }
         var (geometry, brush) = kind switch
         {
             MessageDialogKind.Confirmation => (

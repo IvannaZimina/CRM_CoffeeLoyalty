@@ -7,7 +7,7 @@
              mc:Ignorable="d"
              d:DesignWidth="1000"
              d:DesignHeight="700"
-             Background="{DynamicResource CreamBrush}">
+             Background="{DynamicResource CoffeeBeanBackgroundBrush}">
 
     <Grid Margin="16">
 

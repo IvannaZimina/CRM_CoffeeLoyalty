@@ -9,7 +9,7 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel, IsDesignTimeCreatable=False}"
              d:DesignWidth="1000" d:DesignHeight="620"
-             Background="{DynamicResource CreamBrush}"
+             Background="{DynamicResource CoffeeBeanBackgroundBrush}"
              Foreground="{DynamicResource EspressoBrush}"
              FontFamily="Segoe UI" FontSize="14" Language="en-GB"
              UseLayoutRounding="True" SnapsToDevicePixels="True">

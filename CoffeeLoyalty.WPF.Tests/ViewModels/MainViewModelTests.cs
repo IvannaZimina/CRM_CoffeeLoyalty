@@ -1182,6 +1182,7 @@ public sealed class MainViewModelTests
                 VerifySettingsViewTemplate(context, window);
                 VerifySharedControlTemplates(window);
                 VerifyWindowChromeAndMessageDialogs(window);
+                VerifyVisualPolish(window);
             }
             catch (Exception exception)
             {
@@ -1992,13 +1993,147 @@ public sealed class MainViewModelTests
             Assert.Equal(9.0, clip.RadiusX);
             Assert.Equal(9.0, clip.RadiusY);
             Assert.Equal(tableFrame.ActualWidth, clip.Rect.Width);
+            Assert.Equal(new Thickness(0), tableFrame.Padding);
+            var childClip = Assert.IsType<System.Windows.Media.RectangleGeometry>(tableFrame.Child.Clip);
+            Assert.Equal(8.5, childClip.RadiusX);
+            Assert.Equal(8.5, childClip.RadiusY);
+            Assert.Equal(tableFrame.Child.RenderSize.Width, childClip.Rect.Width);
             tableFrame.Width = 200;
             host.UpdateLayout();
             Assert.Equal(200.0, Assert.IsType<System.Windows.Media.RectangleGeometry>(tableFrame.Clip).Rect.Width);
+            var resizedChildClip = Assert.IsType<System.Windows.Media.RectangleGeometry>(tableFrame.Child.Clip);
+            Assert.Equal(tableFrame.Child.RenderSize.Width, resizedChildClip.Rect.Width);
+            Assert.InRange(resizedChildClip.Rect.Width, 197.0, 199.0);
         }
         finally
         {
             host.Close();
+        }
+    }
+
+    private static void VerifyVisualPolish(Window owner)
+    {
+        var beans = Assert.IsType<System.Windows.Media.DrawingBrush>(owner.FindResource("CoffeeBeanBackgroundBrush"));
+        var questions = Assert.IsType<System.Windows.Media.DrawingBrush>(owner.FindResource("CoffeeQuestionBackgroundBrush"));
+        Assert.Equal(System.Windows.Media.TileMode.Tile, beans.TileMode);
+        Assert.Equal(System.Windows.Media.TileMode.Tile, questions.TileMode);
+        Assert.NotSame(beans, questions);
+
+        // Both actual vector tiles contain two staggered motifs at half-tile offsets.
+        foreach (var brush in new[] { beans, questions })
+        {
+            var tile = Assert.IsType<System.Windows.Media.DrawingGroup>(brush.Drawing);
+            Assert.Equal(3, tile.Children.Count);
+            var firstMotif = Assert.IsType<System.Windows.Media.DrawingGroup>(tile.Children[1]);
+            var secondMotif = Assert.IsType<System.Windows.Media.DrawingGroup>(tile.Children[2]);
+            var firstCenter = firstMotif.Transform.Transform(new Point(0, 0));
+            var secondCenter = secondMotif.Transform.Transform(new Point(0, 0));
+            Assert.Equal(brush.Viewport.Width / 2, secondCenter.X - firstCenter.X);
+            Assert.Equal(brush.Viewport.Height / 2, secondCenter.Y - firstCenter.Y);
+        }
+        Assert.Same(beans, owner.Background);
+
+        // These are native WPF controls using the actual implicit styles.
+        var check = new CheckBox { Content = "Available for sale", IsThreeState = true };
+        var first = new RadioButton { Content = "First", GroupName = "VisualPolishTest" };
+        var second = new RadioButton { Content = "Second", GroupName = "VisualPolishTest" };
+        var panel = new StackPanel();
+        panel.Children.Add(check);
+        panel.Children.Add(first);
+        panel.Children.Add(second);
+        var host = new Window
+        {
+            Owner = owner, ShowInTaskbar = false, ShowActivated = false,
+            Opacity = 0, Width = 260, Height = 180, Content = panel
+        };
+        try
+        {
+            host.Show();
+            host.UpdateLayout();
+            check.ApplyTemplate();
+            first.ApplyTemplate();
+            second.ApplyTemplate();
+            var indicator = Assert.IsType<Border>(check.Template.FindName("Indicator", check));
+            Assert.Equal(4.0, indicator.CornerRadius.TopLeft);
+            var mark = Assert.IsType<System.Windows.Shapes.Path>(check.Template.FindName("CheckGlyph", check));
+            var mixed = Assert.IsType<Border>(check.Template.FindName("MixedGlyph", check));
+            Assert.Equal(Visibility.Collapsed, mark.Visibility);
+            check.IsChecked = true;
+            Assert.Equal(Visibility.Visible, mark.Visibility);
+            check.IsChecked = null;
+            Assert.Equal(Visibility.Collapsed, mark.Visibility);
+            Assert.Equal(Visibility.Visible, mixed.Visibility);
+            check.IsChecked = false;
+            Assert.Equal(Visibility.Collapsed, mixed.Visibility);
+            check.IsEnabled = false;
+            Assert.Equal(0.5, check.Opacity);
+            first.IsChecked = true;
+            var dot = Assert.IsType<System.Windows.Shapes.Ellipse>(first.Template.FindName("RadioDot", first));
+            Assert.Equal(Visibility.Visible, dot.Visibility);
+            second.IsChecked = true;
+            Assert.False(first.IsChecked);
+            Assert.True(second.IsChecked);
+            Assert.Equal(Visibility.Collapsed, dot.Visibility);
+        }
+        finally
+        {
+            host.Close();
+        }
+
+        // Reuse the production login command and verify the actual view follows it.
+        var loginVm = new LoginViewModel(new Mock<CoffeeLoyalty.Core.Interfaces.Services.IAuthService>().Object);
+        var login = new LoginWindow(loginVm)
+        {
+            Owner = owner, ShowInTaskbar = false, ShowActivated = false, Opacity = 0
+        };
+        try
+        {
+            login.Show();
+            loginVm.SelectedRole = UserRole.Manager;
+            login.UpdateLayout();
+            Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+            login.UpdateLayout();
+
+            var masked = Assert.IsType<PasswordBox>(login.FindName("ManagerPasswordBox"));
+            var revealed = Assert.IsType<TextBox>(login.FindName("VisiblePasswordBox"));
+            var toggle = Assert.IsType<ToggleButton>(login.FindName("PasswordVisibilityToggle"));
+            Assert.Same(beans, login.Background);
+            Assert.Same(loginVm.TogglePasswordVisibilityCommand, toggle.Command);
+            Assert.True(toggle.IsEnabled);
+            Assert.True(toggle.IsTabStop);
+            Assert.True(masked.Padding.Right >= toggle.Width + toggle.Margin.Right);
+            Assert.Equal(masked.Padding, revealed.Padding);
+            masked.Password = "test-only";
+            Assert.Equal("test-only", loginVm.Password);
+            Assert.Equal(Visibility.Visible, masked.Visibility);
+            Assert.Equal(Visibility.Collapsed, revealed.Visibility);
+            Assert.False(toggle.IsChecked);
+            Assert.Equal("Show password", System.Windows.Automation.AutomationProperties.GetName(toggle));
+
+            toggle.Command.Execute(toggle.CommandParameter);
+            Assert.True(loginVm.IsPasswordVisible);
+            Assert.True(toggle.IsChecked);
+            Assert.Equal("Hide password", System.Windows.Automation.AutomationProperties.GetName(toggle));
+            Assert.Equal(Visibility.Collapsed, masked.Visibility);
+            Assert.Equal(Visibility.Visible, revealed.Visibility);
+            Assert.Equal("test-only", revealed.Text);
+            revealed.SetCurrentValue(TextBox.TextProperty, "changed");
+            revealed.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
+            Assert.Equal("changed", loginVm.Password);
+
+            toggle.Command.Execute(toggle.CommandParameter);
+            Assert.False(toggle.IsChecked);
+            Assert.Equal(Visibility.Visible, masked.Visibility);
+            Assert.Equal(Visibility.Collapsed, revealed.Visibility);
+            Assert.Equal("changed", masked.Password);
+            loginVm.SelectedRole = UserRole.Cashier;
+            Assert.False(toggle.IsEnabled);
+            Assert.Equal(string.Empty, loginVm.Password);
+            Assert.False(loginVm.IsPasswordVisible);
+        }
+        finally
+        {
+            login.Close();
         }
     }
 
@@ -2050,6 +2185,8 @@ public sealed class MainViewModelTests
                         var yes = Assert.IsType<Button>(dialog.FindName("AcceptButton"));
                         var no = Assert.IsType<Button>(dialog.FindName("DeclineButton"));
                         var confirmation = kind == MessageDialogKind.Confirmation;
+                        Assert.Same(dialog.FindResource(confirmation ? "CoffeeQuestionBackgroundBrush" : "CreamBrush"),
+                            dialog.Background);
                         Assert.Equal(confirmation, no.IsDefault);
                         Assert.Equal(!confirmation, yes.IsDefault);
                         Assert.Equal(confirmation ? Visibility.Visible : Visibility.Collapsed, no.Visibility);

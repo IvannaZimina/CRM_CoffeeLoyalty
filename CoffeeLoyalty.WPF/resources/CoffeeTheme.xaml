@@ -8,6 +8,8 @@
         <ResourceDictionary Source="Inputs.xaml" />
         <ResourceDictionary Source="DatePickers.xaml" />
         <ResourceDictionary Source="ComboBoxes.xaml" />
+        <ResourceDictionary Source="ChoiceControls.xaml" />
+        <ResourceDictionary Source="Patterns.xaml" />
         <ResourceDictionary Source="Windows.xaml" />
     </ResourceDictionary.MergedDictionaries>
 </ResourceDictionary>

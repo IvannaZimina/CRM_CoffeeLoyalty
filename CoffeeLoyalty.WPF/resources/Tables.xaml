@@ -7,6 +7,6 @@
         <Setter Property="BorderBrush" Value="{DynamicResource LatteBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="9" />
-        <Setter Property="Padding" Value="1" />
+        <Setter Property="Padding" Value="0" />
     </Style>
 </ResourceDictionary>

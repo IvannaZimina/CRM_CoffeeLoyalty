@@ -18,7 +18,7 @@
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
-        Background="{DynamicResource CreamBrush}"
+        Background="{DynamicResource CoffeeBeanBackgroundBrush}"
         Foreground="{DynamicResource EspressoBrush}"
         FontFamily="Segoe UI"
         FontSize="14"

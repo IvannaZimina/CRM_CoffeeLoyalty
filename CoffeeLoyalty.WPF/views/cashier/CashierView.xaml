@@ -10,7 +10,7 @@
              d:DataContext="{d:DesignInstance Type=vm:CashierViewModel, IsDesignTimeCreatable=False}"
              d:DesignWidth="1045"
              d:DesignHeight="750"
-             Background="{DynamicResource CreamBrush}"
+             Background="{DynamicResource CoffeeBeanBackgroundBrush}"
              Foreground="{DynamicResource EspressoBrush}"
              FontFamily="Segoe UI"
              FontSize="14"
