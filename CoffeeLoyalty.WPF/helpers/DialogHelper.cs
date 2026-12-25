@@ -1,8 +1,9 @@
 using System.Windows;
+using CoffeeLoyalty.WPF.Views;
 
 namespace CoffeeLoyalty.WPF.Helpers;
 
-// Centralizes presentation-only modal windows and standard message boxes.
+// Centralizes presentation-only modal windows and themed messages.
 public static class DialogHelper
 {
     // ==========================================
@@ -22,59 +23,44 @@ public static class DialogHelper
         }
 
         // Respect an explicitly assigned owner, and never assign a window to itself.
-        var owner = GetMainWindow();
+        var owner = GetActiveWindow() ?? GetMainWindow();
         if (dialog.Owner is null && owner is not null && !ReferenceEquals(dialog, owner))
         {
             dialog.Owner = owner;
+        }
+
+        if (dialog.Owner is null && dialog.WindowStartupLocation == WindowStartupLocation.CenterOwner)
+        {
+            dialog.WindowStartupLocation = WindowStartupLocation.CenterScreen;
         }
 
         return dialog.ShowDialog();
     }
 
     // ==========================================
-    // MESSAGE BOXES
+    // THEMED MESSAGES
     // ==========================================
 
     // Returns true only for an explicit Yes response. Defaults to No.
-    public static bool Confirm(string message, string title)
-    {
-        return ShowMessage(
-            message,
-            title,
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question,
-            MessageBoxResult.No) == MessageBoxResult.Yes;
-    }
+    public static bool Confirm(string message, string title) =>
+        ShowMessage(message, title, MessageDialogKind.Confirmation) == true;
 
-    // Displays an error message.
-    public static void ShowError(string message, string title)
-    {
-        ShowMessage(message, title, MessageBoxButton.OK, MessageBoxImage.Error, MessageBoxResult.OK);
-    }
+    public static void ShowError(string message, string title) =>
+        ShowMessage(message, title, MessageDialogKind.Error);
 
-    // Displays an informational message.
-    public static void ShowInfo(string message, string title)
-    {
-        ShowMessage(message, title, MessageBoxButton.OK, MessageBoxImage.Information, MessageBoxResult.OK);
-    }
+    public static void ShowInfo(string message, string title) =>
+        ShowMessage(message, title, MessageDialogKind.Information);
 
-    private static MessageBoxResult ShowMessage(
-        string message,
-        string title,
-        MessageBoxButton buttons,
-        MessageBoxImage image,
-        MessageBoxResult defaultResult)
+    public static void ShowWarning(string message, string title) =>
+        ShowMessage(message, title, MessageDialogKind.Warning);
+
+    private static bool? ShowMessage(string message, string title, MessageDialogKind kind)
     {
         ArgumentNullException.ThrowIfNull(message);
         ArgumentNullException.ThrowIfNull(title);
 
-        // Use the active window for prompts when a modal window is already open.
-        // Fall back to the main window, or show an unowned message if unavailable.
-        var owner = GetActiveWindow() ?? GetMainWindow();
-
-        return owner is null
-            ? MessageBox.Show(message, title, buttons, image, defaultResult)
-            : MessageBox.Show(owner, message, title, buttons, image, defaultResult);
+        // ShowModalDialog uses the active owner first, including existing modal editors.
+        return ShowModalDialog(new MessageDialogWindow(message, title, kind));
     }
 
     private static Window? GetMainWindow()

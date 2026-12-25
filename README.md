@@ -402,6 +402,12 @@ date pickers and calendars. Scrollbars overlay ordinary scroll viewers and the n
 viewport without reserving layout rows or columns, and fade completely when idle. Customer
 details use the existing padding for their overlay. Native WPF controls retain keyboard,
 selection, scrolling and validation behavior.
+Windows.xaml provides a shared coffee-themed title bar using native WindowChrome, with
+window management controls adapted to the window's resize mode. DialogHelper uses one
+themed modal message window for confirmations, information, warnings and errors.
+Confirmation defaults to No; Escape or closing the window never confirms an action.
+Native Windows file pickers remain unchanged; startup errors have a system-message fallback
+if the theme cannot load.
 Customer search uses a debounce to limit service requests, while drink search and type filtering
 operate on the loaded catalog.
 

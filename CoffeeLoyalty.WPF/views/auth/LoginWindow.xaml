@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:res="clr-namespace:CoffeeLoyalty.Core.resources;assembly=CoffeeLoyalty.Core"
         xmlns:enums="clr-namespace:CoffeeLoyalty.Core.Enums;assembly=CoffeeLoyalty.Core"
+        Style="{StaticResource CoffeeWindowStyle}"
         Title="{x:Static res:CoreResources.TitleLogin}"
         Width="800" Height="520"
         MinWidth="680" MinHeight="460"
