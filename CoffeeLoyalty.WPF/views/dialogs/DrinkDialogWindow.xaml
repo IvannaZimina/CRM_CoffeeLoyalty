@@ -50,58 +50,15 @@
 
         <!-- Rounded input field container -->
 
-        <Style x:Key="FieldBorderStyle"
-               TargetType="Border">
-
-            <Setter Property="Background"
-                    Value="{DynamicResource MilkBrush}" />
-
-            <Setter Property="BorderBrush"
-                    Value="{DynamicResource LatteBrush}" />
-
-            <Setter Property="BorderThickness"
-                    Value="1" />
-
-            <Setter Property="CornerRadius"
-                    Value="7" />
-
-            <Style.Triggers>
-
-                <Trigger Property="IsKeyboardFocusWithin"
-                         Value="True">
-
-                    <Setter Property="BorderBrush"
-                            Value="{DynamicResource FocusBrush}" />
-
-                </Trigger>
-
-            </Style.Triggers>
-
-        </Style>
+        <Style x:Key="FieldBorderStyle" TargetType="Border"
+               BasedOn="{StaticResource CoffeeInputFrameStyle}" />
 
         <!-- Standard text input -->
 
-        <Style x:Key="FieldInputStyle"
-               TargetType="TextBox">
-
-            <Setter Property="Background"
-                    Value="Transparent" />
-
-            <Setter Property="Foreground"
-                    Value="{DynamicResource EspressoBrush}" />
-
-            <Setter Property="BorderThickness"
-                    Value="0" />
-
-            <Setter Property="Padding"
-                    Value="10,7" />
-
-            <Setter Property="Height"
-                    Value="36" />
-
-            <Setter Property="VerticalContentAlignment"
-                    Value="Center" />
-
+        <Style x:Key="FieldInputStyle" TargetType="TextBox"
+               BasedOn="{StaticResource CoffeeEmbeddedTextBoxStyle}">
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="Height" Value="36" />
         </Style>
 
         <!-- Compact image action buttons -->
@@ -309,7 +266,8 @@
             <TextBlock Text="{x:Static res:CoreResources.LblDrinkType}"
                        Style="{StaticResource FieldLabelStyle}" />
 
-            <ComboBox ItemsSource="{Binding AvailableDrinkTypes}"
+            <ComboBox Style="{StaticResource CoffeeComboBoxStyle}"
+                      ItemsSource="{Binding AvailableDrinkTypes}"
                       Text="{Binding DrinkType,
                                      Mode=TwoWay,
                                      UpdateSourceTrigger=PropertyChanged}"

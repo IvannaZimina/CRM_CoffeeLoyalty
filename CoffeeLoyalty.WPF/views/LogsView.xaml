@@ -1,6 +1,7 @@
 <UserControl x:Class="CoffeeLoyalty.WPF.Views.LogsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:helpers="clr-namespace:CoffeeLoyalty.WPF.Helpers"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:res="clr-namespace:CoffeeLoyalty.Core.resources;assembly=CoffeeLoyalty.Core"
@@ -26,13 +27,9 @@
             <Setter Property="Foreground" Value="{DynamicResource EspressoBrush}" />
         </Style>
 
-        <Style x:Key="LogDatePicker" TargetType="DatePicker">
+        <Style x:Key="LogDatePicker" TargetType="DatePicker"
+               BasedOn="{StaticResource CoffeeDatePickerStyle}">
             <Setter Property="Height" Value="40" />
-            <Setter Property="Background" Value="{DynamicResource MilkBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource EspressoBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource LatteHoverBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="SelectedDateFormat" Value="Short" />
         </Style>
 
@@ -177,9 +174,7 @@
             </StackPanel>
         </StackPanel>
 
-        <Border Grid.Row="3" Background="{DynamicResource MilkBrush}"
-                BorderBrush="{DynamicResource LatteBrush}" BorderThickness="1"
-                CornerRadius="9" Padding="1"
+        <helpers:RoundedClipBorder Grid.Row="3" Style="{StaticResource CoffeeTableFrameStyle}"
                 Visibility="{Binding CanViewLogs, Converter={StaticResource BooleanToVisibility}}">
             <DataGrid x:Name="AuditLogsGrid" ItemsSource="{Binding Logs}"
                       AutoGenerateColumns="False" IsReadOnly="True"
@@ -231,7 +226,7 @@
                     </DataGridTemplateColumn>
                 </DataGrid.Columns>
             </DataGrid>
-        </Border>
+        </helpers:RoundedClipBorder>
 
         <TextBlock x:Name="LogStatusText" Grid.Row="4" Margin="0,9,0,0"
                    Text="{Binding StatusMessage}" TextWrapping="Wrap"

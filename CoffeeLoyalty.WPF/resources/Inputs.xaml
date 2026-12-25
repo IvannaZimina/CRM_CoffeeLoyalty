@@ -1,0 +1,84 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- PART_ContentHost consumes the input padding itself. Do not duplicate it as Margin:
+         WPF forwards Padding to the inner ScrollViewer during native text editing. -->
+    <ControlTemplate x:Key="CoffeeInputTemplate" TargetType="{x:Type Control}">
+        <Border x:Name="InputChrome"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="8" SnapsToDevicePixels="True">
+            <ScrollViewer x:Name="PART_ContentHost"
+                          Focusable="False"
+                          Padding="{TemplateBinding Padding}"
+                          HorizontalScrollBarVisibility="{Binding Path=(ScrollViewer.HorizontalScrollBarVisibility), RelativeSource={RelativeSource TemplatedParent}}"
+                          VerticalScrollBarVisibility="{Binding Path=(ScrollViewer.VerticalScrollBarVisibility), RelativeSource={RelativeSource TemplatedParent}}"
+                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+    </ControlTemplate>
+
+    <Style x:Key="CoffeeInputBaseStyle" TargetType="Control">
+        <Setter Property="Background" Value="{DynamicResource MilkBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource EspressoBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LatteBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Template" Value="{StaticResource CoffeeInputTemplate}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource CaramelBrush}" />
+            </Trigger>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+            </Trigger>
+            <Trigger Property="Validation.HasError" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource ErrorBrush}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.6" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="CoffeeTextBoxStyle" TargetType="TextBox"
+           BasedOn="{StaticResource CoffeeInputBaseStyle}">
+        <Setter Property="SelectionBrush" Value="{DynamicResource CaramelBrush}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource EspressoBrush}" />
+    </Style>
+    <Style TargetType="TextBox" BasedOn="{StaticResource CoffeeTextBoxStyle}" />
+
+    <Style x:Key="CoffeePasswordBoxStyle" TargetType="PasswordBox"
+           BasedOn="{StaticResource CoffeeInputBaseStyle}">
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Hidden" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource CaramelBrush}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource EspressoBrush}" />
+    </Style>
+    <Style TargetType="PasswordBox" BasedOn="{StaticResource CoffeePasswordBoxStyle}" />
+
+    <!-- For compound fields whose outer Border draws the chrome. -->
+    <Style x:Key="CoffeeEmbeddedTextBoxStyle" TargetType="TextBox"
+           BasedOn="{StaticResource CoffeeTextBoxStyle}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+
+    <Style x:Key="CoffeeInputFrameStyle" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource MilkBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LatteBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource CaramelBrush}" />
+            </Trigger>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+</ResourceDictionary>

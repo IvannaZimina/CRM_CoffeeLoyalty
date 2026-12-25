@@ -15,25 +15,13 @@
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibility" />
 
-        <Style x:Key="FieldBorder" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource MilkBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource LatteBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="7" />
-            <Style.Triggers>
-                <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                    <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
+        <Style x:Key="FieldBorder" TargetType="Border"
+               BasedOn="{StaticResource CoffeeInputFrameStyle}" />
 
-        <Style x:Key="FieldInput" TargetType="TextBox">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="{DynamicResource EspressoBrush}" />
-            <Setter Property="BorderThickness" Value="0" />
+        <Style x:Key="FieldInput" TargetType="TextBox"
+               BasedOn="{StaticResource CoffeeEmbeddedTextBoxStyle}">
             <Setter Property="Padding" Value="10,8" />
             <Setter Property="MinHeight" Value="40" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
 
         <Style x:Key="CalendarToggleStyle" TargetType="ToggleButton">
@@ -139,17 +127,15 @@
                            Placement="Bottom" PlacementTarget="{Binding ElementName=BirthDateField}"
                            DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"
                            StaysOpen="False" AllowsTransparency="True">
-                        <Border Background="{DynamicResource MilkBrush}" BorderBrush="{DynamicResource LatteBrush}"
-                                BorderThickness="1" CornerRadius="7" Padding="6">
-                            <Calendar x:Name="BirthCalendar" Language="en-US"
-                                      Foreground="{DynamicResource EspressoBrush}" Background="{DynamicResource MilkBrush}"
-                                      BorderBrush="{DynamicResource LatteBrush}"
-                                      SelectionMode="SingleDate"
-                                      DisplayDateEnd="{Binding LatestBirthDate, Mode=OneWay}"
-                                      DisplayDate="{Binding CalendarDisplayDate, Mode=OneWay}"
-                                      SelectedDate="{Binding CalendarDate, Mode=TwoWay}"
-                                      SelectedDatesChanged="BirthCalendar_SelectedDatesChanged" />
-                        </Border>
+                        <Calendar x:Name="BirthCalendar" Language="en-US"
+                                  Style="{StaticResource CoffeeCalendarStyle}"
+                                  Foreground="{DynamicResource EspressoBrush}" Background="{DynamicResource MilkBrush}"
+                                  BorderBrush="{DynamicResource LatteBrush}"
+                                  SelectionMode="SingleDate"
+                                  DisplayDateEnd="{Binding LatestBirthDate, Mode=OneWay}"
+                                  DisplayDate="{Binding CalendarDisplayDate, Mode=OneWay}"
+                                  SelectedDate="{Binding CalendarDate, Mode=TwoWay}"
+                                  SelectedDatesChanged="BirthCalendar_SelectedDatesChanged" />
                     </Popup>
                 </Grid>
             </Border>

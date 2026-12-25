@@ -48,42 +48,14 @@
             <Setter Property="Margin" Value="0,12,0,18" />
         </Style>
 
-        <Style x:Key="TransferPath" TargetType="TextBox">
+        <Style x:Key="TransferPath" TargetType="TextBox"
+               BasedOn="{StaticResource CoffeeTextBoxStyle}">
             <Setter Property="IsReadOnly" Value="True" />
             <Setter Property="MinHeight" Value="40" />
             <Setter Property="Padding" Value="9,7" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="TextWrapping" Value="NoWrap" />
             <Setter Property="HorizontalScrollBarVisibility" Value="Hidden" />
-            <Setter Property="Background" Value="{DynamicResource MilkBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource EspressoBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource LatteHoverBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="TextBox">
-                        <Border x:Name="PathBorder"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="7">
-                            <ScrollViewer x:Name="PART_ContentHost"
-                                          Margin="{TemplateBinding Padding}"
-                                          Focusable="False"
-                                          HorizontalScrollBarVisibility="Hidden"
-                                          VerticalScrollBarVisibility="Disabled" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                                <Setter TargetName="PathBorder" Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Opacity" Value="0.65" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
+            <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
         </Style>
 
         <Style x:Key="TransferFeedbackText" TargetType="TextBlock">

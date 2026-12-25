@@ -22,93 +22,21 @@
 
         <!-- Loyalty card number input -->
 
-        <Style x:Key="CardNumberInputStyle"
-               TargetType="TextBox">
-
-            <Setter Property="Background"
-                    Value="{DynamicResource MilkBrush}" />
-
-            <Setter Property="Foreground"
-                    Value="{DynamicResource EspressoBrush}" />
-
-            <Setter Property="BorderBrush"
-                    Value="{DynamicResource LatteBrush}" />
-
-            <Setter Property="BorderThickness" Value="1" />
+        <Style x:Key="CardNumberInputStyle" TargetType="TextBox"
+               BasedOn="{StaticResource CoffeeTextBoxStyle}">
             <Setter Property="Padding" Value="10,0,30,0" />
             <Setter Property="Height" Value="40" />
             <Setter Property="FontSize" Value="18" />
             <Setter Property="FontWeight" Value="Medium" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-
-            <Setter Property="Template">
-
-                <Setter.Value>
-
-                    <ControlTemplate TargetType="TextBox">
-
-                        <Border x:Name="InputBorder"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="5">
-
-                            <ScrollViewer
-                                x:Name="PART_ContentHost"
-                                VerticalAlignment="Center"
-                                Margin="{TemplateBinding Padding}" />
-
-                        </Border>
-
-                        <ControlTemplate.Triggers>
-
-                            <Trigger Property="IsKeyboardFocused"
-                                     Value="True">
-
-                                <Setter TargetName="InputBorder"
-                                        Property="BorderBrush"
-                                        Value="{DynamicResource FocusBrush}" />
-
-                            </Trigger>
-
-                            <!-- Successfully identified loyalty card -->
-
-                            <DataTrigger Binding="{Binding HasActiveCard}"
-                                         Value="True">
-
-                                <Setter TargetName="InputBorder"
-                                        Property="BorderBrush"
-                                        Value="{DynamicResource SuccessBrush}" />
-
-                            </DataTrigger>
-
-                            <!-- Rejected or invalid loyalty card -->
-
-                            <DataTrigger Binding="{Binding HasCustomerLookupError}"
-                                         Value="True">
-
-                                <Setter TargetName="InputBorder"
-                                        Property="BorderBrush"
-                                        Value="{DynamicResource ErrorBrush}" />
-
-                            </DataTrigger>
-
-                            <Trigger Property="IsEnabled"
-                                     Value="False">
-
-                                <Setter Property="Opacity"
-                                        Value="0.5" />
-
-                            </Trigger>
-
-                        </ControlTemplate.Triggers>
-
-                    </ControlTemplate>
-
-                </Setter.Value>
-
-            </Setter>
-
+            <Style.Triggers>
+                <!-- The card result overrides the generic hover/focus border. -->
+                <DataTrigger Binding="{Binding HasActiveCard}" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource SuccessBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding HasCustomerLookupError}" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource ErrorBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
 
     </UserControl.Resources>
