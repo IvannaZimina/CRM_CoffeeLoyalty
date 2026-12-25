@@ -169,6 +169,10 @@ public sealed class CashierViewModel : ViewModelBase
             _ => ClearCart(),
             _ => CanOperate && HasCartItems);
 
+        RedeemMaxBonusesCommand = new RelayCommand(
+            _ => RedeemMaxBonuses(),
+            _ => CanRedeemBonuses);
+
         CheckoutCommand = new AsyncRelayCommand(
             _ => RunAsync(
                 CheckoutAsync,
@@ -218,6 +222,8 @@ public sealed class CashierViewModel : ViewModelBase
     public RelayCommand RemoveFromCartCommand { get; }
 
     public RelayCommand ClearCartCommand { get; }
+
+    public RelayCommand RedeemMaxBonusesCommand { get; }
 
     public AsyncRelayCommand CheckoutCommand { get; }
 
@@ -323,15 +329,31 @@ public sealed class CashierViewModel : ViewModelBase
             if (SetProperty(ref _maxRedeemableBonuses, value))
             {
                 OnPropertyChanged(nameof(CanRedeemBonuses));
+                OnPropertyChanged(nameof(HasLowerRedemptionLimit));
             }
         }
     }
+
+    // Only show a separate order limit when it differs from the available balance.
+    public bool HasLowerRedemptionLimit =>
+        MaxRedeemableBonuses > 0 && MaxRedeemableBonuses < AvailableBonuses;
 
     public bool CanRedeemBonuses =>
         CanOperate &&
         HasActiveCard &&
         HasCartItems &&
         MaxRedeemableBonuses > 0;
+
+    // Max is a one-time shortcut, not a persistent redemption mode.
+    // Reuse the same eligibility, clamping and Core validation as manual input.
+    private void RedeemMaxBonuses()
+    {
+        if (!CanRedeemBonuses)
+            return;
+
+        UseBonuses = true;
+        PointsToRedeem = MaxRedeemableBonuses;
+    }
 
     // ==========================================
     // PURCHASE TOTALS AND RESULT
@@ -447,6 +469,7 @@ public sealed class CashierViewModel : ViewModelBase
             {
                 OnPropertyChanged(nameof(HasCustomer));
                 OnPropertyChanged(nameof(AvailableBonuses));
+                OnPropertyChanged(nameof(HasLowerRedemptionLimit));
                 OnPropertyChanged(nameof(HasActiveCard));
 
                 RecalculateTotals();
@@ -1695,6 +1718,7 @@ public sealed class CashierViewModel : ViewModelBase
         DecreaseQuantityCommand.RaiseCanExecuteChanged();
         RemoveFromCartCommand.RaiseCanExecuteChanged();
         ClearCartCommand.RaiseCanExecuteChanged();
+        RedeemMaxBonusesCommand.RaiseCanExecuteChanged();
         CheckoutCommand.RaiseCanExecuteChanged();
     }
 

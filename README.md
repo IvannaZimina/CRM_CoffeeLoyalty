@@ -415,6 +415,12 @@ Cards and table surfaces remain solid for contrast.
 Customer search uses a debounce to limit service requests, while drink search and type filtering
 operate on the loaded catalog.
 
+The POS redemption panel shows the available balance and displays a separate order
+limit only when the order allows fewer points than the available balance.
+The Max command enables redemption and selects the maximum calculated by Core.
+Manual input remains available; Max is a one-time shortcut, so cart changes only
+clamp the selected value when needed and do not silently increase it.
+
 Catalog changes invalidate the POS catalog. When refreshed, updated drink details and prices
 are applied to the unfinished cart, existing quantities are preserved for available drinks,
 and unavailable drinks are removed. Checkout remains unavailable until a required refresh
