@@ -1,6 +1,18 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:helpers="clr-namespace:CoffeeLoyalty.WPF.Helpers">
+                    xmlns:helpers="clr-namespace:CoffeeLoyalty.WPF.Helpers"
+                    xmlns:lucide="http://lucide.net/wpf">
+    <!-- Shared outline icon appearance for icon-bearing table headers. -->
+    <Style x:Key="CoffeeTableHeaderIconStyle" TargetType="lucide:LucideIcon">
+        <Setter Property="Size" Value="15" />
+        <Setter Property="StrokeThickness" Value="1.7" />
+        <Setter Property="Stroke" Value="{DynamicResource CoffeePrimaryBrush}" />
+        <Setter Property="Margin" Value="0,0,6,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Focusable" Value="False" />
+    </Style>
+
     <!-- The rounded frame clips native DataGrid content; no replacement of the grid template. -->
     <Style x:Key="CoffeeTableFrameStyle" TargetType="helpers:RoundedClipBorder">
         <Setter Property="Background" Value="{DynamicResource MilkBrush}" />

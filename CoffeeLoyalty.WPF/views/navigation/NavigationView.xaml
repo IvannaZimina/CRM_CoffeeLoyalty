@@ -444,24 +444,36 @@
 
             <!-- Current employee role. -->
 
-            <Border Background="{DynamicResource CoffeePrimaryBrush}"
+            <Border x:Name="CurrentRoleBadge"
+                    Background="{DynamicResource CoffeePrimaryBrush}"
                     CornerRadius="8"
                     Padding="14,10"
-                    Margin="0,10,0,0">
+                    Margin="0,10,0,0"
+                    ToolTip="{x:Static res:CoreResources.LblRole}">
 
                 <StackPanel Orientation="Horizontal">
 
-                    <TextBlock
-                        Text="{x:Static res:CoreResources.LblRole}"
-                        Foreground="{DynamicResource LatteBrush}"
-                        FontSize="13"
-                        Margin="0,0,10,0" />
+                    <lucide:LucideIcon x:Name="CurrentRoleIcon"
+                        Kind="UserRound"
+                        Size="17"
+                        StrokeThickness="1.8"
+                        Stroke="{DynamicResource LatteBrush}"
+                        Margin="0,0,10,0"
+                        VerticalAlignment="Center" />
 
-                    <TextBlock
+                    <TextBlock x:Name="CurrentRoleText"
                         Text="{Binding CurrentRoleDisplay}"
                         Foreground="{DynamicResource MilkBrush}"
                         FontSize="13"
-                        FontWeight="SemiBold" />
+                        FontWeight="SemiBold"
+                        VerticalAlignment="Center">
+                        <AutomationProperties.Name>
+                            <MultiBinding StringFormat="{}{0}: {1}">
+                                <Binding Source="{x:Static res:CoreResources.LblRole}" />
+                                <Binding Path="CurrentRoleDisplay" />
+                            </MultiBinding>
+                        </AutomationProperties.Name>
+                    </TextBlock>
 
                 </StackPanel>
 
