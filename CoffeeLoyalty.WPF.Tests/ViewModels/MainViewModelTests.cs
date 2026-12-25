@@ -1174,18 +1174,55 @@ public sealed class MainViewModelTests
                 Assert.Same(selectedAction.Presentation.Icon, Assert.IsType<System.Windows.Shapes.Path>(
                     FindVisualChild<System.Windows.Shapes.Path>(selectionPresenter)).Data);
 
-                var headerStyle = Assert.IsType<Style>(grid.ColumnHeaderStyle);
-                var headerTemplate = Assert.IsType<DataTemplate>(
-                    Assert.Single(headerStyle.Setters.OfType<Setter>(),
-                        setter => setter.Property == ContentControl.ContentTemplateProperty).Value);
-                Assert.Equal(TextWrapping.NoWrap,
-                    Assert.IsType<TextBlock>(headerTemplate.LoadContent()).TextWrapping);
-                Assert.True(grid.Columns[2].MinWidth >= 110);
-                Assert.True(grid.Columns[4].MinWidth >= 90);
-
                 // Render a real persisted log row; both friendly labels must come from the raw values.
                 vm.Logs.Clear();
                 vm.Logs.Add(entry);
+
+                // Inspect all six real column headers in their native DataGrid visual tree.
+                var expectedHeaderIcons = new[]
+                {
+                    "CalendarDays", "ClipboardList", "UserRound", "Layers", "Hash", "FileText"
+                };
+                for (int i = 0; i < grid.Columns.Count; i++)
+                {
+                    var column = grid.Columns[i];
+                    grid.ScrollIntoView(entry, column);
+                    window.UpdateLayout();
+                    Dispatcher.CurrentDispatcher.Invoke(
+                        DispatcherPriority.ApplicationIdle, new Action(() => { }));
+                    window.UpdateLayout();
+                    var header = Assert.IsType<DataGridColumnHeader>(
+                        FindVisualChild<DataGridColumnHeader>(grid, item => ReferenceEquals(item.Column, column)));
+                    var label = Assert.IsType<TextBlock>(
+                        FindVisualChild<TextBlock>(header, item => item.Name == "HeaderLabel"));
+                    Assert.Equal(column.Header, label.Text);
+                    Assert.Equal(TextWrapping.NoWrap, label.TextWrapping);
+                    Assert.Equal(TextTrimming.CharacterEllipsis, label.TextTrimming);
+                    Assert.True(label.ActualWidth > 0);
+                    Assert.Equal(column.Header, header.ToolTip);
+                    var icon = Assert.IsAssignableFrom<FrameworkElement>(
+                        FindVisualChild<FrameworkElement>(header, item => item.Name == "HeaderIcon"));
+                    Assert.Same(window.FindResource("CoffeeTableHeaderIconStyle"), icon.Style);
+                    Assert.Equal(expectedHeaderIcons[i], icon.GetType().GetProperty("Kind")!.GetValue(icon)?.ToString());
+                    Assert.Equal(Visibility.Visible, icon.Visibility);
+                    Assert.True(icon.ActualWidth > 0);
+                }
+                Assert.True(grid.Columns[0].MinWidth >= 184);
+                Assert.True(grid.Columns[2].MinWidth >= 132);
+                Assert.True(grid.Columns[4].MinWidth >= 114);
+
+                var navigation = Assert.IsType<NavigationView>(FindVisualChild<NavigationView>(window));
+                var roleBadge = Assert.IsType<Border>(navigation.FindName("CurrentRoleBadge"));
+                var roleText = Assert.IsType<TextBlock>(navigation.FindName("CurrentRoleText"));
+                var roleIcon = Assert.IsAssignableFrom<FrameworkElement>(navigation.FindName("CurrentRoleIcon"));
+                Assert.Equal("UserRound", roleIcon.GetType().GetProperty("Kind")!.GetValue(roleIcon)?.ToString());
+                Assert.Equal(context.ViewModel.CurrentRoleDisplay, roleText.Text);
+                Assert.Equal(CoreResources.LblRole, roleBadge.ToolTip);
+                Assert.Equal($"{CoreResources.LblRole}: {context.ViewModel.CurrentRoleDisplay}",
+                    System.Windows.Automation.AutomationProperties.GetName(roleText));
+
+                VerifyToolTipTheme(window, apply);
+
                 grid.ScrollIntoView(entry, grid.Columns[1]);
                 window.UpdateLayout();
                 Dispatcher.CurrentDispatcher.Invoke(
@@ -1785,6 +1822,53 @@ public sealed class MainViewModelTests
 
         Assert.Null(FindVisualChild<TextBox>(view));
         Assert.Null(FindVisualChild<PasswordBox>(view));
+    }
+
+    private static void VerifyToolTipTheme(Window owner, FrameworkElement target)
+    {
+        var message = string.Join(" ", Enumerable.Repeat(
+            "Audit action description and exact historical event name.", 8));
+        var toolTip = new ToolTip
+        {
+            PlacementTarget = target,
+            Content = message,
+            Opacity = 0
+        };
+
+        try
+        {
+            // Use a real native ToolTip without assigning Style: the app-wide implicit
+            // resource is the same one used by ToolTipService's generated tooltips.
+            toolTip.IsOpen = true;
+            Dispatcher.CurrentDispatcher.Invoke(
+                DispatcherPriority.ApplicationIdle, new Action(() => { }));
+            toolTip.ApplyTemplate();
+            toolTip.UpdateLayout();
+
+            var implicitStyle = Assert.IsType<Style>(toolTip.Style);
+            Assert.Same(owner.FindResource("CoffeeToolTipStyle"), implicitStyle.BasedOn);
+            var border = Assert.IsType<Border>(toolTip.Template.FindName("ToolTipChrome", toolTip));
+            Assert.Equal(new CornerRadius(7), border.CornerRadius);
+            Assert.Equal(new Thickness(10, 7, 10, 7), border.Padding);
+            Assert.Same(owner.FindResource("EspressoBrush"), border.Background);
+            Assert.Same(owner.FindResource("MilkBrush"), toolTip.Foreground);
+            Assert.Equal(340.0, toolTip.MaxWidth);
+            var text = Assert.IsType<TextBlock>(FindVisualChild<TextBlock>(toolTip));
+            Assert.Equal(message, text.Text);
+            Assert.Equal(TextWrapping.Wrap, text.TextWrapping);
+            Assert.True(text.ActualHeight > text.FontSize * 2);
+            Assert.InRange(toolTip.ActualWidth, 1, 341);
+
+            // Complex content must not get replaced by a ToString-only text template.
+            var custom = new TextBlock { Text = "Custom tooltip content" };
+            toolTip.Content = custom;
+            toolTip.UpdateLayout();
+            Assert.Same(custom, FindVisualChild<TextBlock>(toolTip, item => ReferenceEquals(item, custom)));
+        }
+        finally
+        {
+            toolTip.IsOpen = false;
+        }
     }
 
     private static void VerifySharedControlTemplates(Window owner)
@@ -2516,16 +2600,16 @@ public sealed class MainViewModelTests
             customerDialogService);
     }
 
-    private static T? FindVisualChild<T>(DependencyObject root)
+    private static T? FindVisualChild<T>(DependencyObject root, Func<T, bool>? predicate = null)
     where T : DependencyObject
     {
-        if (root is T match)
+        if (root is T match && (predicate is null || predicate(match)))
             return match;
 
         for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
         {
             var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
-            var result = FindVisualChild<T>(child);
+            var result = FindVisualChild<T>(child, predicate);
 
             if (result is not null)
                 return result;

@@ -9,6 +9,7 @@
              xmlns:vm="clr-namespace:CoffeeLoyalty.WPF.ViewModels"
              xmlns:models="clr-namespace:CoffeeLoyalty.Core.Models;assembly=CoffeeLoyalty.Core"
              xmlns:conv="clr-namespace:CoffeeLoyalty.WPF.Converters"
+             xmlns:lucide="http://lucide.net/wpf"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:LogsViewModel, IsDesignTimeCreatable=False}"
              d:DesignWidth="1000" d:DesignHeight="620"
@@ -89,20 +90,61 @@
             <Setter Property="BorderThickness" Value="0,0,0,1" />
             <Setter Property="BorderBrush" Value="{DynamicResource LatteHoverBrush}" />
             <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="ToolTip" Value="{Binding Content, RelativeSource={RelativeSource Self}}" />
             <Setter Property="ContentTemplate">
                 <Setter.Value>
                     <DataTemplate>
-                        <TextBlock Text="{Binding}" TextWrapping="NoWrap"
-                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding}"
-                                   VerticalAlignment="Center" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <lucide:LucideIcon x:Name="HeaderIcon"
+                                Kind="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGridColumnHeader}, TargetNullValue=CalendarDays, FallbackValue=CalendarDays}"
+                                Style="{StaticResource CoffeeTableHeaderIconStyle}" />
+                            <TextBlock x:Name="HeaderLabel" Grid.Column="1"
+                                       Text="{Binding}" TextWrapping="NoWrap"
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGridColumnHeader}}" Value="{x:Null}">
+                                <Setter TargetName="HeaderIcon" Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
                     </DataTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
 
+        <!-- Tag describes an icon only. Header itself stays the original accessible label. -->
+        <Style x:Key="LogDateHeader" TargetType="DataGridColumnHeader"
+               BasedOn="{StaticResource LogTableHeader}">
+            <Setter Property="Tag" Value="CalendarDays" />
+        </Style>
+        <Style x:Key="LogActionHeader" TargetType="DataGridColumnHeader"
+               BasedOn="{StaticResource LogTableHeader}">
+            <Setter Property="Tag" Value="ClipboardList" />
+        </Style>
         <Style x:Key="LogIdHeader" TargetType="DataGridColumnHeader"
                BasedOn="{StaticResource LogTableHeader}">
             <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="LogEmployeeHeader" TargetType="DataGridColumnHeader"
+               BasedOn="{StaticResource LogIdHeader}">
+            <Setter Property="Tag" Value="UserRound" />
+        </Style>
+        <Style x:Key="LogObjectTypeHeader" TargetType="DataGridColumnHeader"
+               BasedOn="{StaticResource LogTableHeader}">
+            <Setter Property="Tag" Value="Layers" />
+        </Style>
+        <Style x:Key="LogObjectIdHeader" TargetType="DataGridColumnHeader"
+               BasedOn="{StaticResource LogIdHeader}">
+            <Setter Property="Tag" Value="Hash" />
+        </Style>
+        <Style x:Key="LogDescriptionHeader" TargetType="DataGridColumnHeader"
+               BasedOn="{StaticResource LogTableHeader}">
+            <Setter Property="Tag" Value="FileText" />
         </Style>
 
         <Style x:Key="LogTableRow" TargetType="DataGridRow">
@@ -255,11 +297,13 @@
                       AutomationProperties.Name="{x:Static res:CoreResources.TitleLogs}">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="{x:Static res:CoreResources.LblAuditLocalDateTime}"
-                                        Width="164" MinWidth="164"
+                                        Width="184" MinWidth="184"
+                                        HeaderStyle="{StaticResource LogDateHeader}"
                                         Binding="{Binding TimeStamp, Mode=OneWay, Converter={StaticResource LocalAuditTime}, StringFormat={}{0:dd.MM.yyyy HH:mm:ss}}"
                                         ElementStyle="{StaticResource LogCellText}" />
                     <DataGridTemplateColumn Header="{x:Static res:CoreResources.LblActionType}"
-                                            Width="1.35*" MinWidth="190">
+                                            Width="1.35*" MinWidth="190"
+                                            HeaderStyle="{StaticResource LogActionHeader}">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate DataType="{x:Type models:LogEntry}">
                                 <ContentControl Content="{Binding ActionType, Converter={StaticResource AuditActionDisplay}}"
@@ -269,12 +313,13 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
                     <DataGridTextColumn Header="{x:Static res:CoreResources.LblEmployeeId}"
-                                        Width="112" MinWidth="112"
-                                        HeaderStyle="{StaticResource LogIdHeader}"
+                                        Width="132" MinWidth="132"
+                                        HeaderStyle="{StaticResource LogEmployeeHeader}"
                                         Binding="{Binding EmployeeId, Mode=OneWay, TargetNullValue=—}"
                                         ElementStyle="{StaticResource LogIdCellText}" />
                     <DataGridTemplateColumn Header="{x:Static res:CoreResources.LblObjectType}"
-                                            Width="124" MinWidth="110">
+                                            Width="136" MinWidth="130"
+                                            HeaderStyle="{StaticResource LogObjectTypeHeader}">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate DataType="{x:Type models:LogEntry}">
                                 <TextBlock Text="{Binding ObjectType, Converter={StaticResource AuditObjectDisplay}}"
@@ -283,12 +328,13 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
                     <DataGridTextColumn Header="{x:Static res:CoreResources.LblObjectId}"
-                                        Width="94" MinWidth="94"
-                                        HeaderStyle="{StaticResource LogIdHeader}"
+                                        Width="114" MinWidth="114"
+                                        HeaderStyle="{StaticResource LogObjectIdHeader}"
                                         Binding="{Binding ObjectId, Mode=OneWay, TargetNullValue=—}"
                                         ElementStyle="{StaticResource LogIdCellText}" />
                     <DataGridTemplateColumn Header="{x:Static res:CoreResources.LblDescription}"
-                                            Width="2.3*" MinWidth="200">
+                                            Width="2.3*" MinWidth="200"
+                                            HeaderStyle="{StaticResource LogDescriptionHeader}">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate DataType="{x:Type models:LogEntry}">
                                 <TextBlock Text="{Binding Description, Mode=OneWay}"

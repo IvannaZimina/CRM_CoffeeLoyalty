@@ -416,6 +416,10 @@ The audit viewer shares one presentation mapping for action labels and icons acr
 table rows and filter options, with readable object types and single-line headers.
 Unknown historical names remain visible and filterable. Tooltips retain the original
 event and object keys; persisted log entries and exact filter queries are unchanged.
+ToolTips.xaml applies one rounded, coffee-themed tooltip style throughout the WPF app.
+Icon-bearing audit headers share a table icon style, retain the original text labels,
+and provide extra width where needed. The sidebar displays the current employee role
+with a user icon, while preserving the accessible role label.
 Customer search uses a debounce to limit service requests, while drink search and type filtering
 operate on the loaded catalog.
 
