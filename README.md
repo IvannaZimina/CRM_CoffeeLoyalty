@@ -395,10 +395,15 @@ may follow the system language.
 | Import / Export | Manager-facing JSON data transfer interface. | Implemented |
 | Settings | Manager-facing session, application and fixed loyalty rule information. | Implemented (read-only) |
 
-A reusable SectionHeader provides consistent branding and section titles. Shared colors,
-brushes, button styles, and a coffee-themed non-editable ComboBox style provide consistent
-visual presentation. Customer search uses a debounce to limit service requests, while drink
-search and type filtering operate on the loaded catalog.
+A reusable SectionHeader provides consistent branding and section titles. CoffeeTheme.xaml
+centralizes the merged resource dictionaries for colors, brushes, buttons, compact auto-fading
+scrollbars, rounded table frames, text and password inputs, editable and selection-only ComboBoxes,
+date pickers and calendars. Scrollbars overlay ordinary scroll viewers and the native DataGrid
+viewport without reserving layout rows or columns, and fade completely when idle. Customer
+details use the existing padding for their overlay. Native WPF controls retain keyboard,
+selection, scrolling and validation behavior.
+Customer search uses a debounce to limit service requests, while drink search and type filtering
+operate on the loaded catalog.
 
 Catalog changes invalidate the POS catalog. When refreshed, updated drink details and prices
 are applied to the unfinished cart, existing quantities are preserved for available drinks,

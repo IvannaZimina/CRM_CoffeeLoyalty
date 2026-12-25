@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="CoffeeLoyalty.WPF.Views.DrinksView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:helpers="clr-namespace:CoffeeLoyalty.WPF.Helpers"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:res="clr-namespace:CoffeeLoyalty.Core.resources;assembly=CoffeeLoyalty.Core"
@@ -336,10 +337,7 @@
 
             <Border Width="210"
                     Height="38"
-                    Background="{DynamicResource MilkBrush}"
-                    BorderBrush="{DynamicResource LatteBrush}"
-                    BorderThickness="1"
-                    CornerRadius="7"
+                    Style="{StaticResource CoffeeInputFrameStyle}"
                     Margin="0,0,12,6"
                     IsEnabled="{Binding CanManageDrinks}">
 
@@ -353,13 +351,11 @@
                     <!-- Search input -->
 
                     <TextBox x:Name="SearchBox"
+                             Style="{StaticResource CoffeeEmbeddedTextBoxStyle}"
                              Grid.Column="0"
                              Text="{Binding SearchQuery,
                                             Mode=TwoWay,
                                             UpdateSourceTrigger=PropertyChanged}"
-                             Background="Transparent"
-                             BorderThickness="0"
-                             Foreground="{DynamicResource EspressoBrush}"
                              Padding="10,5"
                              FontSize="13"
                              VerticalContentAlignment="Center"
@@ -465,12 +461,7 @@
         <!-- DRINK CATALOG TABLE                            -->
         <!-- ============================================== -->
 
-        <Border Grid.Row="2"
-                Background="{DynamicResource MilkBrush}"
-                BorderBrush="{DynamicResource LatteBrush}"
-                BorderThickness="1"
-                CornerRadius="9"
-                ClipToBounds="True">
+        <helpers:RoundedClipBorder Grid.Row="2" Style="{StaticResource CoffeeTableFrameStyle}">
 
             <Grid>
 
@@ -792,7 +783,7 @@
 
             </Grid>
 
-        </Border>
+        </helpers:RoundedClipBorder>
 
         <!-- ============================================== -->
         <!-- FOOTER AND STATUS FEEDBACK                     -->

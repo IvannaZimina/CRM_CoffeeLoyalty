@@ -176,7 +176,7 @@
                                              BorderBrush="{DynamicResource LatteBrush}"
                                              AutomationProperties.Name="{x:Static res:CoreResources.LblPassword}">
                                     <PasswordBox.Style>
-                                        <Style TargetType="PasswordBox">
+                                        <Style TargetType="PasswordBox" BasedOn="{StaticResource CoffeePasswordBoxStyle}">
                                             <Setter Property="Visibility" Value="Visible" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsPasswordVisible}" Value="True">
@@ -194,7 +194,7 @@
                                          BorderBrush="{DynamicResource LatteBrush}"
                                          AutomationProperties.Name="{x:Static res:CoreResources.LblPassword}">
                                     <TextBox.Style>
-                                        <Style TargetType="TextBox">
+                                        <Style TargetType="TextBox" BasedOn="{StaticResource CoffeeTextBoxStyle}">
                                             <Setter Property="Visibility" Value="Collapsed" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsPasswordVisible}" Value="True">

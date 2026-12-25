@@ -5,6 +5,8 @@ using System.Linq;
 using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Threading;
 using System.Threading;
 using System.Threading.Tasks;
@@ -1094,21 +1096,14 @@ public sealed class MainViewModelTests
                     ShutdownMode = ShutdownMode.OnExplicitShutdown
                 };
 
-                foreach (var dictionary in new[]
-                {
-    "Brushes.xaml",
-    "Buttons.xaml",
-    "ComboBoxes.xaml"
-})
-                {
-                    application.Resources.MergedDictionaries.Add(
-                        new ResourceDictionary
-                        {
-                            Source = new Uri(
-                                $"pack://application:,,,/CoffeeLoyalty.WPF;component/resources/{dictionary}",
-                                UriKind.Absolute)
-                        });
-                }
+                // Load the same complete theme as the production App.xaml.
+                application.Resources.MergedDictionaries.Add(
+                    new ResourceDictionary
+                    {
+                        Source = new Uri(
+                            "pack://application:,,,/CoffeeLoyalty.WPF;component/resources/CoffeeTheme.xaml",
+                            UriKind.Absolute)
+                    });
 
                 // Resolve the actual shell DataTemplate, without showing a window.
                 // Host the actual audit log view inside the application shell.
@@ -1185,6 +1180,7 @@ public sealed class MainViewModelTests
                 // WPF allows one Application instance per process; check all views in the same STA shell.
                 VerifyImportExportViewTemplate(context, window);
                 VerifySettingsViewTemplate(context, window);
+                VerifySharedControlTemplates(window);
             }
             catch (Exception exception)
             {
@@ -1207,7 +1203,7 @@ public sealed class MainViewModelTests
         thread.IsBackground = true;
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
-        Assert.True(thread.Join(TimeSpan.FromSeconds(25)), "STA view check timed out.");
+        Assert.True(thread.Join(TimeSpan.FromSeconds(45)), "STA view and control template check timed out.");
         failure?.Throw();
     }
 
@@ -1745,6 +1741,264 @@ public sealed class MainViewModelTests
 
         Assert.Null(FindVisualChild<TextBox>(view));
         Assert.Null(FindVisualChild<PasswordBox>(view));
+    }
+
+    private static void VerifySharedControlTemplates(Window owner)
+    {
+        // Use the real WPF controls under the production theme in the same STA.
+        // Do not create a second Application instance.
+        var text = new TextBox { Height = 38, Text = "Coffee" };
+        var compactText = new TextBox
+        {
+            Style = (Style)owner.FindResource("CoffeeEmbeddedTextBoxStyle"),
+            Height = 36,
+            Padding = new Thickness(10, 7, 10, 7),
+            FontSize = 14,
+            Text = "Coffee 3.50"
+        };
+        var password = new PasswordBox { Height = 38, Password = "test-only" };
+        var date = new DatePicker { Height = 38, SelectedDateFormat = DatePickerFormat.Short };
+        var calendar = new Calendar { DisplayDate = new DateTime(2026, 1, 15) };
+        var combo = new ComboBox
+        {
+            Height = 38,
+            IsEditable = true,
+            IsTextSearchEnabled = false,
+            ItemsSource = new[] { "Coffee", "Tea" }
+        };
+        var scroll = new ScrollViewer
+        {
+            Width = 160,
+            Height = 80,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Visible,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Visible,
+            Content = new Border { Width = 400, Height = 250 }
+        };
+
+        var overlayContent = new Border { Height = 50 };
+        var overlay = new ScrollViewer
+        {
+            Style = (Style)owner.FindResource("CoffeeOverlayScrollViewerStyle"),
+            Width = 160,
+            Height = 80,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Content = overlayContent
+        };
+        var tableFrame = new RoundedClipBorder
+        {
+            Style = (Style)owner.FindResource("CoffeeTableFrameStyle"),
+            Width = 160,
+            Height = 36,
+            Child = new Border { Background = System.Windows.Media.Brushes.White }
+        };
+
+        var table = new DataGrid
+        {
+            Width = 240,
+            Height = 105,
+            HeadersVisibility = DataGridHeadersVisibility.Column,
+            AutoGenerateColumns = false,
+            CanUserAddRows = false,
+            IsReadOnly = true,
+            ItemsSource = new[] { "Coffee" }
+        };
+        var tableColumn = new DataGridTextColumn
+        {
+            Header = "Drink",
+            Binding = new Binding(),
+            Width = new DataGridLength(1, DataGridLengthUnitType.Star),
+            MinWidth = 100
+        };
+        table.Columns.Add(tableColumn);
+        ScrollViewer.SetVerticalScrollBarVisibility(table, ScrollBarVisibility.Auto);
+        ScrollViewer.SetHorizontalScrollBarVisibility(table, ScrollBarVisibility.Auto);
+
+        var content = new StackPanel { Margin = new Thickness(12) };
+        foreach (var control in new FrameworkElement[] { text, compactText, password, date, combo, calendar, scroll, overlay, tableFrame, table })
+        {
+            control.Margin = new Thickness(0, 0, 0, 4);
+            content.Children.Add(control);
+        }
+
+        var host = new Window
+        {
+            Owner = owner,
+            Content = content,
+            Width = 440,
+            Height = 780,
+            ShowActivated = false,
+            ShowInTaskbar = false,
+            Opacity = 0
+        };
+
+        try
+        {
+            host.Show();
+            host.UpdateLayout();
+            Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+            host.UpdateLayout();
+
+            // Native text and password hosts remain available, including editing and selection.
+            Assert.IsType<ScrollViewer>(text.Template.FindName("PART_ContentHost", text));
+            Assert.IsType<ScrollViewer>(password.Template.FindName("PART_ContentHost", password));
+            var compactHost = Assert.IsType<ScrollViewer>(
+                compactText.Template.FindName("PART_ContentHost", compactText));
+            var compactPresenter = Assert.IsType<ScrollContentPresenter>(
+                compactHost.Template.FindName("PART_ScrollContentPresenter", compactHost));
+            Assert.Equal(new Thickness(0), compactHost.Margin);
+            Assert.Equal(compactText.Padding, compactHost.Padding);
+            Assert.InRange(compactPresenter.ActualHeight, 20.0, 23.0);
+            var characterRect = compactText.GetRectFromCharacterIndex(0);
+            Assert.False(characterRect.IsEmpty);
+            Assert.True(characterRect.Height > 0);
+            Assert.True(compactPresenter.ActualHeight >= characterRect.Height);
+            Assert.Equal(new CornerRadius(8),
+                Assert.IsType<Border>(text.Template.FindName("InputChrome", text)).CornerRadius);
+            Assert.Equal(new CornerRadius(8),
+                Assert.IsType<Border>(password.Template.FindName("InputChrome", password)).CornerRadius);
+            text.Select(0, 3);
+            Assert.Equal("Cof", text.SelectedText);
+            Assert.Equal("test-only", password.Password);
+
+            var source = new TextBox { Text = "Coffee" };
+            var binding = text.SetBinding(TextBox.TextProperty, new Binding(nameof(TextBox.Text)) { Source = source });
+            Validation.MarkInvalid(binding,
+                new ValidationError(new ExceptionValidationRule(), binding, "Test validation", null));
+            Assert.True(Validation.GetHasError(text));
+            Assert.Same(text.FindResource("ErrorBrush"), text.BorderBrush);
+            Validation.ClearInvalid(binding);
+            Assert.False(Validation.GetHasError(text));
+
+            // Keep the DatePicker's own text parsing and popup parts.
+            var dateText = Assert.IsType<DatePickerTextBox>(date.Template.FindName("PART_TextBox", date));
+            Assert.IsType<Button>(date.Template.FindName("PART_Button", date));
+            var datePopup = Assert.IsType<Popup>(date.Template.FindName("PART_Popup", date));
+            Assert.IsType<Calendar>(datePopup.Child);
+            date.SelectedDate = new DateTime(2026, 1, 15);
+            Assert.False(string.IsNullOrWhiteSpace(dateText.Text));
+            Assert.Equal(new DateTime(2026, 1, 15), date.SelectedDate);
+
+            // Populate both native calendar grids and navigate forward one month.
+            var item = Assert.IsType<CalendarItem>(calendar.Template.FindName("PART_CalendarItem", calendar));
+            var month = Assert.IsType<Grid>(item.Template.FindName("PART_MonthView", item));
+            var year = Assert.IsType<Grid>(item.Template.FindName("PART_YearView", item));
+            Assert.NotEmpty(month.Children.OfType<CalendarDayButton>());
+            Assert.NotEmpty(year.Children.OfType<CalendarButton>());
+            var next = Assert.IsType<Button>(item.Template.FindName("PART_NextButton", item));
+            next.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal(2, calendar.DisplayDate.Month);
+            calendar.DisplayMode = CalendarMode.Year;
+            Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+            host.UpdateLayout();
+            Assert.Equal(Visibility.Visible, year.Visibility);
+            calendar.DisplayMode = CalendarMode.Month;
+            Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+            host.UpdateLayout();
+            Assert.Equal(Visibility.Visible, month.Visibility);
+
+            // Editing a custom drink type remains supported; selecting an item updates text.
+            var editable = Assert.IsType<TextBox>(combo.Template.FindName("PART_EditableTextBox", combo));
+            Assert.IsType<Popup>(combo.Template.FindName("PART_Popup", combo));
+            Assert.Equal(Visibility.Visible, editable.Visibility);
+            editable.Text = "Custom coffee";
+            Assert.Equal("Custom coffee", combo.Text);
+            combo.SelectedIndex = 1;
+            Assert.Equal("Tea", combo.Text);
+            combo.IsEditable = false;
+            host.UpdateLayout();
+            Assert.Equal(Visibility.Collapsed,
+                Assert.IsType<TextBox>(combo.Template.FindName("PART_EditableTextBox", combo)).Visibility);
+            Assert.Equal("Tea", combo.SelectedItem);
+
+            // Actual ScrollViewer bars use the shared Track template and scroll both axes.
+            var vertical = Assert.IsType<ScrollBar>(scroll.Template.FindName("PART_VerticalScrollBar", scroll));
+            var horizontal = Assert.IsType<ScrollBar>(scroll.Template.FindName("PART_HorizontalScrollBar", scroll));
+            var verticalTrack = Assert.IsType<Track>(vertical.Template.FindName("PART_Track", vertical));
+            var horizontalTrack = Assert.IsType<Track>(horizontal.Template.FindName("PART_Track", horizontal));
+            Assert.NotNull(vertical.Template.FindName("ScrollChrome", vertical));
+            Assert.NotNull(horizontal.Template.FindName("ScrollChrome", horizontal));
+            Assert.True(verticalTrack.IsDirectionReversed);
+            Assert.False(horizontalTrack.IsDirectionReversed);
+            Assert.Same(ScrollBar.PageUpCommand, verticalTrack.DecreaseRepeatButton.Command);
+            Assert.Same(ScrollBar.PageRightCommand, horizontalTrack.IncreaseRepeatButton.Command);
+            scroll.ScrollToVerticalOffset(80);
+            scroll.ScrollToHorizontalOffset(60);
+            host.UpdateLayout();
+            Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+            host.UpdateLayout();
+            Assert.True(scroll.VerticalOffset > 0);
+            Assert.True(scroll.HorizontalOffset > 0);
+            Assert.True(ScrollBarAutoHide.GetIsEnabled(vertical));
+            Assert.True(ScrollBarAutoHide.GetIsEnabled(horizontal));
+
+            var overlayBar = Assert.IsType<ScrollBar>(overlay.Template.FindName("PART_VerticalScrollBar", overlay));
+            var presenter = Assert.IsType<ScrollContentPresenter>(
+                overlay.Template.FindName("PART_ScrollContentPresenter", overlay));
+            Assert.Equal(Visibility.Collapsed, overlayBar.Visibility);
+            var widthWithoutBar = presenter.ActualWidth;
+            Assert.InRange(widthWithoutBar, 159.0, 161.0);
+            var heightWithoutBar = presenter.ActualHeight;
+            var overlayHorizontal = Assert.IsType<ScrollBar>(overlay.Template.FindName("PART_HorizontalScrollBar", overlay));
+            Assert.Equal(Visibility.Collapsed, overlayHorizontal.Visibility);
+
+            overlayContent.Height = 250;
+            overlayContent.Width = 400;
+            host.UpdateLayout();
+            Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+            host.UpdateLayout();
+            Assert.Equal(Visibility.Visible, overlayBar.Visibility);
+            Assert.Equal(Visibility.Visible, overlayHorizontal.Visibility);
+            Assert.InRange(Math.Abs(presenter.ActualWidth - widthWithoutBar), 0.0, 0.5);
+            Assert.InRange(Math.Abs(presenter.ActualHeight - heightWithoutBar), 0.0, 0.5);
+            Assert.True(ScrollBarAutoHide.GetIsEnabled(overlayBar));
+            overlay.ScrollToVerticalOffset(70);
+            host.UpdateLayout();
+            Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+            host.UpdateLayout();
+            Assert.True(overlay.VerticalOffset > 0);
+
+            // DataGrid has its own native ScrollViewer layout: the columns and rows
+            // must keep exactly the same available size as each scrollbar appears.
+            var tableScroll = Assert.IsType<ScrollViewer>(FindVisualChild<ScrollViewer>(table));
+            var tablePresenter = Assert.IsType<ScrollContentPresenter>(
+                tableScroll.Template.FindName("PART_ScrollContentPresenter", tableScroll));
+            var tableBar = Assert.IsType<ScrollBar>(
+                tableScroll.Template.FindName("PART_VerticalScrollBar", tableScroll));
+            var tableHorizontal = Assert.IsType<ScrollBar>(
+                tableScroll.Template.FindName("PART_HorizontalScrollBar", tableScroll));
+            Assert.Equal(Visibility.Collapsed, tableBar.Visibility);
+            Assert.Equal(Visibility.Collapsed, tableHorizontal.Visibility);
+            var tableWidth = tablePresenter.ActualWidth;
+            var tableHeight = tablePresenter.ActualHeight;
+            table.ItemsSource = Enumerable.Range(1, 25).Select(n => $"Coffee {n}").ToArray();
+            host.UpdateLayout();
+            Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+            host.UpdateLayout();
+            Assert.Equal(Visibility.Visible, tableBar.Visibility);
+            Assert.InRange(tableBar.ActualWidth, 9.0, 11.0);
+            Assert.InRange(Math.Abs(tablePresenter.ActualWidth - tableWidth), 0.0, 0.5);
+
+            tableColumn.Width = new DataGridLength(400);
+            host.UpdateLayout();
+            Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+            host.UpdateLayout();
+            Assert.Equal(Visibility.Visible, tableHorizontal.Visibility);
+            Assert.InRange(tableHorizontal.ActualHeight, 9.0, 11.0);
+            Assert.InRange(Math.Abs(tablePresenter.ActualHeight - tableHeight), 0.0, 0.5);
+
+            var clip = Assert.IsType<System.Windows.Media.RectangleGeometry>(tableFrame.Clip);
+            Assert.Equal(9.0, clip.RadiusX);
+            Assert.Equal(9.0, clip.RadiusY);
+            Assert.Equal(tableFrame.ActualWidth, clip.Rect.Width);
+            tableFrame.Width = 200;
+            host.UpdateLayout();
+            Assert.Equal(200.0, Assert.IsType<System.Windows.Media.RectangleGeometry>(tableFrame.Clip).Rect.Width);
+        }
+        finally
+        {
+            host.Close();
+        }
     }
 
     private sealed class TemporaryTransferFiles : IDisposable

@@ -71,7 +71,8 @@
 
         <!-- Bonus amount input -->
         <Style x:Key="BonusInputStyle"
-               TargetType="TextBox">
+               TargetType="TextBox"
+               BasedOn="{StaticResource CoffeeTextBoxStyle}">
 
             <Setter Property="Width" Value="64" />
             <Setter Property="Height" Value="30" />
@@ -79,18 +80,6 @@
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="TextAlignment" Value="Right" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-
-            <Setter Property="Background"
-                    Value="{DynamicResource MilkBrush}" />
-
-            <Setter Property="BorderBrush"
-                    Value="{DynamicResource LatteBrush}" />
-
-            <Setter Property="Foreground"
-                    Value="{DynamicResource EspressoBrush}" />
-
-            <Setter Property="BorderThickness" Value="1" />
             <Setter Property="IsEnabled" Value="False" />
 
             <Style.Triggers>
@@ -121,13 +110,6 @@
 
                     <Setter Property="ToolTip"
                             Value="{x:Static res:CoreResources.BonusRedemptionInvalid}" />
-
-                </Trigger>
-
-                <Trigger Property="IsEnabled"
-                         Value="False">
-
-                    <Setter Property="Opacity" Value="0.5" />
 
                 </Trigger>
 

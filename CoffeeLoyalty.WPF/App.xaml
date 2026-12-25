@@ -9,9 +9,7 @@
 
             <ResourceDictionary.MergedDictionaries>
 
-                <ResourceDictionary Source="resources/Brushes.xaml" />
-                <ResourceDictionary Source="resources/Buttons.xaml" />
-                <ResourceDictionary Source="resources/ComboBoxes.xaml" />
+                <ResourceDictionary Source="resources/CoffeeTheme.xaml" />
 
             </ResourceDictionary.MergedDictionaries>
 
