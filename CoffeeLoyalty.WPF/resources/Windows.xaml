@@ -1,0 +1,198 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib"
+                    xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+                    xmlns:helpers="clr-namespace:CoffeeLoyalty.WPF.Helpers"
+                    xmlns:lucide="http://lucide.net/wpf">
+
+    <!-- Window-only labels are shared here; business and validation messages stay in CoreResources. -->
+    <sys:String x:Key="WindowMinimizeText">Minimize</sys:String>
+    <sys:String x:Key="WindowMaximizeText">Maximize</sys:String>
+    <sys:String x:Key="WindowRestoreText">Restore</sys:String>
+    <sys:String x:Key="WindowCloseText">Close</sys:String>
+    <sys:String x:Key="DialogYesText">Yes</sys:String>
+    <sys:String x:Key="DialogNoText">No</sys:String>
+
+    <Style x:Key="CoffeeCaptionGlyphStyle" TargetType="Path">
+        <Setter Property="Width" Value="14" />
+        <Setter Property="Height" Value="14" />
+        <Setter Property="Stretch" Value="None" />
+        <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+        <Setter Property="StrokeThickness" Value="1.25" />
+        <Setter Property="StrokeStartLineCap" Value="Round" />
+        <Setter Property="StrokeEndLineCap" Value="Round" />
+        <Setter Property="StrokeLineJoin" Value="Round" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style x:Key="CoffeeCaptionButtonStyle" TargetType="Button">
+        <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+        <Setter Property="Width" Value="40" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource MilkBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="CaptionButtonBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="5">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="CaptionButtonBorder" Property="BorderBrush" Value="{DynamicResource CaramelBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource CoffeePrimaryHoverBrush}" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Background" Value="{DynamicResource CoffeePrimaryPressedBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="CoffeeCaptionCloseButtonStyle" TargetType="Button"
+           BasedOn="{StaticResource CoffeeCaptionButtonStyle}">
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource ErrorBrush}" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Background" Value="{DynamicResource ErrorBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- WindowChrome keeps the native caption hit testing, resizing and system menu.
+         No AllowsTransparency or custom mouse-drag/resizing implementation is needed. -->
+    <Style x:Key="CoffeeWindowStyle" TargetType="Window">
+        <Setter Property="WindowStyle" Value="None" />
+        <Setter Property="AllowsTransparency" Value="False" />
+        <Setter Property="Background" Value="{DynamicResource CreamBrush}" />
+        <Setter Property="shell:WindowChrome.WindowChrome">
+            <Setter.Value>
+                <shell:WindowChrome CaptionHeight="30" ResizeBorderThickness="6"
+                                    GlassFrameThickness="0" CornerRadius="0"
+                                    UseAeroCaptionButtons="False" />
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Window">
+                    <Border x:Name="WindowFrame" Background="{TemplateBinding Background}"
+                            BorderBrush="{DynamicResource CoffeePrimaryBrush}" BorderThickness="1"
+                            SnapsToDevicePixels="True">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="36" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <Border x:Name="WindowTitleBar" Background="{DynamicResource EspressoBrush}">
+                                <Grid Margin="10,0,4,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <lucide:LucideIcon Kind="Coffee" Size="16"
+                                                       Stroke="{DynamicResource CreamBrush}"
+                                                       Margin="2,0,8,0" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="WindowCaptionText" Grid.Column="1"
+                                               Text="{TemplateBinding Title}" FontFamily="Segoe UI"
+                                               FontSize="12" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource CreamBrush}"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button x:Name="CaptionMinimizeButton" Style="{StaticResource CoffeeCaptionButtonStyle}"
+                                                Command="{x:Static helpers:WindowChromeCommands.Minimize}"
+                                                CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent}}"
+                                                ToolTip="{DynamicResource WindowMinimizeText}"
+                                                AutomationProperties.Name="{DynamicResource WindowMinimizeText}">
+                                            <Path Style="{StaticResource CoffeeCaptionGlyphStyle}" Data="M 2,10 L 12,10" />
+                                        </Button>
+                                        <Button x:Name="CaptionMaximizeButton" Style="{StaticResource CoffeeCaptionButtonStyle}"
+                                                Command="{x:Static helpers:WindowChromeCommands.ToggleMaximize}"
+                                                CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent}}"
+                                                ToolTip="{DynamicResource WindowMaximizeText}"
+                                                AutomationProperties.Name="{DynamicResource WindowMaximizeText}">
+                                            <Grid Width="14" Height="14">
+                                                <Path x:Name="MaximizeGlyph" Style="{StaticResource CoffeeCaptionGlyphStyle}"
+                                                      Data="M 2,2 H 12 V 12 H 2 Z" />
+                                                <Path x:Name="RestoreGlyph" Style="{StaticResource CoffeeCaptionGlyphStyle}"
+                                                      Visibility="Collapsed" Data="M 5,2 H 12 V 9 M 2,5 H 9 V 12 H 2 Z" />
+                                            </Grid>
+                                        </Button>
+                                        <Button x:Name="CaptionCloseButton" Style="{StaticResource CoffeeCaptionCloseButtonStyle}"
+                                                Command="{x:Static helpers:WindowChromeCommands.Close}"
+                                                CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent}}"
+                                                ToolTip="{DynamicResource WindowCloseText}"
+                                                AutomationProperties.Name="{DynamicResource WindowCloseText}">
+                                            <Path Style="{StaticResource CoffeeCaptionGlyphStyle}" Data="M 3,3 L 11,11 M 11,3 L 3,11" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <!-- Keep the ordinary content presenter and validation adorners. -->
+                            <AdornerDecorator Grid.Row="1">
+                                <ContentPresenter ContentSource="Content"
+                                                  SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                            </AdornerDecorator>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="ResizeMode" Value="NoResize">
+                            <Setter TargetName="CaptionMinimizeButton" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="CaptionMaximizeButton" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="ResizeMode" Value="CanMinimize">
+                            <Setter TargetName="CaptionMaximizeButton" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="WindowState" Value="Maximized">
+                            <Setter TargetName="WindowFrame" Property="BorderThickness" Value="0" />
+                            <Setter TargetName="CaptionMaximizeButton" Property="ToolTip" Value="{DynamicResource WindowRestoreText}" />
+                            <Setter TargetName="CaptionMaximizeButton" Property="AutomationProperties.Name" Value="{DynamicResource WindowRestoreText}" />
+                            <Setter TargetName="MaximizeGlyph" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="RestoreGlyph" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsActive" Value="False">
+                            <Setter TargetName="WindowTitleBar" Property="Background" Value="{DynamicResource CoffeePrimaryBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Fixed-size modal windows have no resize edge or maximize/minimize controls. -->
+    <Style x:Key="CoffeeDialogWindowStyle" TargetType="Window" BasedOn="{StaticResource CoffeeWindowStyle}">
+        <Setter Property="ResizeMode" Value="NoResize" />
+        <Setter Property="ShowInTaskbar" Value="False" />
+        <Setter Property="shell:WindowChrome.WindowChrome">
+            <Setter.Value>
+                <shell:WindowChrome CaptionHeight="36" ResizeBorderThickness="0"
+                                    GlassFrameThickness="0" CornerRadius="0"
+                                    UseAeroCaptionButtons="False" />
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

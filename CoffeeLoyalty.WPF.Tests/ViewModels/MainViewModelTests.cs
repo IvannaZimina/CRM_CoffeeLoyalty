@@ -1181,6 +1181,7 @@ public sealed class MainViewModelTests
                 VerifyImportExportViewTemplate(context, window);
                 VerifySettingsViewTemplate(context, window);
                 VerifySharedControlTemplates(window);
+                VerifyWindowChromeAndMessageDialogs(window);
             }
             catch (Exception exception)
             {
@@ -1999,6 +2000,95 @@ public sealed class MainViewModelTests
         {
             host.Close();
         }
+    }
+
+    private static void VerifyWindowChromeAndMessageDialogs(Window owner)
+    {
+        // Check shared title bar controls on the real main window.
+        Assert.Equal(WindowStyle.None, owner.WindowStyle);
+        Assert.NotNull(System.Windows.Shell.WindowChrome.GetWindowChrome(owner));
+        var close = Assert.IsType<Button>(owner.Template.FindName("CaptionCloseButton", owner));
+        var minimize = Assert.IsType<Button>(owner.Template.FindName("CaptionMinimizeButton", owner));
+        var maximize = Assert.IsType<Button>(owner.Template.FindName("CaptionMaximizeButton", owner));
+        Assert.Same(WindowChromeCommands.Close, close.Command);
+        Assert.Same(WindowChromeCommands.Minimize, minimize.Command);
+        Assert.Same(WindowChromeCommands.ToggleMaximize, maximize.Command);
+        Assert.Same(owner, close.CommandParameter);
+        Assert.True(System.Windows.Shell.WindowChrome.GetIsHitTestVisibleInChrome(close));
+        Assert.Equal(Visibility.Visible, minimize.Visibility);
+        Assert.Equal(Visibility.Visible, maximize.Visibility);
+        Assert.Equal(owner.Title,
+            Assert.IsType<TextBlock>(owner.Template.FindName("WindowCaptionText", owner)).Text);
+
+        // Use the real modal loop, closing it from the dispatcher to avoid user interaction.
+        // Any assertion failure closes the dialog before propagating back to the STA test.
+        bool? RunModal(MessageDialogKind kind, Action<MessageDialogWindow> action)
+        {
+            var dialog = new MessageDialogWindow("Test message", "Test title", kind)
+            {
+                Owner = owner,
+                Opacity = 0,
+                ShowActivated = false
+            };
+            ExceptionDispatchInfo? failure = null;
+            dialog.Loaded += (_, _) =>
+            {
+                dialog.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
+                {
+                    try
+                    {
+                        dialog.UpdateLayout();
+                        Assert.Same(owner, dialog.Owner);
+                        Assert.Equal(WindowStyle.None, dialog.WindowStyle);
+                        Assert.Equal(ResizeMode.NoResize, dialog.ResizeMode);
+                        Assert.Equal("Test message", Assert.IsType<TextBlock>(dialog.FindName("MessageText")).Text);
+                        Assert.NotNull(Assert.IsType<System.Windows.Shapes.Path>(dialog.FindName("MessageIcon")).Data);
+                        Assert.Equal(Visibility.Collapsed,
+                            Assert.IsType<Button>(dialog.Template.FindName("CaptionMinimizeButton", dialog)).Visibility);
+                        Assert.Equal(Visibility.Collapsed,
+                            Assert.IsType<Button>(dialog.Template.FindName("CaptionMaximizeButton", dialog)).Visibility);
+                        var yes = Assert.IsType<Button>(dialog.FindName("AcceptButton"));
+                        var no = Assert.IsType<Button>(dialog.FindName("DeclineButton"));
+                        var confirmation = kind == MessageDialogKind.Confirmation;
+                        Assert.Equal(confirmation, no.IsDefault);
+                        Assert.Equal(!confirmation, yes.IsDefault);
+                        Assert.Equal(confirmation ? Visibility.Visible : Visibility.Collapsed, no.Visibility);
+                        Assert.Equal(confirmation ? "Yes" : CoreResources.BtnOk, yes.Content);
+                        action(dialog);
+                        Assert.False(dialog.IsVisible, "The modal action must close the window.");
+                    }
+                    catch (Exception exception)
+                    {
+                        failure = ExceptionDispatchInfo.Capture(exception);
+                        dialog.Close();
+                    }
+                }));
+            };
+            var result = DialogHelper.ShowModalDialog(dialog);
+            failure?.Throw();
+            return result;
+        }
+
+        static void Click(MessageDialogWindow dialog, string name) =>
+            Assert.IsType<Button>(dialog.FindName(name)).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        Assert.True(RunModal(MessageDialogKind.Confirmation, dialog => Click(dialog, "AcceptButton")));
+        Assert.False(RunModal(MessageDialogKind.Confirmation, dialog => Click(dialog, "DeclineButton")));
+        Assert.False(RunModal(MessageDialogKind.Confirmation, dialog =>
+            WindowChromeCommands.Close.Execute(dialog)));
+        Assert.False(RunModal(MessageDialogKind.Confirmation, dialog =>
+        {
+            var escape = new System.Windows.Input.KeyEventArgs(
+                System.Windows.Input.Keyboard.PrimaryDevice, PresentationSource.FromVisual(dialog)!, 0,
+                System.Windows.Input.Key.Escape)
+            {
+                RoutedEvent = System.Windows.Input.Keyboard.PreviewKeyDownEvent
+            };
+            dialog.RaiseEvent(escape);
+        }));
+        Assert.True(RunModal(MessageDialogKind.Information, dialog => Click(dialog, "AcceptButton")));
+        Assert.True(RunModal(MessageDialogKind.Warning, dialog => Click(dialog, "AcceptButton")));
+        Assert.True(RunModal(MessageDialogKind.Error, dialog => Click(dialog, "AcceptButton")));
     }
 
     private sealed class TemporaryTransferFiles : IDisposable

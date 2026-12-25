@@ -6,6 +6,7 @@
         xmlns:views="clr-namespace:CoffeeLoyalty.WPF.Views"
         xmlns:vm="clr-namespace:CoffeeLoyalty.WPF.ViewModels"
         mc:Ignorable="d"
+        Style="{StaticResource CoffeeWindowStyle}"
         Title="{Binding WindowTitle}"
         Height="800"
         Width="1280"

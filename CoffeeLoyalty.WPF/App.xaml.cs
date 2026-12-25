@@ -154,13 +154,29 @@ public partial class App : Application
             "Application startup failed: {0}",
             exception.GetType().Name);
 
-        MessageBox.Show(
-            CoreResources.ErrorApplicationStartupFailed,
-            CoreResources.TitleStartupError,
-            MessageBoxButton.OK,
-            MessageBoxImage.Error);
-
-        Shutdown(1);
+        // The themed error may be the first window. Prevent its closure from
+        // implicitly shutting down with a success exit code before Shutdown(1).
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        try
+        {
+            DialogHelper.ShowError(
+                CoreResources.ErrorApplicationStartupFailed,
+                CoreResources.TitleStartupError);
+        }
+        catch (Exception presentationException)
+        {
+            // Emergency fallback only: the theme itself may have failed at startup.
+            Trace.TraceError("Startup error dialog failed: {0}", presentationException.GetType().Name);
+            MessageBox.Show(
+                CoreResources.ErrorApplicationStartupFailed,
+                CoreResources.TitleStartupError,
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+        finally
+        {
+            Shutdown(1);
+        }
     }
 
     // ==========================================
@@ -182,62 +198,15 @@ public partial class App : Application
         var dialog = new PurchaseConfirmationView(
             viewModel);
 
-        // Keep the confirmation modal and centered
-        // over the current application shell.
-        var owner = Current?.MainWindow;
-
-        if (owner is not null && owner.IsLoaded)
-        {
-            dialog.Owner = owner;
-
-            dialog.WindowStartupLocation =
-                WindowStartupLocation.CenterOwner;
-        }
-        else
-        {
-            dialog.WindowStartupLocation =
-                WindowStartupLocation.CenterScreen;
-        }
-
-        // Closing the confirmation does not change
-        // the committed purchase result.
-        dialog.ShowDialog();
+        // Closing the modal does not change the committed purchase result.
+        DialogHelper.ShowModalDialog(dialog);
     }
 
     // Display checkout errors through the
     // presentation layer.
     private static void ShowCheckoutError(string message)
     {
-        ShowPosMessage(
-            message,
-            CoreResources.TitleError,
-            MessageBoxImage.Error);
-    }
-
-    private static void ShowPosMessage(
-        string message,
-        string title,
-        MessageBoxImage image)
-    {
-        var owner = Current?.MainWindow;
-
-        if (owner is not null && owner.IsLoaded)
-        {
-            MessageBox.Show(
-                owner,
-                message,
-                title,
-                MessageBoxButton.OK,
-                image);
-
-            return;
-        }
-
-        MessageBox.Show(
-            message,
-            title,
-            MessageBoxButton.OK,
-            image);
+        DialogHelper.ShowError(message, CoreResources.TitleError);
     }
 
     // ==========================================

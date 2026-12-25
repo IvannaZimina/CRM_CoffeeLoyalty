@@ -11,6 +11,7 @@
         d:DataContext="{d:DesignInstance Type=vm:PurchaseConfirmationViewModel,
                                         IsDesignTimeCreatable=False}"
         d:DesignHeight="440"
+        Style="{StaticResource CoffeeDialogWindowStyle}"
         Title="{x:Static res:CoreResources.TitlePurchaseConfirmation}"
         Width="440"
         SizeToContent="Height"
