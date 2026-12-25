@@ -14,7 +14,7 @@
                                              IsDesignTimeCreatable=False}"
              d:DesignWidth="1040"
              d:DesignHeight="700"
-             Background="{DynamicResource CreamBrush}"
+             Background="{DynamicResource CoffeeBeanBackgroundBrush}"
              Foreground="{DynamicResource EspressoBrush}"
              FontFamily="Segoe UI"
              FontSize="14"

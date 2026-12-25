@@ -7,7 +7,7 @@
         Title="{Binding Title}"
         Width="460" MinWidth="420" SizeToContent="Height"
         ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
-        Background="{DynamicResource CreamBrush}"
+        Background="{DynamicResource CoffeeBeanBackgroundBrush}"
         Foreground="{DynamicResource EspressoBrush}"
         FontFamily="Segoe UI" FontSize="14" Language="en-US"
         FocusManager.FocusedElement="{Binding ElementName=NameBox}"

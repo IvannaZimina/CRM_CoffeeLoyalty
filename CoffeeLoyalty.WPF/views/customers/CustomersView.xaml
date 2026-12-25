@@ -11,7 +11,7 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:CustomersViewModel, IsDesignTimeCreatable=False}"
              d:DesignWidth="1000" d:DesignHeight="620"
-             Background="{DynamicResource CreamBrush}"
+             Background="{DynamicResource CoffeeBeanBackgroundBrush}"
              Foreground="{DynamicResource EspressoBrush}"
              FontFamily="Segoe UI" FontSize="14"
              UseLayoutRounding="True" SnapsToDevicePixels="True">

@@ -13,7 +13,7 @@
         MinHeight="600"
         MinWidth="1000"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource CreamBrush}"
+        Background="{DynamicResource CoffeeBeanBackgroundBrush}"
         FontFamily="Segoe UI"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True">

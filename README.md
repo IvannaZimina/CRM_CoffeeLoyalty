@@ -398,7 +398,7 @@ may follow the system language.
 A reusable SectionHeader provides consistent branding and section titles. CoffeeTheme.xaml
 centralizes the merged resource dictionaries for colors, brushes, buttons, compact auto-fading
 scrollbars, rounded table frames, text and password inputs, editable and selection-only ComboBoxes,
-date pickers and calendars. Scrollbars overlay ordinary scroll viewers and the native DataGrid
+date pickers, calendars, and native rounded CheckBoxes and RadioButtons. Scrollbars overlay ordinary scroll viewers and the native DataGrid
 viewport without reserving layout rows or columns, and fade completely when idle. Customer
 details use the existing padding for their overlay. Native WPF controls retain keyboard,
 selection, scrolling and validation behavior.
@@ -408,6 +408,10 @@ themed modal message window for confirmations, information, warnings and errors.
 Confirmation defaults to No; Escape or closing the window never confirms an action.
 Native Windows file pickers remain unchanged; startup errors have a system-message fallback
 if the theme cannot load.
+ChoiceControls.xaml also includes a keyboard-accessible password visibility toggle,
+embedded in the manager password field. Patterns.xaml provides subtle diagonal coffee bean tiles
+for page and editor backgrounds and staggered question-mark tiles for confirmation dialogs.
+Cards and table surfaces remain solid for contrast.
 Customer search uses a debounce to limit service requests, while drink search and type filtering
 operate on the loaded catalog.
 
