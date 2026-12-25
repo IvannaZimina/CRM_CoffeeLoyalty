@@ -7,6 +7,7 @@
              xmlns:vm="clr-namespace:CoffeeLoyalty.WPF.ViewModels"
              xmlns:conv="clr-namespace:CoffeeLoyalty.WPF.Converters"
              xmlns:lucide="http://lucide.net/wpf"
+             xmlns:sys="clr-namespace:System;assembly=mscorlib"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:CashierViewModel, IsDesignTimeCreatable=False}"
              d:DesignWidth="350"
@@ -19,6 +20,14 @@
              SnapsToDevicePixels="True">
 
     <UserControl.Resources>
+
+        <BooleanToVisibilityConverter x:Key="BonusLimitVisibility" />
+
+        <!-- Presentation-only labels; business rules and validation remain in Core. -->
+        <sys:String x:Key="BonusAvailableFormat">Available: {0}</sys:String>
+        <sys:String x:Key="BonusPointsToRedeemText">Points to redeem</sys:String>
+        <sys:String x:Key="BonusMaxText">Max</sys:String>
+        <sys:String x:Key="BonusMaxAccessibleText">Use maximum redeemable bonuses</sys:String>
 
         <!-- Shared drink image converter -->
         <conv:DrinkImageConverter x:Key="DrinkImageConverter" />
@@ -74,9 +83,9 @@
                TargetType="TextBox"
                BasedOn="{StaticResource CoffeeTextBoxStyle}">
 
-            <Setter Property="Width" Value="64" />
-            <Setter Property="Height" Value="30" />
-            <Setter Property="Padding" Value="6,3" />
+            <Setter Property="Width" Value="94" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Padding" Value="8,4" />
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="TextAlignment" Value="Right" />
@@ -115,6 +124,24 @@
 
             </Style.Triggers>
 
+        </Style>
+
+        <Style x:Key="BonusMaxButtonStyle" TargetType="Button"
+               BasedOn="{StaticResource SecondaryButtonStyle}">
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="MinWidth" Value="44" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Background" Value="{DynamicResource LatteBrush}" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource LatteHoverBrush}" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource CaramelBrush}" />
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
     </UserControl.Resources>
@@ -384,68 +411,65 @@
                 <!-- Bonus redemption input -->
                 <Border Background="{DynamicResource CreamBrush}"
                         BorderBrush="{DynamicResource LatteBrush}"
-                        BorderThickness="1"
-                        CornerRadius="5"
-                        Padding="7"
-                        Margin="0,0,0,10">
+                        BorderThickness="1" CornerRadius="8"
+                        Padding="8,7" Margin="0,0,0,8">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,5">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <CheckBox x:Name="UseBonusesCheckBox"
+                                      IsChecked="{Binding UseBonuses, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                      IsEnabled="{Binding CanRedeemBonuses}"
+                                      VerticalAlignment="Center" FontSize="13"
+                                      Margin="0,0,6,0">
+                                <TextBlock Text="{x:Static res:CoreResources.LblUseBonuses}"
+                                           TextWrapping="Wrap" />
+                            </CheckBox>
+                            <TextBlock x:Name="BonusAvailableText" Grid.Column="1"
+                                       Text="{Binding AvailableBonuses, StringFormat={StaticResource BonusAvailableFormat}}"
+                                       FontSize="12" Foreground="{DynamicResource MutedTextBrush}"
+                                       TextAlignment="Right" TextWrapping="Wrap"
+                                       MaxWidth="132" VerticalAlignment="Center" />
+                        </Grid>
 
-                    <Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,7,0">
+                                <TextBlock Text="{StaticResource BonusPointsToRedeemText}"
+                                           FontSize="12" Foreground="{DynamicResource MutedTextBrush}"
+                                           TextWrapping="Wrap" />
+                                <!-- A separate limit is useful only when the order caps redemption. -->
+                                <TextBlock x:Name="BonusRangeText"
+                                           Text="{Binding MaxRedeemableBonuses, StringFormat='Limit: {0}'}"
+                                           Visibility="{Binding HasLowerRedemptionLimit, Converter={StaticResource BonusLimitVisibility}}"
+                                           FontSize="11" Foreground="{DynamicResource MutedTextBrush}"
+                                           TextWrapping="Wrap"
+                                           AutomationProperties.Name="{x:Static res:CoreResources.LblBonusRedemptionRange}" />
+                            </StackPanel>
 
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
+                            <TextBox x:Name="BonusInput" Grid.Column="1"
+                                     Style="{StaticResource BonusInputStyle}"
+                                     Text="{Binding PointsToRedeem, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged,
+                                                    ValidatesOnExceptions=True}"
+                                     AutomationProperties.Name="{StaticResource BonusPointsToRedeemText}"
+                                     LostKeyboardFocus="BonusInput_LostKeyboardFocus"
+                                     IsEnabledChanged="BonusInput_IsEnabledChanged" />
+                            <Button x:Name="MaxBonusButton" Grid.Column="2" Margin="6,0,0,0"
+                                    Style="{StaticResource BonusMaxButtonStyle}"
+                                    Content="{StaticResource BonusMaxText}"
+                                    AutomationProperties.Name="{StaticResource BonusMaxAccessibleText}"
+                                    ToolTip="{StaticResource BonusMaxAccessibleText}"
+                                    Command="{Binding RedeemMaxBonusesCommand}"
+                                    Click="MaxBonusButton_Click" />
 
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-
-                        <!-- Enable bonus redemption -->
-                        <CheckBox Grid.Row="0"
-                                  Grid.Column="0"
-                                  IsChecked="{Binding UseBonuses,
-                                                      Mode=TwoWay,
-                                                      UpdateSourceTrigger=PropertyChanged}"
-                                  IsEnabled="{Binding CanRedeemBonuses}"
-                                  Foreground="{DynamicResource EspressoBrush}"
-                                  FontSize="13"
-                                  VerticalAlignment="Center"
-                                  VerticalContentAlignment="Center"
-                                  Margin="0,0,6,0">
-
-                            <TextBlock Text="{x:Static res:CoreResources.LblUseBonuses}"
-                                       TextWrapping="Wrap" />
-
-                        </CheckBox>
-
-                        <!-- Integer bonus amount -->
-                        <TextBox x:Name="BonusInput"
-                                 Grid.Row="0"
-                                 Grid.Column="1"
-                                 Style="{StaticResource BonusInputStyle}"
-                                 Text="{Binding PointsToRedeem,
-                                                Mode=TwoWay,
-                                                UpdateSourceTrigger=PropertyChanged,
-                                                ValidatesOnExceptions=True}"
-                                 AutomationProperties.Name="{x:Static res:CoreResources.LblBonuses}"
-                                 LostKeyboardFocus="BonusInput_LostKeyboardFocus"
-                                 IsEnabledChanged="BonusInput_IsEnabledChanged" />
-
-                        <!-- Allowed redemption range -->
-                        <TextBlock Grid.Row="1"
-                                   Grid.Column="1"
-                                   Text="{Binding MaxRedeemableBonuses,
-                                                  StringFormat='0 – {0}'}"
-                                   FontSize="11"
-                                   Foreground="{DynamicResource MutedTextBrush}"
-                                   TextAlignment="Right"
-                                   AutomationProperties.Name="{x:Static res:CoreResources.LblBonusRedemptionRange}"
-                                   ToolTip="{x:Static res:CoreResources.LblBonusRedemptionRange}"
-                                   Margin="0,3,0,0" />
-
-                    </Grid>
-
+                        </Grid>
+                    </StackPanel>
                 </Border>
 
                 <!-- Separator -->
@@ -574,7 +598,7 @@
             </StackPanel>
 
             <!-- Checkout action -->
-            <Button Grid.Row="3"
+            <Button x:Name="CheckoutButton" Grid.Row="3"
                     Command="{Binding CheckoutCommand}"
                     MinHeight="44"
                     Padding="8">

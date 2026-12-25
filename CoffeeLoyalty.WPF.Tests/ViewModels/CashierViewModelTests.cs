@@ -969,6 +969,8 @@ public sealed class CashierViewModelTests
 
         vm.UseBonuses = true;
         vm.PointsToRedeem = 50;
+        Assert.False(vm.RedeemMaxBonusesCommand.CanExecute(null));
+        vm.RedeemMaxBonusesCommand.Execute(null);
 
         Assert.False(vm.CanRedeemBonuses);
         Assert.False(vm.UseBonuses);
@@ -1038,6 +1040,136 @@ public sealed class CashierViewModelTests
         // A preview must not modify the stored customer balance.
 
         Assert.Equal(300, customer.BonusBalance);
+    }
+
+    [Theory]
+    [InlineData(128)]
+    [InlineData(10000)]
+    public async Task MaxRedemption_EnablesBonusesAndUsesCoreLimit(int balance)
+    {
+        var context = new TestContext();
+        var customer = CreateCustomer(bonusBalance: balance);
+        await context.SelectCustomerAsync(customer, CreateCard(customer));
+        await context.AddDrinkAsync();
+        var vm = context.ViewModel;
+        var expectedMax = context.Bonuses.CalculateMaxRedeemableBonuses(vm.Subtotal, balance);
+
+        Assert.False(vm.UseBonuses);
+        Assert.True(vm.RedeemMaxBonusesCommand.CanExecute(null));
+        vm.RedeemMaxBonusesCommand.Execute(null);
+
+        Assert.True(vm.UseBonuses);
+        Assert.Equal(expectedMax, vm.PointsToRedeem);
+        Assert.Equal(expectedMax, vm.MaxRedeemableBonuses);
+        Assert.Equal(balance, vm.AvailableBonuses);
+        Assert.Equal(expectedMax > 0 && expectedMax < balance, vm.HasLowerRedemptionLimit);
+        Assert.Equal(context.Bonuses.CalculateFinalAmount(vm.Subtotal, expectedMax), vm.FinalTotal);
+        Assert.Equal(vm.Subtotal - vm.FinalTotal, vm.BonusDiscount);
+        Assert.Equal(context.Bonuses.CalculateEarnedBonuses(vm.FinalTotal, null), vm.EstimatedBonusPoints);
+        Assert.True(vm.RedeemMaxBonusesCommand.CanExecute(null));
+
+        vm.PointsToRedeem = 1;
+        Assert.Equal(1, vm.PointsToRedeem);
+        vm.RedeemMaxBonusesCommand.Execute(null);
+        Assert.Equal(expectedMax, vm.PointsToRedeem);
+        Assert.Equal(balance, customer.BonusBalance);
+        context.Purchases.VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData(true, true, 0)]
+    [InlineData(false, true, 300)]
+    [InlineData(true, false, 300)]
+    public async Task MaxRedemption_BlocksIneligibleCustomerOrCard(bool customerActive, bool cardActive, int balance)
+    {
+        var context = new TestContext();
+        var customer = CreateCustomer(bonusBalance: balance, isActive: customerActive);
+        await context.SelectCustomerAsync(customer, CreateCard(customer, isActive: cardActive));
+        await context.AddDrinkAsync();
+        var vm = context.ViewModel;
+
+        Assert.False(vm.RedeemMaxBonusesCommand.CanExecute(null));
+        vm.RedeemMaxBonusesCommand.Execute(null);
+        Assert.False(vm.UseBonuses);
+        Assert.Equal(0, vm.PointsToRedeem);
+        Assert.Equal(vm.Subtotal, vm.FinalTotal);
+        Assert.Equal(balance, customer.BonusBalance);
+    }
+
+    [Fact]
+    public async Task MaxRedemption_TracksCartAndIsNotStickyAfterCartGrows()
+    {
+        var context = new TestContext();
+        var customer = CreateCustomer(bonusBalance: 10000);
+        await context.SelectCustomerAsync(customer, CreateCard(customer));
+        var vm = context.ViewModel;
+        Assert.False(vm.RedeemMaxBonusesCommand.CanExecute(null));
+
+        int notifications = 0;
+        vm.RedeemMaxBonusesCommand.CanExecuteChanged += (_, _) => notifications++;
+
+        var drink = await context.AddDrinkAsync();
+        Assert.True(vm.RedeemMaxBonusesCommand.CanExecute(null));
+        vm.AddToCartCommand.Execute(drink);
+        vm.RedeemMaxBonusesCommand.Execute(null);
+        int largerMaximum = vm.MaxRedeemableBonuses;
+        Assert.Equal(largerMaximum, vm.PointsToRedeem);
+
+        vm.DecreaseQuantityCommand.Execute(Assert.Single(vm.CartItems));
+        int smallerMaximum = vm.MaxRedeemableBonuses;
+        Assert.True(smallerMaximum < largerMaximum);
+        Assert.Equal(smallerMaximum, vm.PointsToRedeem);
+        vm.AddToCartCommand.Execute(drink);
+        Assert.Equal(largerMaximum, vm.MaxRedeemableBonuses);
+        Assert.Equal(smallerMaximum, vm.PointsToRedeem);
+
+        vm.RedeemMaxBonusesCommand.Execute(null);
+        Assert.Equal(largerMaximum, vm.PointsToRedeem);
+        vm.ClearCartCommand.Execute(null);
+
+        Assert.False(vm.RedeemMaxBonusesCommand.CanExecute(null));
+        Assert.False(vm.UseBonuses);
+        Assert.Equal(0, vm.PointsToRedeem);
+        Assert.True(notifications > 0);
+    }
+
+    [Fact]
+    public async Task MaxRedemption_BlocksDuringCheckoutAndPassesSelectedPointsToPurchase()
+    {
+        var context = new TestContext();
+        var customer = CreateCustomer(bonusBalance: 128);
+        await context.SelectCustomerAsync(customer, CreateCard(customer));
+        await context.AddDrinkAsync();
+        var vm = context.ViewModel;
+        vm.RedeemMaxBonusesCommand.Execute(null);
+        int points = vm.PointsToRedeem;
+        var receipt = CreateReceipt(vm);
+        var pending = new TaskCompletionSource<PurchaseResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        PurchaseRequest? request = null;
+        context.Purchases.Setup(service => service.ProcessPurchaseAsync(
+            It.IsAny<PurchaseRequest>(), It.IsAny<CancellationToken>()))
+            .Callback<PurchaseRequest, CancellationToken>((value, _) => request = value)
+            .Returns(pending.Task);
+
+        var checkout = vm.CheckoutCommand.ExecuteAsync();
+        try
+        {
+            Assert.True(vm.IsBusy);
+            Assert.False(vm.RedeemMaxBonusesCommand.CanExecute(null));
+            vm.RedeemMaxBonusesCommand.Execute(null);
+            Assert.Equal(points, vm.PointsToRedeem);
+            Assert.NotNull(request);
+            Assert.Equal(points, request!.BonusesToSpend);
+        }
+        finally
+        {
+            pending.TrySetResult(receipt);
+            await checkout;
+        }
+
+        Assert.False(vm.RedeemMaxBonusesCommand.CanExecute(null));
+        Assert.False(vm.UseBonuses);
+        Assert.Equal(0, vm.PointsToRedeem);
     }
 
     [Fact]
@@ -1625,6 +1757,9 @@ public sealed class CashierViewModelTests
         Assert.False(context.Session.IsAuthenticated);
         Assert.False(vm.IsAuthenticated);
         Assert.False(vm.CanOperate);
+        Assert.False(vm.RedeemMaxBonusesCommand.CanExecute(null));
+        vm.RedeemMaxBonusesCommand.Execute(null);
+        Assert.Equal(0, vm.PointsToRedeem);
 
         Assert.Empty(vm.CartItems);
         Assert.Empty(vm.AvailableDrinks);

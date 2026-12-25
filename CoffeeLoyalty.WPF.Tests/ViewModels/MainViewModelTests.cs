@@ -1047,9 +1047,9 @@ public sealed class MainViewModelTests
         return drink;
     }
 
-    private static async Task SelectCustomerAsync(TestContext context)
+    private static async Task SelectCustomerAsync(TestContext context, int bonusBalance = 300)
     {
-        var customer = new Customer(1, "Anna Peterson", 300, isActive: true) { Id = 11 };
+        var customer = new Customer(1, "Anna Peterson", bonusBalance, isActive: true) { Id = 11 };
         var card = new LoyaltyCard(customer.Id, true) { Id = 101 };
 
         context.CustomerService.Setup(service => service.GetCustomerByCardAsync(
@@ -1183,6 +1183,7 @@ public sealed class MainViewModelTests
                 VerifySharedControlTemplates(window);
                 VerifyWindowChromeAndMessageDialogs(window);
                 VerifyVisualPolish(window);
+                VerifyPosBonusPanel(window);
             }
             catch (Exception exception)
             {
@@ -2004,6 +2005,119 @@ public sealed class MainViewModelTests
             var resizedChildClip = Assert.IsType<System.Windows.Media.RectangleGeometry>(tableFrame.Child.Clip);
             Assert.Equal(tableFrame.Child.RenderSize.Width, resizedChildClip.Rect.Width);
             Assert.InRange(resizedChildClip.Rect.Width, 197.0, 199.0);
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    private static void VerifyPosBonusPanel(Window owner)
+    {
+        // The real CartPanel and its native controls share this STA's production theme.
+        var context = CreateContext(UserRole.Manager);
+        var vm = context.CashierViewModel;
+        var cart = new CartPanel { DataContext = vm };
+        var host = new Window
+        {
+            Owner = owner, ShowInTaskbar = false, ShowActivated = false,
+            Opacity = 0, Width = 350, Height = 620, Content = cart
+        };
+        try
+        {
+            host.Show();
+            host.UpdateLayout();
+            void RefreshView()
+            {
+                Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+                host.UpdateLayout();
+            }
+
+            var check = Assert.IsType<CheckBox>(cart.FindName("UseBonusesCheckBox"));
+            var input = Assert.IsType<TextBox>(cart.FindName("BonusInput"));
+            var max = Assert.IsType<Button>(cart.FindName("MaxBonusButton"));
+            var available = Assert.IsType<TextBlock>(cart.FindName("BonusAvailableText"));
+            var range = Assert.IsType<TextBlock>(cart.FindName("BonusRangeText"));
+            var checkout = Assert.IsType<Button>(cart.FindName("CheckoutButton"));
+            RefreshView();
+            Assert.Same(vm.RedeemMaxBonusesCommand, max.Command);
+            Assert.False(max.IsEnabled);
+            Assert.False(input.IsEnabled);
+
+            var load = LoadDrinkAsync(context);
+            Assert.True(load.IsCompletedSuccessfully);
+            vm.AddToCartCommand.Execute(load.Result);
+            var select = SelectCustomerAsync(context);
+            Assert.True(select.IsCompletedSuccessfully);
+            RefreshView();
+
+            Assert.True(max.IsEnabled);
+            Assert.True(check.IsEnabled);
+            Assert.False(check.IsChecked);
+            Assert.False(input.IsEnabled);
+            Assert.Equal("Available: 300", available.Text);
+            Assert.Equal(Visibility.Collapsed, range.Visibility);
+
+            void ClickMax()
+            {
+                // Use the real Button AutomationPeer: it invokes Click and the bound command.
+                var peer = new System.Windows.Automation.Peers.ButtonAutomationPeer(max);
+                ((System.Windows.Automation.Provider.IInvokeProvider)peer).Invoke();
+                RefreshView();
+            }
+
+            ClickMax();
+            Assert.True(check.IsChecked);
+            Assert.True(input.IsEnabled);
+            Assert.Equal(vm.MaxRedeemableBonuses, vm.PointsToRedeem);
+            Assert.Equal(vm.PointsToRedeem.ToString(), input.Text);
+
+            var binding = input.GetBindingExpression(TextBox.TextProperty)!;
+            input.SetCurrentValue(TextBox.TextProperty, "25");
+            binding.UpdateSource();
+            RefreshView();
+            Assert.Equal(25, vm.PointsToRedeem);
+
+            ClickMax();
+            Assert.Equal(vm.MaxRedeemableBonuses, vm.PointsToRedeem);
+
+            // Max also recovers invalid editor input when the bound amount is already Max.
+            input.SetCurrentValue(TextBox.TextProperty, "invalid");
+            binding.UpdateSource();
+            RefreshView();
+            Assert.True(Validation.GetHasError(input));
+            Assert.False(checkout.IsEnabled);
+            Assert.True(max.IsEnabled);
+            ClickMax();
+            Assert.False(Validation.GetHasError(input));
+            Assert.True(checkout.IsEnabled);
+            Assert.Equal(vm.MaxRedeemableBonuses.ToString(), input.Text);
+
+            vm.UseBonuses = false;
+            RefreshView();
+            Assert.False(check.IsChecked);
+            Assert.False(input.IsEnabled);
+            Assert.Equal("0", input.Text);
+            Assert.True(max.IsEnabled);
+
+            vm.ClearCustomerCommand.Execute(null);
+            RefreshView();
+            Assert.False(max.IsEnabled);
+            Assert.Equal("Available: 0", available.Text);
+            Assert.Equal(Visibility.Collapsed, range.Visibility);
+
+            // A larger balance than the cart cost reveals only the distinct order limit.
+            var selectLargeBalance = SelectCustomerAsync(context, bonusBalance: 1000);
+            Assert.True(selectLargeBalance.IsCompletedSuccessfully);
+            RefreshView();
+            Assert.Equal("Available: 1000", available.Text);
+            Assert.True(vm.HasLowerRedemptionLimit);
+            Assert.Equal(Visibility.Visible, range.Visibility);
+            Assert.Equal($"Limit: {vm.MaxRedeemableBonuses}", range.Text);
+
+            vm.ClearCartCommand.Execute(null);
+            RefreshView();
+            Assert.Equal(Visibility.Collapsed, range.Visibility);
         }
         finally
         {
