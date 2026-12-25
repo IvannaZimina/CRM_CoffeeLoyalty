@@ -20,6 +20,52 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibility" />
         <conv:AuditLocalTimeConverter x:Key="LocalAuditTime" />
+        <conv:AuditActionDisplayConverter x:Key="AuditActionDisplay" />
+        <conv:AuditObjectDisplayConverter x:Key="AuditObjectDisplay" />
+
+        <!-- Native vector paths keep the same outline icon language as the coffee theme. -->
+        <Style x:Key="AuditIconStyle" TargetType="Path">
+            <Setter Property="Width" Value="17" />
+            <Setter Property="Height" Value="17" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="Stroke" Value="{DynamicResource CoffeePrimaryBrush}" />
+            <Setter Property="StrokeThickness" Value="1.6" />
+            <Setter Property="StrokeStartLineCap" Value="Round" />
+            <Setter Property="StrokeEndLineCap" Value="Round" />
+            <Setter Property="StrokeLineJoin" Value="Round" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsError}" Value="True">
+                    <Setter Property="Stroke" Value="{DynamicResource ErrorBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <DataTemplate x:Key="AuditActionCellContent">
+            <Grid ToolTip="{Binding ToolTipText}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Path Data="{Binding Icon}" Style="{StaticResource AuditIconStyle}" />
+                <TextBlock Grid.Column="1" Text="{Binding DisplayName}"
+                           TextWrapping="Wrap" VerticalAlignment="Center" />
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="AuditActionFilterContent">
+            <Grid DataContext="{Binding Presentation}" ToolTip="{Binding ToolTipText}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Path Data="{Binding Icon}" Style="{StaticResource AuditIconStyle}" />
+                <TextBlock Grid.Column="1" Text="{Binding DisplayName}"
+                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" />
+            </Grid>
+        </DataTemplate>
 
         <Style x:Key="LogFilterLabel" TargetType="TextBlock">
             <Setter Property="FontWeight" Value="SemiBold" />
@@ -38,16 +84,25 @@
             <Setter Property="Foreground" Value="{DynamicResource EspressoBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Padding" Value="10,9" />
+            <Setter Property="MinHeight" Value="42" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="BorderThickness" Value="0,0,0,1" />
             <Setter Property="BorderBrush" Value="{DynamicResource LatteHoverBrush}" />
             <Setter Property="HorizontalContentAlignment" Value="Left" />
             <Setter Property="ContentTemplate">
                 <Setter.Value>
                     <DataTemplate>
-                        <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding}" TextWrapping="NoWrap"
+                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding}"
+                                   VerticalAlignment="Center" />
                     </DataTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+
+        <Style x:Key="LogIdHeader" TargetType="DataGridColumnHeader"
+               BasedOn="{StaticResource LogTableHeader}">
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
         </Style>
 
         <Style x:Key="LogTableRow" TargetType="DataGridRow">
@@ -92,6 +147,10 @@
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
+        <Style x:Key="LogIdCellText" TargetType="TextBlock" BasedOn="{StaticResource LogCellText}">
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="TextWrapping" Value="NoWrap" />
+        </Style>
     </UserControl.Resources>
 
     <Grid Margin="16" IsEnabled="{Binding CanViewLogs}">
@@ -128,15 +187,16 @@
                                 SelectedDate="{Binding ToDate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
 
-                <StackPanel Width="215" Margin="0,0,10,8">
+                <StackPanel Width="250" Margin="0,0,10,8">
                     <TextBlock Text="{x:Static res:CoreResources.LblActionType}"
                                Style="{StaticResource LogFilterLabel}" />
                     <ComboBox x:Name="ActionTypeComboBox"
                               Height="40" Style="{DynamicResource CoffeeComboBoxStyle}"
                               AutomationProperties.Name="{x:Static res:CoreResources.LblActionType}"
                               ItemsSource="{Binding AvailableLogTypes}"
-                              DisplayMemberPath="DisplayName"
-                              ToolTip="{Binding SelectedItem.DisplayName, RelativeSource={RelativeSource Self}}"
+                              ItemTemplate="{StaticResource AuditActionFilterContent}"
+                              TextSearch.TextPath="DisplayName"
+                              ToolTip="{Binding SelectedItem.Presentation.ToolTipText, RelativeSource={RelativeSource Self}}"
                               SelectedValuePath="ActionType"
                               SelectedValue="{Binding SelectedLogType, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
@@ -195,27 +255,40 @@
                       AutomationProperties.Name="{x:Static res:CoreResources.TitleLogs}">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="{x:Static res:CoreResources.LblAuditLocalDateTime}"
-                                        Width="148"
+                                        Width="164" MinWidth="164"
                                         Binding="{Binding TimeStamp, Mode=OneWay, Converter={StaticResource LocalAuditTime}, StringFormat={}{0:dd.MM.yyyy HH:mm:ss}}"
                                         ElementStyle="{StaticResource LogCellText}" />
-                    <DataGridTextColumn Header="{x:Static res:CoreResources.LblActionType}"
-                                        Width="1.25*" MinWidth="135"
-                                        Binding="{Binding ActionType, Mode=OneWay}"
-                                        ElementStyle="{StaticResource LogCellText}" />
+                    <DataGridTemplateColumn Header="{x:Static res:CoreResources.LblActionType}"
+                                            Width="1.35*" MinWidth="190">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate DataType="{x:Type models:LogEntry}">
+                                <ContentControl Content="{Binding ActionType, Converter={StaticResource AuditActionDisplay}}"
+                                                ContentTemplate="{StaticResource AuditActionCellContent}"
+                                                HorizontalContentAlignment="Stretch" Focusable="False" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                     <DataGridTextColumn Header="{x:Static res:CoreResources.LblEmployeeId}"
-                                        Width="84"
+                                        Width="112" MinWidth="112"
+                                        HeaderStyle="{StaticResource LogIdHeader}"
                                         Binding="{Binding EmployeeId, Mode=OneWay, TargetNullValue=—}"
-                                        ElementStyle="{StaticResource LogCellText}" />
-                    <DataGridTextColumn Header="{x:Static res:CoreResources.LblObjectType}"
-                                        Width="*" MinWidth="108"
-                                        Binding="{Binding ObjectType, Mode=OneWay}"
-                                        ElementStyle="{StaticResource LogCellText}" />
+                                        ElementStyle="{StaticResource LogIdCellText}" />
+                    <DataGridTemplateColumn Header="{x:Static res:CoreResources.LblObjectType}"
+                                            Width="124" MinWidth="110">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate DataType="{x:Type models:LogEntry}">
+                                <TextBlock Text="{Binding ObjectType, Converter={StaticResource AuditObjectDisplay}}"
+                                           Style="{StaticResource LogCellText}" ToolTip="{Binding ObjectType}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                     <DataGridTextColumn Header="{x:Static res:CoreResources.LblObjectId}"
-                                        Width="76"
+                                        Width="94" MinWidth="94"
+                                        HeaderStyle="{StaticResource LogIdHeader}"
                                         Binding="{Binding ObjectId, Mode=OneWay, TargetNullValue=—}"
-                                        ElementStyle="{StaticResource LogCellText}" />
+                                        ElementStyle="{StaticResource LogIdCellText}" />
                     <DataGridTemplateColumn Header="{x:Static res:CoreResources.LblDescription}"
-                                            Width="2.3*" MinWidth="180">
+                                            Width="2.3*" MinWidth="200">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate DataType="{x:Type models:LogEntry}">
                                 <TextBlock Text="{Binding Description, Mode=OneWay}"

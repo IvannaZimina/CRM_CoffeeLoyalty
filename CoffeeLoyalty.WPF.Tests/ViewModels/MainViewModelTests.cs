@@ -1161,6 +1161,47 @@ public sealed class MainViewModelTests
                 Assert.Null(to.SelectedDate);
                 Assert.Same(vm.AvailableLogTypes, action.ItemsSource);
                 Assert.Equal("LogLogin", Assert.IsType<string>(action.SelectedValue));
+                var selectedAction = Assert.IsType<LogActionFilterOption>(action.SelectedItem);
+                Assert.Equal("Signed in", selectedAction.DisplayName);
+                Assert.NotNull(action.ItemTemplate);
+                action.ApplyTemplate();
+                window.UpdateLayout();
+                var selectionPresenter = Assert.IsType<ContentPresenter>(
+                    action.Template.FindName("SelectionPresenter", action));
+                selectionPresenter.ApplyTemplate();
+                Assert.Equal("Signed in", Assert.IsType<TextBlock>(
+                    FindVisualChild<TextBlock>(selectionPresenter)).Text);
+                Assert.Same(selectedAction.Presentation.Icon, Assert.IsType<System.Windows.Shapes.Path>(
+                    FindVisualChild<System.Windows.Shapes.Path>(selectionPresenter)).Data);
+
+                var headerStyle = Assert.IsType<Style>(grid.ColumnHeaderStyle);
+                var headerTemplate = Assert.IsType<DataTemplate>(
+                    Assert.Single(headerStyle.Setters.OfType<Setter>(),
+                        setter => setter.Property == ContentControl.ContentTemplateProperty).Value);
+                Assert.Equal(TextWrapping.NoWrap,
+                    Assert.IsType<TextBlock>(headerTemplate.LoadContent()).TextWrapping);
+                Assert.True(grid.Columns[2].MinWidth >= 110);
+                Assert.True(grid.Columns[4].MinWidth >= 90);
+
+                // Render a real persisted log row; both friendly labels must come from the raw values.
+                vm.Logs.Clear();
+                vm.Logs.Add(entry);
+                grid.ScrollIntoView(entry, grid.Columns[1]);
+                window.UpdateLayout();
+                Dispatcher.CurrentDispatcher.Invoke(
+                    DispatcherPriority.ApplicationIdle, new Action(() => { }));
+                window.UpdateLayout();
+                var actionCell = Assert.IsAssignableFrom<FrameworkElement>(grid.Columns[1].GetCellContent(entry));
+                Assert.Equal("Signed in", Assert.IsType<TextBlock>(FindVisualChild<TextBlock>(actionCell)).Text);
+                Assert.Same(selectedAction.Presentation.Icon, Assert.IsType<System.Windows.Shapes.Path>(
+                    FindVisualChild<System.Windows.Shapes.Path>(actionCell)).Data);
+                grid.ScrollIntoView(entry, grid.Columns[3]);
+                window.UpdateLayout();
+                var objectCell = Assert.IsAssignableFrom<FrameworkElement>(grid.Columns[3].GetCellContent(entry));
+                Assert.Equal("Employee", Assert.IsType<TextBlock>(FindVisualChild<TextBlock>(objectCell)).Text);
+                Assert.Equal("LogLogin", entry.ActionType);
+                Assert.Equal("EMPLOYEES", entry.ObjectType);
+
                 Assert.Same(vm.ApplyFilterCommand, apply.Command);
                 Assert.Same(vm.LoadLogsCommand, refresh.Command);
                 Assert.Same(vm.ClearFiltersCommand, clear.Command);
