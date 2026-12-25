@@ -23,25 +23,6 @@
         <conv:AuditActionDisplayConverter x:Key="AuditActionDisplay" />
         <conv:AuditObjectDisplayConverter x:Key="AuditObjectDisplay" />
 
-        <!-- Native vector paths keep the same outline icon language as the coffee theme. -->
-        <Style x:Key="AuditIconStyle" TargetType="Path">
-            <Setter Property="Width" Value="17" />
-            <Setter Property="Height" Value="17" />
-            <Setter Property="Stretch" Value="Uniform" />
-            <Setter Property="Stroke" Value="{DynamicResource CoffeePrimaryBrush}" />
-            <Setter Property="StrokeThickness" Value="1.6" />
-            <Setter Property="StrokeStartLineCap" Value="Round" />
-            <Setter Property="StrokeEndLineCap" Value="Round" />
-            <Setter Property="StrokeLineJoin" Value="Round" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Margin" Value="0,0,8,0" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding IsError}" Value="True">
-                    <Setter Property="Stroke" Value="{DynamicResource ErrorBrush}" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-
         <DataTemplate x:Key="AuditActionCellContent">
             <Grid ToolTip="{Binding ToolTipText}">
                 <Grid.ColumnDefinitions>
@@ -51,19 +32,6 @@
                 <Path Data="{Binding Icon}" Style="{StaticResource AuditIconStyle}" />
                 <TextBlock Grid.Column="1" Text="{Binding DisplayName}"
                            TextWrapping="Wrap" VerticalAlignment="Center" />
-            </Grid>
-        </DataTemplate>
-
-        <DataTemplate x:Key="AuditActionFilterContent">
-            <Grid DataContext="{Binding Presentation}" ToolTip="{Binding ToolTipText}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <Path Data="{Binding Icon}" Style="{StaticResource AuditIconStyle}" />
-                <TextBlock Grid.Column="1" Text="{Binding DisplayName}"
-                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                           VerticalAlignment="Center" />
             </Grid>
         </DataTemplate>
 
@@ -197,15 +165,10 @@
                 <StackPanel Width="250" Margin="0,0,10,8">
                     <TextBlock Text="{x:Static res:CoreResources.LblActionType}"
                                Style="{StaticResource LogFilterLabel}" />
-                    <ComboBox x:Name="ActionTypeComboBox"
-                              Height="40" Style="{DynamicResource CoffeeComboBoxStyle}"
-                              AutomationProperties.Name="{x:Static res:CoreResources.LblActionType}"
-                              ItemsSource="{Binding AvailableLogTypes}"
-                              ItemTemplate="{StaticResource AuditActionFilterContent}"
-                              TextSearch.TextPath="DisplayName"
-                              ToolTip="{Binding SelectedItem.Presentation.ToolTipText, RelativeSource={RelativeSource Self}}"
-                              SelectedValuePath="ActionType"
-                              SelectedValue="{Binding SelectedLogType, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <views:AuditActionFilterPicker x:Name="ActionTypePicker"
+                                                   AllActionsOption="{Binding AllActionsOption}"
+                                                   ActionGroups="{Binding LogActionGroups}"
+                                                   SelectedFilter="{Binding SelectedFilter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,0,8">

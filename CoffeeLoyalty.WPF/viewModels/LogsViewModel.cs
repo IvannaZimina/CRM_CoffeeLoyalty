@@ -15,9 +15,20 @@ using CoffeeLoyalty.WPF.Helpers;
 
 namespace CoffeeLoyalty.WPF.ViewModels;
 
-public sealed record LogActionFilterOption(string ActionType, AuditActionDisplay Presentation)
+// Category is set only for a whole-category filter; action keys are never synthesized.
+public sealed record LogActionFilterOption(
+    string ActionType, AuditActionDisplay Presentation, AuditActionCategory? Category = null)
 {
     public string DisplayName => Presentation.DisplayName;
+}
+
+public sealed record LogActionFilterGroup(
+    AuditCategoryDisplay Display,
+    LogActionFilterOption AllActions,
+    IReadOnlyList<LogActionFilterOption> Actions,
+    IReadOnlyList<LogActionFilterOption> Errors)
+{
+    public bool HasErrors => Errors.Count > 0;
 }
 
 public sealed class LogsViewModel : ViewModelBase
@@ -29,7 +40,9 @@ public sealed class LogsViewModel : ViewModelBase
     private long _sessionRevision;
     private DateTime? _fromDate;
     private DateTime? _toDate;
-    private string _selectedLogType = string.Empty;
+    private LogActionFilterOption _selectedFilter;
+    private IReadOnlyList<LogActionFilterGroup> _logActionGroups = Array.Empty<LogActionFilterGroup>();
+    private long _filterRevision;
     private string _statusMessage = string.Empty;
     private string _errorMessage = string.Empty;
     private bool _isBusy;
@@ -39,6 +52,7 @@ public sealed class LogsViewModel : ViewModelBase
         _logService = logService ?? throw new ArgumentNullException(nameof(logService));
         _authService = authService ?? throw new ArgumentNullException(nameof(authService));
         AvailableLogTypes = new ReadOnlyObservableCollection<LogActionFilterOption>(_logTypes);
+        _selectedFilter = AllActionsOption;
         ResetLogTypes();
         _sessionEmployee = GetAuthorizedEmployee();
 
@@ -49,6 +63,14 @@ public sealed class LogsViewModel : ViewModelBase
 
     public ObservableCollection<LogEntry> Logs { get; } = new();
     public ReadOnlyObservableCollection<LogActionFilterOption> AvailableLogTypes { get; }
+    public LogActionFilterOption AllActionsOption { get; } =
+        new(string.Empty, AuditLogPresentation.ForAction(string.Empty));
+
+    public IReadOnlyList<LogActionFilterGroup> LogActionGroups
+    {
+        get => _logActionGroups;
+        private set => SetProperty(ref _logActionGroups, value);
+    }
     public AsyncRelayCommand LoadLogsCommand { get; }
     public AsyncRelayCommand ApplyFilterCommand { get; }
     public AsyncRelayCommand ClearFiltersCommand { get; }
@@ -56,21 +78,61 @@ public sealed class LogsViewModel : ViewModelBase
     public DateTime? FromDate
     {
         get => _fromDate;
-        set => SetProperty(ref _fromDate, value?.Date);
+        set
+        {
+            if (_fromDate != value?.Date)
+            {
+                _filterRevision++;
+                SetProperty(ref _fromDate, value?.Date);
+            }
+        }
     }
 
     public DateTime? ToDate
     {
         get => _toDate;
-        set => SetProperty(ref _toDate, value?.Date);
+        set
+        {
+            if (_toDate != value?.Date)
+            {
+                _filterRevision++;
+                SetProperty(ref _toDate, value?.Date);
+            }
+        }
     }
 
-    // Empty string represents all actions; other values are the original stored action names.
+    // One selection is authoritative: all actions, a category, or an exact stored key.
+    public LogActionFilterOption SelectedFilter
+    {
+        get => _selectedFilter;
+        set
+        {
+            var next = value ?? AllActionsOption;
+            if (_selectedFilter == next)
+            {
+                return;
+            }
+
+            _filterRevision++;
+            SetProperty(ref _selectedFilter, next);
+            OnPropertyChanged(nameof(SelectedLogType));
+            OnPropertyChanged(nameof(SelectedCategory));
+        }
+    }
+
+    // Keep the existing exact-action API for callers and tests.
     public string SelectedLogType
     {
-        get => _selectedLogType;
-        set => SetProperty(ref _selectedLogType, value?.Trim() ?? string.Empty);
+        get => SelectedFilter.ActionType;
+        set
+        {
+            var raw = value?.Trim() ?? string.Empty;
+            SelectedFilter = _logTypes.FirstOrDefault(option => option.ActionType == raw)
+                ?? new LogActionFilterOption(raw, AuditLogPresentation.ForAction(raw));
+        }
     }
+
+    public AuditActionCategory? SelectedCategory => SelectedFilter.Category;
 
     public bool IsManager => GetAuthorizedEmployee() is not null;
     public bool CanViewLogs => IsManager;
@@ -140,7 +202,8 @@ public sealed class LogsViewModel : ViewModelBase
         var revision = _sessionRevision;
         var from = FromDate;
         var to = ToDate;
-        var action = SelectedLogType;
+        var selection = SelectedFilter;
+        var filterRevision = _filterRevision;
         ErrorMessage = string.Empty;
         StatusMessage = string.Empty;
 
@@ -154,7 +217,7 @@ public sealed class LogsViewModel : ViewModelBase
         IsBusy = true;
         try
         {
-            var result = await QueryAsync(from, to, action);
+            var result = await QueryAsync(from, to, selection.ActionType);
             if (!IsCurrentSession(employee, revision))
             {
                 RefreshPermissions();
@@ -162,7 +225,7 @@ public sealed class LogsViewModel : ViewModelBase
             }
 
             // Do not publish results for filters edited while the query was running.
-            if (FromDate != from || ToDate != to || SelectedLogType != action)
+            if (filterRevision != _filterRevision)
             {
                 Logs.Clear();
                 return;
@@ -182,7 +245,7 @@ public sealed class LogsViewModel : ViewModelBase
 
             // Preserve legacy/custom action names as well as the current enum values.
             AddLogTypes(result.Value.Select(entry => entry.ActionType));
-            var matches = result.Value.Where(entry => Matches(entry, from, to, action)).ToArray();
+            var matches = result.Value.Where(entry => Matches(entry, from, to, selection)).ToArray();
             Logs.Clear();
             foreach (var entry in matches)
             {
@@ -198,7 +261,10 @@ public sealed class LogsViewModel : ViewModelBase
             if (IsCurrentSession(employee, revision))
             {
                 Logs.Clear();
-                ErrorMessage = CoreResources.LogServiceReadFailed;
+                if (filterRevision == _filterRevision)
+                {
+                    ErrorMessage = CoreResources.LogServiceReadFailed;
+                }
             }
             else
             {
@@ -237,16 +303,24 @@ public sealed class LogsViewModel : ViewModelBase
             return _logService.GetByDateRangeAsync(start, end);
         }
 
+        // Whole-category filters have an empty action key. Use one authorized
+        // all/date query, then match the category locally (no per-action requests).
         // The Core API accepts two date bounds, not open-ended queries.
         return string.IsNullOrEmpty(action)
             ? _logService.GetAllAsync()
             : _logService.GetByActionTypeAsync(action);
     }
 
-    private static bool Matches(LogEntry entry, DateTime? from, DateTime? to, string action)
+    private static bool Matches(LogEntry entry, DateTime? from, DateTime? to, LogActionFilterOption selection)
     {
-        if (!string.IsNullOrEmpty(action) &&
-            !string.Equals(entry.ActionType, action, StringComparison.Ordinal))
+        if (selection.Category is { } category &&
+            AuditLogPresentation.CategoryForAction(entry.ActionType) != category)
+        {
+            return false;
+        }
+
+        if (!string.IsNullOrEmpty(selection.ActionType) &&
+            !string.Equals(entry.ActionType, selection.ActionType, StringComparison.Ordinal))
         {
             return false;
         }
@@ -276,28 +350,54 @@ public sealed class LogsViewModel : ViewModelBase
     {
         FromDate = null;
         ToDate = null;
-        SelectedLogType = string.Empty;
+        SelectedFilter = AllActionsOption;
     }
 
     private void ResetLogTypes()
     {
         _logTypes.Clear();
-        _logTypes.Add(new LogActionFilterOption(string.Empty, AuditLogPresentation.ForAction(string.Empty)));
+        _logTypes.Add(AllActionsOption);
         AddLogTypes(Enum.GetNames<LogActionType>());
     }
 
     private void AddLogTypes(IEnumerable<string> actions)
     {
         var known = new HashSet<string>(_logTypes.Select(option => option.ActionType), StringComparer.Ordinal);
+        var changed = false;
         foreach (var action in actions.Where(value => !string.IsNullOrWhiteSpace(value))
                      .Distinct(StringComparer.Ordinal).OrderBy(value => value, StringComparer.Ordinal))
         {
             if (known.Add(action))
             {
-                // Only the presentation changes; SelectedValuePath still uses the raw key.
                 _logTypes.Add(new LogActionFilterOption(action, AuditLogPresentation.ForAction(action)));
+                changed = true;
             }
         }
+
+        if (changed)
+        {
+            RebuildLogActionGroups();
+        }
+    }
+
+    private void RebuildLogActionGroups()
+    {
+        var groups = _logTypes.Where(option => !string.IsNullOrEmpty(option.ActionType))
+            .GroupBy(option => AuditLogPresentation.CategoryForAction(option.ActionType))
+            .OrderBy(group => group.Key)
+            .Select(group =>
+            {
+                var display = AuditLogPresentation.ForCategory(group.Key);
+                var all = new LogActionFilterOption(string.Empty,
+                    new AuditActionDisplay(string.Empty, display.AllActionsName, display.Icon, false),
+                    group.Key);
+                return new LogActionFilterGroup(display, all,
+                    Array.AsReadOnly(group.Where(option => !option.Presentation.IsError)
+                        .OrderBy(option => option.DisplayName, StringComparer.Ordinal).ToArray()),
+                    Array.AsReadOnly(group.Where(option => option.Presentation.IsError)
+                        .OrderBy(option => option.DisplayName, StringComparer.Ordinal).ToArray()));
+            }).ToArray();
+        LogActionGroups = Array.AsReadOnly(groups);
     }
 
     private void RaiseCommandAvailability()

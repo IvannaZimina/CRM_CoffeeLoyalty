@@ -416,6 +416,11 @@ The audit viewer shares one presentation mapping for action labels and icons acr
 table rows and filter options, with readable object types and single-line headers.
 Unknown historical names remain visible and filterable. Tooltips retain the original
 event and object keys; persisted log entries and exact filter queries are unchanged.
+The action picker groups events by purpose, with expandable categories, whole-category
+and exact-action filters, and separate error sections. Unrecognized historical names
+remain available under Other. Category filtering uses one existing authorized audit
+read (date-bounded when possible) and exact category matching in the WPF ViewModel.
+No category keys are persisted or passed to Core as event names.
 ToolTips.xaml applies one rounded, coffee-themed tooltip style throughout the WPF app.
 Icon-bearing audit headers share a table icon style, retain the original text labels,
 and provide extra width where needed. The sidebar displays the current employee role

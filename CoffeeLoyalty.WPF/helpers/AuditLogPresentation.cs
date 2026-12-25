@@ -14,6 +14,25 @@ public sealed record AuditActionDisplay(string ActionType, string DisplayName, G
         : $"{DisplayName} ({ActionType})";
 }
 
+// UI categories are not persisted event identifiers or database values.
+public enum AuditActionCategory
+{
+    Application,
+    Authentication,
+    Customers,
+    LoyaltyCards,
+    Drinks,
+    Purchases,
+    DataTransfer,
+    Other
+}
+
+public sealed record AuditCategoryDisplay(
+    AuditActionCategory Category, string DisplayName, string AllActionsName, Geometry Icon)
+{
+    public bool IsError => false;
+}
+
 /// <summary>One audit vocabulary for table rows and filter options. No database or query changes.</summary>
 public static class AuditLogPresentation
 {
@@ -32,6 +51,8 @@ public static class AuditLogPresentation
     private static readonly Geometry Cup = CreateIcon("M3,8 H17 V15 Q17,20 10,20 Q3,20 3,15 Z M17,9 H20 Q23,9 23,12 Q23,15 17,15 M6,2 V5 M10,2 V5 M14,2 V5");
     private static readonly Geometry Export = CreateIcon("M4,14 V21 H20 V14 M12,3 V15 M7,10 L12,15 L17,10");
     private static readonly Geometry Import = CreateIcon("M4,14 V21 H20 V14 M12,15 V3 M7,8 L12,3 L17,8");
+    private static readonly Geometry User = CreateIcon("M12,3 A4,4 0 1 1 12,11 A4,4 0 1 1 12,3 M4,21 V19 C4,15 7,14 12,14 C17,14 20,15 20,19 V21");
+    private static readonly Geometry Transfer = CreateIcon("M3,7 H21 M17,3 L21,7 L17,11 M21,17 H3 M7,13 L3,17 L7,21");
     private static readonly Geometry History = CreateIcon("M5,3 H19 V21 H5 Z M8,7 H16 M8,12 H16 M8,17 H13");
 
     // Frozen geometries can safely be reused across WPF views and STA test hosts.
@@ -103,6 +124,78 @@ public static class AuditLogPresentation
         };
 
         return new(raw, label, icon, isError);
+    }
+
+    // Match persisted names exactly; do not classify unknown historical strings
+    // by a loose prefix or treat numeric strings as enum values.
+    public static AuditActionCategory CategoryForAction(string? actionType) => actionType switch
+    {
+        nameof(LogActionType.LogStartup) or
+        nameof(LogActionType.ErrorStartup) => AuditActionCategory.Application,
+        nameof(LogActionType.LogLogin) or
+        nameof(LogActionType.LogLogout) or
+        nameof(LogActionType.ErrorLogin) => AuditActionCategory.Authentication,
+        nameof(LogActionType.LogCustomerRegistered) or
+        nameof(LogActionType.LogCustomerUpdated) or
+        nameof(LogActionType.LogCustomerCategoryChanged) or
+        nameof(LogActionType.LogCustomerActivated) or
+        nameof(LogActionType.LogCustomerDeactivated) or
+        nameof(LogActionType.ErrorCustomerAccessDenied) or
+        nameof(LogActionType.ErrorCustomerOperation) => AuditActionCategory.Customers,
+        nameof(LogActionType.LogCardIssued) or
+        nameof(LogActionType.LogCardActivated) or
+        nameof(LogActionType.LogCardBlocked) => AuditActionCategory.LoyaltyCards,
+        nameof(LogActionType.DrinkCreated) or
+        nameof(LogActionType.DrinkUpdated) or
+        nameof(LogActionType.DrinkActivated) or
+        nameof(LogActionType.DrinkDeactivated) or
+        nameof(LogActionType.AddDrinkValidationFailed) or
+        nameof(LogActionType.AddDrinkFailed) or
+        nameof(LogActionType.UpdateDrinkValidationFailed) or
+        nameof(LogActionType.UpdateDrinkFailed) or
+        nameof(LogActionType.SetDrinkActiveStatusFailed) or
+        nameof(LogActionType.GetAllDrinksUnauthorized) or
+        nameof(LogActionType.GetAllDrinksForbidden) or
+        nameof(LogActionType.GetAvailableDrinksUnauthorized) or
+        nameof(LogActionType.GetDrinkByIdUnauthorized) or
+        nameof(LogActionType.GetDrinksByTypeUnauthorized) or
+        nameof(LogActionType.SearchDrinksUnauthorized) or
+        nameof(LogActionType.AddDrinkUnauthorized) or
+        nameof(LogActionType.AddDrinkForbidden) or
+        nameof(LogActionType.UpdateDrinkUnauthorized) or
+        nameof(LogActionType.UpdateDrinkForbidden) or
+        nameof(LogActionType.SetDrinkActiveStatusUnauthorized) or
+        nameof(LogActionType.SetDrinkActiveStatusForbidden) => AuditActionCategory.Drinks,
+        nameof(LogActionType.LogPurchase) or
+        nameof(LogActionType.ErrorPurchaseUnauthorized) or
+        nameof(LogActionType.ErrorPurchaseForbidden) or
+        nameof(LogActionType.ErrorPurchaseFailed) => AuditActionCategory.Purchases,
+        nameof(LogActionType.LogExportJson) or
+        nameof(LogActionType.ErrorExportInvalidPath) or
+        nameof(LogActionType.ErrorExportJson) or
+        nameof(LogActionType.LogImportJson) or
+        nameof(LogActionType.ErrorImportValidation) or
+        nameof(LogActionType.ErrorImportCancelled) or
+        nameof(LogActionType.ErrorImportJson) or
+        nameof(LogActionType.ErrorAccessDenied) => AuditActionCategory.DataTransfer,
+        _ => AuditActionCategory.Other
+    };
+
+    public static AuditCategoryDisplay ForCategory(AuditActionCategory category)
+    {
+        var (label, allLabel, icon) = category switch
+        {
+            AuditActionCategory.Application => ("Application", "All application actions", Power),
+            AuditActionCategory.Authentication => ("Authentication", "All authentication actions", SignIn),
+            AuditActionCategory.Customers => ("Customers", "All customer actions", User),
+            AuditActionCategory.LoyaltyCards => ("Loyalty cards", "All loyalty card actions", Card),
+            AuditActionCategory.Drinks => ("Drinks", "All drink actions", Cup),
+            AuditActionCategory.Purchases => ("Purchases", "All purchase actions", Cart),
+            AuditActionCategory.DataTransfer => ("Import / Export", "All import / export actions", Transfer),
+            AuditActionCategory.Other => ("Other", "All other actions", History),
+            _ => throw new ArgumentOutOfRangeException(nameof(category))
+        };
+        return new(category, label, allLabel, icon);
     }
 
     public static string ForObjectType(string? objectType)

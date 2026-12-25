@@ -9,6 +9,7 @@ using CoffeeLoyalty.Core.Interfaces.Services;
 using CoffeeLoyalty.Core.interfaces.services;
 using CoffeeLoyalty.Core.Models;
 using CoffeeLoyalty.Core.resources;
+using CoffeeLoyalty.WPF.Helpers;
 using CoffeeLoyalty.WPF.ViewModels;
 using Moq;
 using Xunit;
@@ -43,6 +44,159 @@ public sealed class LogsViewModelTests
         Assert.Equal(Enum.GetNames<LogActionType>().Length + 1, vm.AvailableLogTypes.Count);
         Assert.All(Enum.GetNames<LogActionType>(), action =>
             Assert.Contains(vm.AvailableLogTypes, option => option.ActionType == action));
+    }
+
+    [Fact]
+    public void EachKnownActionAppearsOnceAndErrorsAreSeparated()
+    {
+        var vm = new TestContext().ViewModel;
+        Assert.Same(vm.AllActionsOption, vm.SelectedFilter);
+        Assert.Null(vm.SelectedCategory);
+        Assert.Equal(7, vm.LogActionGroups.Count);
+        Assert.Equal(Enum.GetValues<AuditActionCategory>().Where(category => category != AuditActionCategory.Other),
+            vm.LogActionGroups.Select(group => group.Display.Category));
+        var all = vm.LogActionGroups.SelectMany(group => group.Actions.Concat(group.Errors)).ToArray();
+        Assert.Equal(Enum.GetNames<LogActionType>().OrderBy(name => name, StringComparer.Ordinal),
+            all.Select(option => option.ActionType).OrderBy(name => name, StringComparer.Ordinal));
+        Assert.All(vm.LogActionGroups, group =>
+        {
+            Assert.Equal(group.Display.Category, group.AllActions.Category);
+            Assert.Empty(group.AllActions.ActionType);
+            Assert.All(group.Actions, option => Assert.False(option.Presentation.IsError));
+            Assert.All(group.Errors, option => Assert.True(option.Presentation.IsError));
+            Assert.All(group.Actions.Concat(group.Errors), option =>
+            {
+                Assert.Null(option.Category);
+                Assert.Equal(group.Display.Category, AuditLogPresentation.CategoryForAction(option.ActionType));
+            });
+        });
+        var drinks = Group(vm, AuditActionCategory.Drinks);
+        Assert.Equal(4, drinks.Actions.Count);
+        Assert.Equal(17, drinks.Errors.Count);
+        Assert.True(drinks.HasErrors);
+        Assert.False(Group(vm, AuditActionCategory.LoyaltyCards).HasErrors);
+    }
+
+    [Fact]
+    public async Task WholeCategoryUsesOneAuthorizedReadAndIncludesItsErrors()
+    {
+        var context = new TestContext();
+        var vm = context.ViewModel;
+        var added = Row("DrinkCreated", Day);
+        var failed = Row("AddDrinkFailed", Day);
+        var legacy = Row("DrinkCreatedLegacy", Day);
+        context.All(added, Row("LogLogin", Day), failed, legacy, Row("drinkcreated", Day));
+
+        vm.SelectedFilter = Group(vm, AuditActionCategory.Drinks).AllActions;
+        Assert.Equal(AuditActionCategory.Drinks, vm.SelectedCategory);
+        Assert.Empty(vm.SelectedLogType);
+        await vm.ApplyFilterCommand.ExecuteAsync();
+        Assert.Equal(new[] { added, failed }, vm.Logs.ToArray());
+        context.Service.Verify(service => service.GetAllAsync(It.IsAny<CancellationToken>()), Times.Once);
+        context.Service.VerifyNoOtherCalls();
+
+        var other = Group(vm, AuditActionCategory.Other);
+        Assert.Contains(other.Actions, option => option.ActionType == legacy.ActionType);
+        Assert.Contains(other.Actions, option => option.ActionType == "drinkcreated");
+        Assert.Equal("All drink actions", vm.SelectedFilter.DisplayName);
+    }
+
+    [Fact]
+    public async Task CategoryAndDateRangeUseTheExistingBoundedQuery()
+    {
+        var context = new TestContext();
+        var vm = context.ViewModel;
+        var included = Row("ErrorPurchaseFailed", Day);
+        var last = Row("LogPurchase", Day.AddDays(1).AddTicks(-1));
+        context.Service.Setup(service => service.GetByDateRangeAsync(
+                ToUtc(Day), ToUtc(Day.AddDays(1)), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Ok(last, included, Row("LogLogin", Day),
+                Row("LogPurchase", Day.AddDays(1)), Row("LogPurchase", Day.AddTicks(-1))));
+        vm.FromDate = Day;
+        vm.ToDate = Day;
+        vm.SelectedFilter = Group(vm, AuditActionCategory.Purchases).AllActions;
+        await vm.ApplyFilterCommand.ExecuteAsync();
+        Assert.Equal(new[] { last, included }, vm.Logs.ToArray());
+        context.Service.Verify(service => service.GetByDateRangeAsync(
+                ToUtc(Day), ToUtc(Day.AddDays(1)), It.IsAny<CancellationToken>()), Times.Once);
+        context.Service.VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OpenEndedDatesAlsoFilterWholeCategories(bool fromOnly)
+    {
+        var context = new TestContext();
+        var vm = context.ViewModel;
+        var newer = Row("LogCardIssued", Day.AddDays(1));
+        var same = Row("LogCardBlocked", Day);
+        var older = Row("LogCardActivated", Day.AddDays(-1));
+        context.All(newer, same, older, Row("LogLogin", Day));
+        if (fromOnly)
+            vm.FromDate = Day;
+        else
+            vm.ToDate = Day;
+        vm.SelectedFilter = Group(vm, AuditActionCategory.LoyaltyCards).AllActions;
+        await vm.LoadLogsCommand.ExecuteAsync();
+        Assert.Equal(fromOnly ? new[] { newer, same } : new[] { same, older }, vm.Logs.ToArray());
+    }
+
+    [Fact]
+    public async Task OtherGroupPreservesExactHistoricalActionsAndClearResetsTheSelection()
+    {
+        var context = new TestContext();
+        var vm = context.ViewModel;
+        var legacy = Row("HistoricalCustomEvent", Day);
+        var error = Row("ErrorLegacy", Day);
+        var login = Row("LogLogin", Day);
+        context.All(legacy, login, error);
+        await vm.LoadAsync();
+        var other = Group(vm, AuditActionCategory.Other);
+        Assert.Equal("HistoricalCustomEvent", Assert.Single(other.Actions).ActionType);
+        Assert.Equal("ErrorLegacy", Assert.Single(other.Errors).ActionType);
+
+        vm.SelectedFilter = other.AllActions;
+        await vm.ApplyFilterCommand.ExecuteAsync();
+        Assert.Equal(new[] { legacy, error }, vm.Logs.ToArray());
+        vm.SelectedFilter = Assert.Single(other.Errors);
+        Assert.Null(vm.SelectedCategory);
+        Assert.Equal("ErrorLegacy", vm.SelectedLogType);
+        context.Service.Setup(service => service.GetByActionTypeAsync("ErrorLegacy", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Ok(error, legacy, Row("errorlegacy", Day)));
+        await vm.ApplyFilterCommand.ExecuteAsync();
+        Assert.Same(error, Assert.Single(vm.Logs));
+        context.Service.Verify(service => service.GetByActionTypeAsync("ErrorLegacy", It.IsAny<CancellationToken>()), Times.Once);
+
+        vm.SelectedFilter = other.AllActions;
+        vm.FromDate = Day;
+        await vm.ClearFiltersCommand.ExecuteAsync();
+        Assert.Same(vm.AllActionsOption, vm.SelectedFilter);
+        Assert.Null(vm.SelectedCategory);
+        Assert.Empty(vm.SelectedLogType);
+        Assert.Null(vm.FromDate);
+        Assert.Equal(new[] { legacy, login, error }, vm.Logs.ToArray());
+    }
+
+    [Fact]
+    public async Task CategoryEditsInvalidatePendingResultsEvenWhenActionKeyStaysEmpty()
+    {
+        var context = new TestContext();
+        var vm = context.ViewModel;
+        var completion = new TaskCompletionSource<OperationResult<IReadOnlyList<LogEntry>>>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        context.Service.Setup(service => service.GetAllAsync(It.IsAny<CancellationToken>()))
+            .Returns(completion.Task);
+        vm.SelectedFilter = Group(vm, AuditActionCategory.Drinks).AllActions;
+        var pending = vm.LoadAsync();
+        vm.SelectedFilter = Group(vm, AuditActionCategory.Customers).AllActions;
+        Assert.Empty(vm.SelectedLogType);
+        completion.SetResult(Ok(Row("DrinkCreated", Day), Row("OldResultLegacy", Day)));
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Empty(vm.Logs);
+        Assert.Equal(AuditActionCategory.Customers, vm.SelectedCategory);
+        Assert.DoesNotContain(vm.LogActionGroups, group => group.Display.Category == AuditActionCategory.Other);
+        Assert.False(vm.IsBusy);
     }
 
     [Fact]
@@ -261,7 +415,7 @@ public sealed class LogsViewModelTests
         context.All(Row("LegacyAction", Day));
         await context.ViewModel.LoadAsync();
         context.ViewModel.FromDate = Day;
-        context.ViewModel.SelectedLogType = "LegacyAction";
+        context.ViewModel.SelectedFilter = Group(context.ViewModel, AuditActionCategory.Other).AllActions;
         context.EndSession();
         context.ViewModel.RefreshPermissions();
         Assert.Empty(context.ViewModel.Logs);
@@ -269,6 +423,9 @@ public sealed class LogsViewModelTests
         Assert.Empty(context.ViewModel.SelectedLogType);
         Assert.Null(context.ViewModel.FromDate);
         Assert.DoesNotContain(context.ViewModel.AvailableLogTypes, option => option.ActionType == "LegacyAction");
+        Assert.DoesNotContain(context.ViewModel.LogActionGroups, group => group.Display.Category == AuditActionCategory.Other);
+        Assert.Same(context.ViewModel.AllActionsOption, context.ViewModel.SelectedFilter);
+        Assert.Null(context.ViewModel.SelectedCategory);
         Assert.False(context.ViewModel.CanViewLogs);
     }
 
@@ -306,6 +463,9 @@ public sealed class LogsViewModelTests
         Assert.Equal("LogLogout", context.ViewModel.SelectedLogType);
         Assert.False(context.ViewModel.IsBusy);
     }
+
+    private static LogActionFilterGroup Group(LogsViewModel vm, AuditActionCategory category) =>
+        Assert.Single(vm.LogActionGroups, group => group.Display.Category == category);
 
     private static DateTime ToUtc(DateTime local) =>
         DateTime.SpecifyKind(local, DateTimeKind.Local).ToUniversalTime();
