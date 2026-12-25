@@ -8,6 +8,7 @@
              xmlns:views="clr-namespace:CoffeeLoyalty.WPF.Views"
              xmlns:vm="clr-namespace:CoffeeLoyalty.WPF.ViewModels"
              xmlns:lucide="http://lucide.net/wpf"
+             xmlns:sys="clr-namespace:System;assembly=mscorlib"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:CustomersViewModel, IsDesignTimeCreatable=False}"
              d:DesignWidth="1000" d:DesignHeight="620"
@@ -19,14 +20,33 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibility" />
 
-        <Style x:Key="CustomerTableHeader" TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="{DynamicResource LatteBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource EspressoBrush}" />
-            <Setter Property="FontWeight" Value="SemiBold" />
+        <sys:String x:Key="CardsLoadingText">Loading cards...</sys:String>
+        <sys:String x:Key="NoCardsText">No loyalty cards</sys:String>
+        <sys:String x:Key="RetryCardsText">Retry</sys:String>
+
+        <Style x:Key="CustomerTableHeader" TargetType="DataGridColumnHeader"
+               BasedOn="{StaticResource CoffeeIconTableHeaderStyle}">
             <Setter Property="Padding" Value="12,9" />
-            <Setter Property="BorderThickness" Value="0,0,0,1" />
-            <Setter Property="BorderBrush" Value="{DynamicResource LatteHoverBrush}" />
-            <Setter Property="HorizontalContentAlignment" Value="Left" />
+        </Style>
+        <Style x:Key="CustomerNameHeader" TargetType="DataGridColumnHeader"
+               BasedOn="{StaticResource CustomerTableHeader}">
+            <Setter Property="Tag" Value="UserRound" />
+        </Style>
+        <Style x:Key="CustomerCategoryHeader" TargetType="DataGridColumnHeader"
+               BasedOn="{StaticResource CustomerTableHeader}">
+            <Setter Property="Tag" Value="Layers" />
+        </Style>
+        <Style x:Key="CustomerBonusesHeader" TargetType="DataGridColumnHeader"
+               BasedOn="{StaticResource CustomerTableHeader}">
+            <Setter Property="Tag" Value="Gift" />
+        </Style>
+        <Style x:Key="CustomerStatusHeader" TargetType="DataGridColumnHeader"
+               BasedOn="{StaticResource CustomerTableHeader}">
+            <Setter Property="Tag" Value="CircleCheck" />
+        </Style>
+        <Style x:Key="CardNumberHeader" TargetType="DataGridColumnHeader"
+               BasedOn="{StaticResource CustomerTableHeader}">
+            <Setter Property="Tag" Value="Hash" />
         </Style>
 
         <Style x:Key="CustomerTableRow" TargetType="DataGridRow">
@@ -224,7 +244,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="2.2*" />
                 <ColumnDefinition Width="14" />
-                <ColumnDefinition Width="1.15*" MinWidth="260" />
+                <ColumnDefinition Width="1.15*" MinWidth="300" />
             </Grid.ColumnDefinitions>
 
             <helpers:RoundedClipBorder Style="{StaticResource CoffeeTableFrameStyle}">
@@ -235,12 +255,16 @@
                               AutomationProperties.Name="{x:Static res:CoreResources.TitleCustomers}">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="{x:Static res:CoreResources.LblCustomer}"
-                                                Binding="{Binding CustomerName}" Width="2*" MinWidth="130" />
+                                                HeaderStyle="{StaticResource CustomerNameHeader}"
+                                                Binding="{Binding CustomerName}" Width="2*" MinWidth="138" />
                             <DataGridTextColumn Header="{x:Static res:CoreResources.LblCategoryId}"
-                                                Binding="{Binding CategoryId}" Width="*" MinWidth="93" />
+                                                HeaderStyle="{StaticResource CustomerCategoryHeader}"
+                                                Binding="{Binding CategoryId}" Width="*" MinWidth="126" />
                             <DataGridTextColumn Header="{x:Static res:CoreResources.LblBonuses}"
-                                                Binding="{Binding BonusBalance}" Width="*" MinWidth="80" />
+                                                HeaderStyle="{StaticResource CustomerBonusesHeader}"
+                                                Binding="{Binding BonusBalance}" Width="*" MinWidth="104" />
                             <DataGridTemplateColumn Header="{x:Static res:CoreResources.LblStatus}"
+                                                    HeaderStyle="{StaticResource CustomerStatusHeader}"
                                                     CellTemplate="{StaticResource CustomerStatusTemplate}"
                                                     SortMemberPath="IsActive" Width="*" MinWidth="105" />
                         </DataGrid.Columns>
@@ -272,7 +296,7 @@
             <Border Grid.Column="2" Background="{DynamicResource MilkBrush}"
                     BorderBrush="{DynamicResource LatteBrush}" BorderThickness="1"
                     CornerRadius="9" Padding="14">
-                <Grid>
+                <Grid x:Name="CustomerDetailsHost" SizeChanged="OnCustomerDetailsSizeChanged">
                     <StackPanel x:Name="NoSelectionMessage"
                                 HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8">
                         <StackPanel.Style>
@@ -292,10 +316,9 @@
                                    TextWrapping="Wrap" TextAlignment="Center" />
                     </StackPanel>
 
-                    <ScrollViewer x:Name="SelectedCustomerPanel" VerticalScrollBarVisibility="Auto"
-                                  HorizontalScrollBarVisibility="Disabled" Margin="0,0,-10,0" Padding="0,0,10,0">
-                        <ScrollViewer.Style>
-                            <Style TargetType="ScrollViewer" BasedOn="{StaticResource CoffeeOverlayScrollViewerStyle}">
+                    <Grid x:Name="SelectedCustomerPanel" VerticalAlignment="Top">
+                        <Grid.Style>
+                            <Style TargetType="Grid">
                                 <Setter Property="Visibility" Value="Visible" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding SelectedCustomer}" Value="{x:Null}">
@@ -303,139 +326,241 @@
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
-                        </ScrollViewer.Style>
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-
-                            <StackPanel>
-                                <Grid Margin="0,0,0,12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <Border Background="{DynamicResource CreamBrush}" CornerRadius="8"
-                                            Width="38" Height="38" VerticalAlignment="Center">
-                                        <lucide:LucideIcon Kind="IdCard" Size="22"
-                                                           Stroke="{DynamicResource CoffeePrimaryBrush}"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid.Style>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <ScrollViewer x:Name="CustomerDetailsScroll" VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled" Margin="0,0,-10,0"
+                                      Padding="0,0,10,0" Style="{StaticResource CoffeeOverlayScrollViewerStyle}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <StackPanel x:Name="CustomerProfile" SizeChanged="OnCustomerDetailsSizeChanged">
+                                    <Grid Margin="0,0,0,12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Background="{DynamicResource CreamBrush}" CornerRadius="8"
+                                                Width="38" Height="38" VerticalAlignment="Center">
+                                            <lucide:LucideIcon Kind="IdCard" Size="22"
+                                                               Stroke="{DynamicResource CoffeePrimaryBrush}"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock x:Name="CustomerDetailName" Text="{Binding SelectedCustomer.CustomerName}"
+                                                       FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <ContentControl Content="{Binding SelectedCustomer}"
+                                                            ContentTemplate="{StaticResource CustomerStatusTemplate}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <!-- Category names will be resolved from actual tier data in the next task. -->
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Orientation="Horizontal">
+                                            <lucide:LucideIcon Kind="Layers" Size="16"
+                                                               Stroke="{DynamicResource CoffeePrimaryBrush}"
+                                                               Margin="0,0,7,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="{x:Static res:CoreResources.LblCategoryId}"
+                                                       Style="{StaticResource DetailLabel}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding SelectedCustomer.CategoryId}"
+                                                   Style="{StaticResource DetailValue}" />
+                                    </Grid>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Orientation="Horizontal">
+                                            <lucide:LucideIcon Kind="CalendarDays" Size="16"
+                                                               Stroke="{DynamicResource CoffeePrimaryBrush}"
+                                                               Margin="0,0,7,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="{x:Static res:CoreResources.LblBirthDate}"
+                                                       Style="{StaticResource DetailLabel}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding SelectedCustomer.BirthDate, StringFormat='{}{0:dd.MM.yyyy}', TargetNullValue='&#x2014;'}"
+                                                   Style="{StaticResource DetailValue}" />
+                                    </Grid>
+                                    <Border x:Name="CustomerBonusCard" Background="{DynamicResource CreamBrush}"
+                                            CornerRadius="8" Padding="10,8" Margin="0,0,0,12">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <lucide:LucideIcon Kind="Gift" Size="21" Stroke="{DynamicResource CaramelBrush}"
+                                                               Margin="0,0,8,0" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{x:Static res:CoreResources.LblBonusBalance}"
+                                                       Style="{StaticResource DetailLabel}" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="CustomerBonusValue" Grid.Column="2"
+                                                       Text="{Binding SelectedCustomer.BonusBalance}"
+                                                       FontSize="20" Style="{StaticResource DetailValue}" VerticalAlignment="Center" />
+                                        </Grid>
                                     </Border>
-                                    <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
-                                        <TextBlock x:Name="CustomerDetailName" Text="{Binding SelectedCustomer.CustomerName}"
-                                                   FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                        <ContentControl Content="{Binding SelectedCustomer}"
-                                                        ContentTemplate="{StaticResource CustomerStatusTemplate}" />
-                                    </StackPanel>
-                                </Grid>
-                                <Grid Margin="0,0,0,8">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{x:Static res:CoreResources.LblCategoryId}" Style="{StaticResource DetailLabel}" />
-                                    <TextBlock Grid.Column="1" Text="{Binding SelectedCustomer.CategoryId}" Style="{StaticResource DetailValue}" />
-                                </Grid>
-                                <Grid Margin="0,0,0,8">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{x:Static res:CoreResources.LblBirthDate}" Style="{StaticResource DetailLabel}" />
-                                    <TextBlock Grid.Column="1" Text="{Binding SelectedCustomer.BirthDate, StringFormat='{}{0:dd.MM.yyyy}', TargetNullValue='&#x2014;'}"
-                                               Style="{StaticResource DetailValue}" />
-                                </Grid>
-                                <Grid Margin="0,0,0,13">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{x:Static res:CoreResources.LblBonusBalance}" Style="{StaticResource DetailLabel}" />
-                                    <TextBlock Grid.Column="1" Text="{Binding SelectedCustomer.BonusBalance}"
-                                               FontSize="18" Style="{StaticResource DetailValue}" />
-                                </Grid>
 
-                                <WrapPanel Margin="0,0,0,12"
-                                           Visibility="{Binding IsManager, Converter={StaticResource BooleanToVisibility}}">
-                                    <Button x:Name="EditCustomerButton"
-                                            Command="{Binding EditCustomerCommand}"
-                                            Content="{x:Static res:CoreResources.BtnEditCustomer}"
-                                            Style="{DynamicResource SecondaryButtonStyle}" Margin="0,0,5,5"
-                                            AutomationProperties.Name="{x:Static res:CoreResources.BtnEditCustomer}" />
-                                    <Button x:Name="CustomerStatusButton" Margin="0,0,0,5"
-                                            AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}">
-                                        <Button.Style>
-                                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
-                                                <Setter Property="Content" Value="{x:Static res:CoreResources.BtnActivateCustomer}" />
-                                                <Setter Property="Command" Value="{Binding ActivateCustomerCommand}" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding SelectedCustomer.IsActive}" Value="True">
-                                                        <Setter Property="Content" Value="{x:Static res:CoreResources.BtnDeactivateCustomer}" />
-                                                        <Setter Property="Command" Value="{Binding DeactivateCustomerCommand}" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Button.Style>
-                                    </Button>
-                                </WrapPanel>
+                                    <Grid x:Name="CustomerActionRow" Margin="0,0,0,9"
+                                          Visibility="{Binding IsManager, Converter={StaticResource BooleanToVisibility}}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Button x:Name="EditCustomerButton" Tag="Pencil"
+                                                Command="{Binding EditCustomerCommand}"
+                                                Content="{x:Static res:CoreResources.BtnEditCustomer}"
+                                                Style="{StaticResource CoffeeCompactIconButtonStyle}"
+                                                Padding="8,7" Margin="0,0,0,5" HorizontalAlignment="Stretch"
+                                                ToolTip="{x:Static res:CoreResources.BtnEditCustomer}"
+                                                AutomationProperties.Name="{x:Static res:CoreResources.BtnEditCustomer}" />
+                                        <Button x:Name="CustomerStatusButton" Grid.Column="2"
+                                                Padding="8,7" Margin="0,0,0,5" HorizontalAlignment="Stretch">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource CoffeeCompactIconButtonStyle}">
+                                                    <Setter Property="Tag" Value="CircleCheck" />
+                                                    <Setter Property="Content" Value="{x:Static res:CoreResources.BtnActivate}" />
+                                                    <Setter Property="ToolTip" Value="{x:Static res:CoreResources.BtnActivateCustomer}" />
+                                                    <Setter Property="AutomationProperties.Name" Value="{x:Static res:CoreResources.BtnActivateCustomer}" />
+                                                    <Setter Property="Command" Value="{Binding ActivateCustomerCommand}" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding SelectedCustomer.IsActive}" Value="True">
+                                                            <Setter Property="Tag" Value="Ban" />
+                                                            <Setter Property="Content" Value="{x:Static res:CoreResources.BtnDeactivate}" />
+                                                            <Setter Property="ToolTip" Value="{x:Static res:CoreResources.BtnDeactivateCustomer}" />
+                                                            <Setter Property="AutomationProperties.Name" Value="{x:Static res:CoreResources.BtnDeactivateCustomer}" />
+                                                            <Setter Property="Command" Value="{Binding DeactivateCustomerCommand}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                    </Grid>
 
-                                <Border Height="1" Background="{DynamicResource LatteBrush}" Margin="0,0,0,12" />
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,9">
-                                    <lucide:LucideIcon Kind="CreditCard" Size="19" Stroke="{DynamicResource CoffeePrimaryBrush}"
-                                                       VerticalAlignment="Center" Margin="0,0,8,0" />
-                                    <TextBlock Text="{x:Static res:CoreResources.TitleLoyaltyCards}"
-                                               FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <Border Height="1" Background="{DynamicResource LatteBrush}" Margin="0,0,0,10" />
+                                    <Grid Margin="0,0,0,9">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Button x:Name="IssueCardButton" Grid.Column="1" Tag="Plus"
+                                                Command="{Binding IssueCardCommand}"
+                                                Content="{x:Static res:CoreResources.BtnIssueCard}"
+                                                AutomationProperties.Name="{x:Static res:CoreResources.BtnIssueCard}"
+                                                Visibility="{Binding IsManager, Converter={StaticResource BooleanToVisibility}}"
+                                                Style="{StaticResource CoffeeCompactPrimaryIconButtonStyle}"
+                                                Margin="5,0,0,0" VerticalAlignment="Center" />
+                                        <Grid VerticalAlignment="Center">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <lucide:LucideIcon Kind="CreditCard" Size="19" Stroke="{DynamicResource CoffeePrimaryBrush}"
+                                                               VerticalAlignment="Center" Margin="0,0,7,0" />
+                                            <TextBlock Grid.Column="1" Text="{x:Static res:CoreResources.TitleLoyaltyCards}"
+                                                       FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Grid>
                                 </StackPanel>
-                                <Button x:Name="LoadCardsButton" Command="{Binding LoadCardsCommand}"
-                                        Content="{x:Static res:CoreResources.BtnLoadCards}"
-                                        Style="{DynamicResource SecondaryButtonStyle}"
-                                        Margin="0,0,0,7" HorizontalAlignment="Stretch" />
-                                <Button x:Name="IssueCardButton" Command="{Binding IssueCardCommand}"
-                                        Content="{x:Static res:CoreResources.BtnIssueCard}"
-                                        Visibility="{Binding IsManager, Converter={StaticResource BooleanToVisibility}}"
-                                        Style="{DynamicResource PrimaryButtonStyle}"
-                                        Margin="0,0,0,10" HorizontalAlignment="Stretch" />
-                            </StackPanel>
 
-                            <helpers:RoundedClipBorder Grid.Row="1" Style="{StaticResource CoffeeTableFrameStyle}">
-                                <DataGrid x:Name="CardsGrid" Style="{StaticResource CustomerTable}"
-                                          ItemsSource="{Binding SelectedCustomerCards}"
-                                          SelectedItem="{Binding SelectedCard, Mode=TwoWay}"
-                                          AutomationProperties.Name="{x:Static res:CoreResources.TitleLoyaltyCards}"
-                                          RowHeight="38" MinHeight="100" MaxHeight="270">
-                                    <DataGrid.Columns>
-                                        <DataGridTextColumn Header="{x:Static res:CoreResources.LblCardShort}"
-                                                            Binding="{Binding Id}" Width="*" MinWidth="74" />
-                                        <DataGridTemplateColumn Header="{x:Static res:CoreResources.LblStatus}"
-                                                                CellTemplate="{StaticResource CardStatusTemplate}"
-                                                                SortMemberPath="IsActive" Width="*" MinWidth="92" />
-                                    </DataGrid.Columns>
-                                </DataGrid>
-                            </helpers:RoundedClipBorder>
-                            <StackPanel Grid.Row="2" Margin="0,8,0,0"
-                                        Visibility="{Binding IsManager, Converter={StaticResource BooleanToVisibility}}">
-                                <TextBlock Text="{x:Static res:CoreResources.MsgSelectCardToManage}"
-                                           Style="{StaticResource DetailLabel}" Margin="0,0,0,6" />
+                                <helpers:RoundedClipBorder x:Name="CardsTableFrame" Grid.Row="1"
+                                                           Style="{StaticResource CoffeeTableFrameStyle}" Padding="0,0,0,4">
+                                    <Grid>
+                                        <DataGrid x:Name="CardsGrid" Style="{StaticResource CustomerTable}"
+                                                  ItemsSource="{Binding SelectedCustomerCards}"
+                                                  SelectedItem="{Binding SelectedCard, Mode=TwoWay}"
+                                                  AutomationProperties.Name="{x:Static res:CoreResources.TitleLoyaltyCards}"
+                                                  RowHeight="38" MinHeight="200" MaxHeight="340">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="{x:Static res:CoreResources.LblCardShort}"
+                                                                    HeaderStyle="{StaticResource CardNumberHeader}"
+                                                                    Binding="{Binding Id}" Width="*" MinWidth="96" />
+                                                <DataGridTemplateColumn Header="{x:Static res:CoreResources.LblStatus}"
+                                                                        HeaderStyle="{StaticResource CustomerStatusHeader}"
+                                                                        CellTemplate="{StaticResource CardStatusTemplate}"
+                                                                        SortMemberPath="IsActive" Width="*" MinWidth="94" />
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                        <TextBlock x:Name="CardsLoadingMessage" Text="{StaticResource CardsLoadingText}"
+                                                   Foreground="{DynamicResource MutedTextBrush}"
+                                                   Visibility="{Binding IsCardsLoading, Converter={StaticResource BooleanToVisibility}}"
+                                                   AutomationProperties.LiveSetting="Polite"
+                                                   VerticalAlignment="Center" HorizontalAlignment="Center"
+                                                   Margin="8,42,8,8" TextWrapping="Wrap" IsHitTestVisible="False" />
+                                        <TextBlock x:Name="EmptyCardsMessage" Text="{StaticResource NoCardsText}"
+                                                   Foreground="{DynamicResource MutedTextBrush}"
+                                                   Visibility="{Binding ShowEmptyCards, Converter={StaticResource BooleanToVisibility}}"
+                                                   VerticalAlignment="Center" HorizontalAlignment="Center"
+                                                   Margin="8,42,8,8" TextWrapping="Wrap" IsHitTestVisible="False" />
+                                        <TextBlock x:Name="CardsErrorText" Text="{Binding CardsErrorMessage}"
+                                                   Foreground="{DynamicResource ErrorBrush}"
+                                                   Visibility="{Binding HasCardsError, Converter={StaticResource BooleanToVisibility}}"
+                                                   AutomationProperties.LiveSetting="Polite"
+                                                   VerticalAlignment="Center" HorizontalAlignment="Center"
+                                                   TextAlignment="Center" Margin="8,42,8,8"
+                                                   TextWrapping="Wrap" IsHitTestVisible="False" />
+                                    </Grid>
+                                </helpers:RoundedClipBorder>
+                            </Grid>
+                        </ScrollViewer>
+                        <StackPanel x:Name="CustomerCardActions" Grid.Row="1" Margin="0,8,0,0"
+                                SizeChanged="OnCustomerDetailsSizeChanged">
+                            <Button x:Name="RetryCardsButton" Tag="RefreshCw"
+                                    Content="{StaticResource RetryCardsText}" Command="{Binding LoadCardsCommand}"
+                                    Visibility="{Binding HasCardsError, Converter={StaticResource BooleanToVisibility}}"
+                                    Style="{StaticResource CoffeeCompactIconButtonStyle}" HorizontalAlignment="Right" />
+                            <StackPanel Visibility="{Binding IsManager, Converter={StaticResource BooleanToVisibility}}">
+                                <TextBlock Text="{x:Static res:CoreResources.MsgSelectCardToManage}" Margin="0,0,0,6">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource DetailLabel}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding AreCardsLoaded}" Value="True" />
+                                                        <Condition Binding="{Binding ShowEmptyCards}" Value="False" />
+                                                        <Condition Binding="{Binding SelectedCard}" Value="{x:Null}" />
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </MultiDataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
                                 <Button x:Name="CardStatusButton"
                                         AutomationProperties.Name="{Binding Content, RelativeSource={RelativeSource Self}}">
                                     <Button.Style>
-                                        <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+                                        <Style TargetType="Button" BasedOn="{StaticResource CoffeeCompactIconButtonStyle}">
+                                            <Setter Property="Tag" Value="CircleCheck" />
                                             <Setter Property="Content" Value="{x:Static res:CoreResources.BtnActivateCard}" />
                                             <Setter Property="Command" Value="{Binding ActivateCardCommand}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
                                             <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedCard}" Value="{x:Null}">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
                                                 <DataTrigger Binding="{Binding SelectedCard.IsActive}" Value="True">
+                                                    <Setter Property="Tag" Value="Ban" />
                                                     <Setter Property="Content" Value="{x:Static res:CoreResources.BtnBlockCard}" />
                                                     <Setter Property="Command" Value="{Binding BlockCardCommand}" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </Button.Style>
                                 </Button>
                             </StackPanel>
-                        </Grid>
-                    </ScrollViewer>
+                        </StackPanel>
+                    </Grid>
                 </Grid>
             </Border>
         </Grid>

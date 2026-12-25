@@ -1004,6 +1004,7 @@ public sealed class MainViewModelTests
             .ReturnsAsync(OperationResult<IReadOnlyList<Customer>>.Success(new[] { customer }));
         await customers.LoadAsync();
         customers.SelectedCustomer = Assert.Single(customers.Customers);
+        await customers.PendingCardsTask.WaitAsync(TimeSpan.FromSeconds(5));
 
         context.CustomerDialogService.Setup(s => s.Confirm(
             CoreResources.DlgConfirmDeactivateCustomer, CoreResources.TitleConfirmation)).Returns(true);
@@ -1256,6 +1257,7 @@ public sealed class MainViewModelTests
                 Assert.Empty(vm.Logs);
 
                 // WPF allows one Application instance per process; check all views in the same STA shell.
+                VerifyCustomersViewTemplate(context, window);
                 VerifyImportExportViewTemplate(context, window);
                 VerifySettingsViewTemplate(context, window);
                 VerifySharedControlTemplates(window);
@@ -1822,6 +1824,173 @@ public sealed class MainViewModelTests
 
         Assert.Null(FindVisualChild<TextBox>(view));
         Assert.Null(FindVisualChild<PasswordBox>(view));
+    }
+
+    private static void VerifyCustomersViewTemplate(TestContext context, Window window)
+    {
+        var vm = context.CustomersViewModel;
+        var active = new Customer(1, "Selected customer", 40, isActive: true) { Id = 11 };
+        var inactive = new Customer(2, "Inactive customer", 0, isActive: false) { Id = 12 };
+        var card = new LoyaltyCard(11, true) { Id = 101 };
+        var blocked = new LoyaltyCard(11, false) { Id = 102 };
+        var manyCards = new[] { card, blocked }.Concat(Enumerable.Range(103, 8)
+            .Select(id => new LoyaltyCard(11, true) { Id = id })).ToArray();
+        context.CustomerService.Setup(s => s.GetAllCustomersAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<Customer>>.Success(new[] { active, inactive }));
+        context.CustomerService.Setup(s => s.GetCustomerCardsAsync(11, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<LoyaltyCard>>.Success(manyCards));
+        context.CustomerService.SetupSequence(s => s.GetCustomerCardsAsync(12, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<LoyaltyCard>>.Failure("private error", "ACCESS_DENIED"))
+            .ReturnsAsync(OperationResult<IReadOnlyList<LoyaltyCard>>.Success(Array.Empty<LoyaltyCard>()));
+
+        context.ViewModel.SelectedSection = NavigationSection.Customers;
+        window.UpdateLayout();
+        Dispatcher.CurrentDispatcher.Invoke(
+            DispatcherPriority.ApplicationIdle, new Action(() => { }));
+        window.UpdateLayout();
+        var view = Assert.IsType<CustomersView>(FindVisualChild<CustomersView>(window));
+        Assert.Same(vm, view.DataContext);
+
+        // Synchronous mock results make the real selection and command bindings deterministic.
+        Assert.True(vm.LoadAsync().IsCompletedSuccessfully);
+        var customers = Assert.IsType<DataGrid>(view.FindName("CustomersGrid"));
+        var cards = Assert.IsType<DataGrid>(view.FindName("CardsGrid"));
+        var host = Assert.IsType<Grid>(view.FindName("CustomerDetailsHost"));
+        var detailsScroll = Assert.IsType<ScrollViewer>(view.FindName("CustomerDetailsScroll"));
+        var cardsFrame = Assert.IsType<RoundedClipBorder>(view.FindName("CardsTableFrame"));
+        var cardActions = Assert.IsType<StackPanel>(view.FindName("CustomerCardActions"));
+        var bonus = Assert.IsType<TextBlock>(view.FindName("CustomerBonusValue"));
+        var edit = Assert.IsType<Button>(view.FindName("EditCustomerButton"));
+        var customerStatus = Assert.IsType<Button>(view.FindName("CustomerStatusButton"));
+        var issue = Assert.IsType<Button>(view.FindName("IssueCardButton"));
+        var cardStatus = Assert.IsType<Button>(view.FindName("CardStatusButton"));
+        var retry = Assert.IsType<Button>(view.FindName("RetryCardsButton"));
+        var loading = Assert.IsType<TextBlock>(view.FindName("CardsLoadingMessage"));
+        var empty = Assert.IsType<TextBlock>(view.FindName("EmptyCardsMessage"));
+        var error = Assert.IsType<TextBlock>(view.FindName("CardsErrorText"));
+        Assert.Null(view.FindName("LoadCardsButton"));
+
+        customers.GetBindingExpression(ItemsControl.ItemsSourceProperty)!.UpdateTarget();
+        customers.SelectedItem = active;
+        customers.GetBindingExpression(Selector.SelectedItemProperty)!.UpdateSource();
+        Assert.True(vm.PendingCardsTask.IsCompletedSuccessfully);
+        window.UpdateLayout();
+        Assert.Same(active, vm.SelectedCustomer);
+        Assert.Equal(manyCards.Length, vm.SelectedCustomerCards.Count);
+        Assert.Same(vm.SelectedCustomerCards, cards.ItemsSource);
+        Assert.Equal("40", bonus.Text);
+        Assert.Same(vm.EditCustomerCommand, edit.Command);
+        Assert.Same(vm.DeactivateCustomerCommand, customerStatus.Command);
+        Assert.Equal(CoreResources.BtnDeactivateCustomer,
+            System.Windows.Automation.AutomationProperties.GetName(customerStatus));
+        Assert.Same(vm.IssueCardCommand, issue.Command);
+        Assert.True(issue.IsEnabled);
+        Assert.Equal(Visibility.Collapsed, cardStatus.Visibility);
+        Assert.Equal(Visibility.Collapsed, empty.Visibility);
+        Assert.Equal(Visibility.Collapsed, loading.Visibility);
+        Assert.Equal(Visibility.Collapsed, retry.Visibility);
+
+        void VerifyIcon(FrameworkElement element, string name, string kind)
+        {
+            var icon = Assert.IsAssignableFrom<FrameworkElement>(
+                FindVisualChild<FrameworkElement>(element, item => item.Name == name));
+            Assert.Equal(kind, icon.GetType().GetProperty("Kind")!.GetValue(icon)?.ToString());
+        }
+        void VerifyHeaders(DataGrid grid, object item, string[] icons)
+        {
+            for (int i = 0; i < grid.Columns.Count; i++)
+            {
+                var column = grid.Columns[i];
+                grid.ScrollIntoView(item, column);
+                window.UpdateLayout();
+                Dispatcher.CurrentDispatcher.Invoke(
+                    DispatcherPriority.ApplicationIdle, new Action(() => { }));
+                window.UpdateLayout();
+                var header = Assert.IsType<DataGridColumnHeader>(
+                    FindVisualChild<DataGridColumnHeader>(grid, value => ReferenceEquals(value.Column, column)));
+                VerifyIcon(header, "HeaderIcon", icons[i]);
+                var label = Assert.IsType<TextBlock>(
+                    FindVisualChild<TextBlock>(header, value => value.Name == "HeaderLabel"));
+                Assert.Equal(column.Header, label.Text);
+                Assert.Equal(TextWrapping.NoWrap, label.TextWrapping);
+            }
+        }
+
+        VerifyHeaders(customers, active, new[] { "UserRound", "Layers", "Gift", "CircleCheck" });
+        VerifyHeaders(cards, card, new[] { "Hash", "CircleCheck" });
+        Assert.InRange(cards.MinHeight, 144.0, 200.0);
+        Assert.InRange(cards.MaxHeight, cards.MinHeight, 340.0);
+        Assert.Equal(4.0, cardsFrame.Padding.Bottom);
+        Assert.Equal(ScrollBarVisibility.Auto, ScrollViewer.GetVerticalScrollBarVisibility(cards));
+        Assert.False(detailsScroll.IsAncestorOf(cardActions));
+        Assert.True(cardActions.IsAncestorOf(cardStatus));
+        Assert.True(cards.ActualHeight >= cards.MinHeight - 1);
+        Assert.True(edit.ActualWidth > 0);
+        Assert.InRange(Math.Abs(edit.ActualWidth - customerStatus.ActualWidth), 0.0, 1.0);
+        VerifyIcon(edit, "ActionIcon", "Pencil");
+        VerifyIcon(customerStatus, "ActionIcon", "Ban");
+        VerifyIcon(issue, "ActionIcon", "Plus");
+
+        cards.SelectedItem = card;
+        cards.GetBindingExpression(Selector.SelectedItemProperty)!.UpdateSource();
+        window.UpdateLayout();
+        Assert.Same(card, vm.SelectedCard);
+        Assert.Equal(Visibility.Visible, cardStatus.Visibility);
+        Assert.Same(vm.BlockCardCommand, cardStatus.Command);
+        VerifyIcon(cardStatus, "ActionIcon", "Ban");
+
+        cards.SelectedItem = blocked;
+        cards.GetBindingExpression(Selector.SelectedItemProperty)!.UpdateSource();
+        window.UpdateLayout();
+        Assert.Same(blocked, vm.SelectedCard);
+        Assert.Same(vm.ActivateCardCommand, cardStatus.Command);
+        VerifyIcon(cardStatus, "ActionIcon", "CircleCheck");
+
+        // The card list scrolls independently; a reduced window must not clip
+        // the action button below the details viewport.
+        var normalHeight = window.Height;
+        try
+        {
+            window.Height = window.MinHeight;
+            window.UpdateLayout();
+            Dispatcher.CurrentDispatcher.Invoke(
+                DispatcherPriority.ApplicationIdle, new Action(() => { }));
+            window.UpdateLayout();
+            Assert.InRange(cards.MaxHeight, 144.0, 340.0);
+            var cardScroll = Assert.IsType<ScrollViewer>(FindVisualChild<ScrollViewer>(cards));
+            Assert.True(cardScroll.ScrollableHeight > 0);
+            Assert.True(cardStatus.ActualHeight > 0);
+            var buttonBottom = cardStatus.TranslatePoint(
+                new Point(0, cardStatus.ActualHeight), host).Y;
+            Assert.InRange(buttonBottom, cardStatus.ActualHeight, host.ActualHeight + 1);
+            Assert.Same(vm.ActivateCardCommand, cardStatus.Command);
+        }
+        finally
+        {
+            window.Height = normalHeight;
+            window.UpdateLayout();
+        }
+
+        customers.SelectedItem = inactive;
+        customers.GetBindingExpression(Selector.SelectedItemProperty)!.UpdateSource();
+        Assert.True(vm.PendingCardsTask.IsCompletedSuccessfully);
+        window.UpdateLayout();
+        Assert.Same(inactive, vm.SelectedCustomer);
+        Assert.Empty(vm.SelectedCustomerCards);
+        Assert.Null(vm.SelectedCard);
+        Assert.Same(vm.ActivateCustomerCommand, customerStatus.Command);
+        Assert.False(issue.IsEnabled);
+        Assert.Equal(Visibility.Collapsed, cardStatus.Visibility);
+        Assert.Equal(Visibility.Visible, error.Visibility);
+        Assert.Equal(CoreResources.ErrorCustomerAccessDenied, error.Text);
+        Assert.Equal(Visibility.Visible, retry.Visibility);
+        Assert.Same(vm.LoadCardsCommand, retry.Command);
+
+        Assert.True(vm.LoadCardsCommand.ExecuteAsync().IsCompletedSuccessfully);
+        window.UpdateLayout();
+        Assert.Equal(Visibility.Collapsed, retry.Visibility);
+        Assert.Equal(Visibility.Collapsed, error.Visibility);
+        Assert.Equal(Visibility.Visible, empty.Visibility);
     }
 
     private static void VerifyToolTipTheme(Window owner, FrameworkElement target)

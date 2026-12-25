@@ -9,7 +9,6 @@
              xmlns:vm="clr-namespace:CoffeeLoyalty.WPF.ViewModels"
              xmlns:models="clr-namespace:CoffeeLoyalty.Core.Models;assembly=CoffeeLoyalty.Core"
              xmlns:conv="clr-namespace:CoffeeLoyalty.WPF.Converters"
-             xmlns:lucide="http://lucide.net/wpf"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:LogsViewModel, IsDesignTimeCreatable=False}"
              d:DesignWidth="1000" d:DesignHeight="620"
@@ -80,42 +79,8 @@
             <Setter Property="SelectedDateFormat" Value="Short" />
         </Style>
 
-        <Style x:Key="LogTableHeader" TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="{DynamicResource LatteBrush}" />
-            <Setter Property="Foreground" Value="{DynamicResource EspressoBrush}" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Padding" Value="10,9" />
-            <Setter Property="MinHeight" Value="42" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="BorderThickness" Value="0,0,0,1" />
-            <Setter Property="BorderBrush" Value="{DynamicResource LatteHoverBrush}" />
-            <Setter Property="HorizontalContentAlignment" Value="Left" />
-            <Setter Property="ToolTip" Value="{Binding Content, RelativeSource={RelativeSource Self}}" />
-            <Setter Property="ContentTemplate">
-                <Setter.Value>
-                    <DataTemplate>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <lucide:LucideIcon x:Name="HeaderIcon"
-                                Kind="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGridColumnHeader}, TargetNullValue=CalendarDays, FallbackValue=CalendarDays}"
-                                Style="{StaticResource CoffeeTableHeaderIconStyle}" />
-                            <TextBlock x:Name="HeaderLabel" Grid.Column="1"
-                                       Text="{Binding}" TextWrapping="NoWrap"
-                                       TextTrimming="CharacterEllipsis"
-                                       VerticalAlignment="Center" />
-                        </Grid>
-                        <DataTemplate.Triggers>
-                            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGridColumnHeader}}" Value="{x:Null}">
-                                <Setter TargetName="HeaderIcon" Property="Visibility" Value="Collapsed" />
-                            </DataTrigger>
-                        </DataTemplate.Triggers>
-                    </DataTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+        <Style x:Key="LogTableHeader" TargetType="DataGridColumnHeader"
+               BasedOn="{StaticResource CoffeeIconTableHeaderStyle}" />
 
         <!-- Tag describes an icon only. Header itself stays the original accessible label. -->
         <Style x:Key="LogDateHeader" TargetType="DataGridColumnHeader"
