@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:lucide="http://lucide.net/wpf">
 
     <!-- Explicitly keyed styles avoid changing every existing button automatically. -->
     <Style x:Key="CoffeeButtonBaseStyle" TargetType="Button">
@@ -72,5 +73,29 @@
                 <Setter Property="Background" Value="{DynamicResource LatteHoverBrush}" />
             </Trigger>
         </Style.Triggers>
+    </Style>
+    <!-- Compact icon-bearing buttons opt into this template, retaining the native button command. -->
+    <DataTemplate x:Key="CoffeeIconButtonContentTemplate">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <lucide:LucideIcon x:Name="ActionIcon"
+                Kind="{Binding Tag, RelativeSource={RelativeSource AncestorType=Button}}"
+                Size="16" StrokeThickness="1.8"
+                Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                Margin="0,0,6,0" VerticalAlignment="Center" IsHitTestVisible="False" />
+            <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+        </StackPanel>
+    </DataTemplate>
+
+    <Style x:Key="CoffeeCompactIconButtonStyle" TargetType="Button"
+           BasedOn="{StaticResource SecondaryButtonStyle}">
+        <Setter Property="ContentTemplate" Value="{StaticResource CoffeeIconButtonContentTemplate}" />
+        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="Padding" Value="10,7" />
+    </Style>
+    <Style x:Key="CoffeeCompactPrimaryIconButtonStyle" TargetType="Button"
+           BasedOn="{StaticResource PrimaryButtonStyle}">
+        <Setter Property="ContentTemplate" Value="{StaticResource CoffeeIconButtonContentTemplate}" />
+        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="Padding" Value="10,7" />
     </Style>
 </ResourceDictionary>

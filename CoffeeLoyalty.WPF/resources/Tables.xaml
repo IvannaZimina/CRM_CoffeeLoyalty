@@ -13,6 +13,44 @@
         <Setter Property="Focusable" Value="False" />
     </Style>
 
+    <!-- Share the header template and visual language; each screen only specifies the icon kind. -->
+    <Style x:Key="CoffeeIconTableHeaderStyle" TargetType="DataGridColumnHeader">
+        <Setter Property="Background" Value="{DynamicResource LatteBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource EspressoBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Padding" Value="10,9" />
+        <Setter Property="MinHeight" Value="42" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LatteHoverBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="ToolTip" Value="{Binding Content, RelativeSource={RelativeSource Self}}" />
+        <Setter Property="ContentTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <lucide:LucideIcon x:Name="HeaderIcon"
+                            Kind="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGridColumnHeader}, TargetNullValue=CalendarDays, FallbackValue=CalendarDays}"
+                            Style="{StaticResource CoffeeTableHeaderIconStyle}" />
+                        <TextBlock x:Name="HeaderLabel" Grid.Column="1"
+                                   Text="{Binding}" TextWrapping="NoWrap"
+                                   TextTrimming="CharacterEllipsis"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                    <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGridColumnHeader}}" Value="{x:Null}">
+                            <Setter TargetName="HeaderIcon" Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </DataTemplate.Triggers>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- The rounded frame clips native DataGrid content; no replacement of the grid template. -->
     <Style x:Key="CoffeeTableFrameStyle" TargetType="helpers:RoundedClipBorder">
         <Setter Property="Background" Value="{DynamicResource MilkBrush}" />

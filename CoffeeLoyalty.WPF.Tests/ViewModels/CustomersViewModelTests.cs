@@ -467,6 +467,7 @@ public sealed class CustomersViewModelTests
         Assert.True(vm.SelectedCard!.IsActive);
         Assert.False(vm.HasError);
         context.Service.Verify(s => s.IssueCardAsync(1, It.IsAny<CancellationToken>()), Times.Once);
+        context.Service.Verify(s => s.GetCustomerCardsAsync(1, It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 
     [Fact]
@@ -587,6 +588,216 @@ public sealed class CustomersViewModelTests
         Assert.True(vm.HasError);
     }
 
+    [Fact]
+    public async Task SelectingCustomer_AutomaticallyLoadsOnlyTheirCards()
+    {
+        var context = new TestContext();
+        var anna = CreateCustomer(1, "Anna");
+        var mark = CreateCustomer(2, "Mark");
+        var card = new LoyaltyCard(1) { Id = 101 };
+        context.Service.Setup(s => s.GetAllCustomersAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<Customer>>.Success(new[] { anna, mark }));
+        context.Service.Setup(s => s.GetCustomerCardsAsync(1, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<LoyaltyCard>>.Success(
+                new[] { card, new LoyaltyCard(2) { Id = 999 } }));
+
+        var vm = context.ViewModel;
+        await vm.LoadAsync();
+        context.Service.Verify(s => s.GetCustomerCardsAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+        vm.SelectedCustomer = anna;
+        await vm.PendingCardsTask.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Same(card, Assert.Single(vm.SelectedCustomerCards));
+        Assert.True(vm.AreCardsLoaded);
+        Assert.False(vm.IsCardsLoading);
+        Assert.False(vm.ShowEmptyCards);
+        Assert.False(vm.HasCardsError);
+        Assert.Null(vm.SelectedCard);
+        context.Service.Verify(s => s.GetCustomerCardsAsync(1, It.IsAny<CancellationToken>()), Times.Once);
+        context.Service.Verify(s => s.GetCustomerCardsAsync(2, It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task RapidSelection_QueuesLatestCustomerAndDiscardsOldCards()
+    {
+        var context = new TestContext();
+        var anna = CreateCustomer(1, "Anna");
+        var mark = CreateCustomer(2, "Mark");
+        var liis = CreateCustomer(3, "Liis");
+        var old = new LoyaltyCard(1) { Id = 101 };
+        var latestCard = new LoyaltyCard(3) { Id = 303 };
+        var firstResponse = new TaskCompletionSource<OperationResult<IReadOnlyList<LoyaltyCard>>>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        context.Service.Setup(s => s.GetAllCustomersAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<Customer>>.Success(new[] { anna, mark, liis }));
+        context.Service.Setup(s => s.GetCustomerCardsAsync(1, It.IsAny<CancellationToken>()))
+            .Returns(firstResponse.Task);
+        context.Service.Setup(s => s.GetCustomerCardsAsync(3, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<LoyaltyCard>>.Success(new[] { latestCard }));
+        var vm = context.ViewModel;
+        await vm.LoadAsync();
+
+        bool staleDisplayed = false;
+        vm.SelectedCustomerCards.CollectionChanged += (_, _) =>
+            staleDisplayed |= vm.SelectedCustomerCards.Contains(old);
+        vm.SelectedCustomer = anna;
+        var first = vm.PendingCardsTask;
+        try
+        {
+            Assert.True(vm.IsCardsLoading);
+            Assert.False(vm.AreCardsLoaded);
+            vm.SelectedCustomer = mark;
+            var middle = vm.PendingCardsTask;
+            vm.SelectedCustomer = liis;
+            var latest = vm.PendingCardsTask;
+            Assert.Empty(vm.SelectedCustomerCards);
+            Assert.True(vm.IsCardsLoading);
+            context.Service.Verify(s => s.GetCustomerCardsAsync(3, It.IsAny<CancellationToken>()), Times.Never);
+
+            firstResponse.TrySetResult(OperationResult<IReadOnlyList<LoyaltyCard>>.Success(new[] { old }));
+            await Task.WhenAll(first, middle, latest).WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        finally
+        {
+            firstResponse.TrySetResult(OperationResult<IReadOnlyList<LoyaltyCard>>.Success(new[] { old }));
+            await first.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+
+        Assert.False(staleDisplayed);
+        Assert.Same(liis, vm.SelectedCustomer);
+        Assert.Same(latestCard, Assert.Single(vm.SelectedCustomerCards));
+        Assert.False(vm.IsCardsLoading);
+        Assert.False(vm.HasCardsError);
+        context.Service.Verify(s => s.GetCustomerCardsAsync(2, It.IsAny<CancellationToken>()), Times.Never);
+        context.Service.Verify(s => s.GetCustomerCardsAsync(3, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task SelectingSameCustomerAgain_RejectsPreviousRequestForSameId()
+    {
+        var context = new TestContext();
+        var anna = CreateCustomer(1, "Anna");
+        var mark = CreateCustomer(2, "Mark");
+        var old = new LoyaltyCard(1) { Id = 101 };
+        var current = new LoyaltyCard(1) { Id = 102 };
+        var response = new TaskCompletionSource<OperationResult<IReadOnlyList<LoyaltyCard>>>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        context.Service.Setup(s => s.GetAllCustomersAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<Customer>>.Success(new[] { anna, mark }));
+        context.Service.SetupSequence(s => s.GetCustomerCardsAsync(1, It.IsAny<CancellationToken>()))
+            .Returns(response.Task)
+            .ReturnsAsync(OperationResult<IReadOnlyList<LoyaltyCard>>.Success(new[] { current }));
+        var vm = context.ViewModel;
+        await vm.LoadAsync();
+
+        bool staleDisplayed = false;
+        vm.SelectedCustomerCards.CollectionChanged += (_, _) =>
+            staleDisplayed |= vm.SelectedCustomerCards.Contains(old);
+        vm.SelectedCustomer = anna;
+        var first = vm.PendingCardsTask;
+        vm.SelectedCustomer = mark;
+        var middle = vm.PendingCardsTask;
+        vm.SelectedCustomer = anna;
+        var latest = vm.PendingCardsTask;
+
+        response.TrySetResult(OperationResult<IReadOnlyList<LoyaltyCard>>.Success(new[] { old }));
+        await Task.WhenAll(first, middle, latest).WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.False(staleDisplayed);
+        Assert.Same(current, Assert.Single(vm.SelectedCustomerCards));
+        Assert.False(vm.IsCardsLoading);
+        context.Service.Verify(s => s.GetCustomerCardsAsync(1, It.IsAny<CancellationToken>()), Times.Exactly(2));
+        context.Service.Verify(s => s.GetCustomerCardsAsync(2, It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CardReadFailure_IsLocalAndRetryCanShowEmptyState(bool throws)
+    {
+        var context = new TestContext();
+        var customer = CreateCustomer(1, "Anna");
+        context.Service.Setup(s => s.GetAllCustomersAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<Customer>>.Success(new[] { customer }));
+        var sequence = context.Service.SetupSequence(s => s.GetCustomerCardsAsync(1, It.IsAny<CancellationToken>()));
+        if (throws)
+            sequence.ThrowsAsync(new InvalidOperationException("private technical details"));
+        else
+            sequence.ReturnsAsync(OperationResult<IReadOnlyList<LoyaltyCard>>.Failure("private technical details", "ACCESS_DENIED"));
+        sequence.ReturnsAsync(OperationResult<IReadOnlyList<LoyaltyCard>>.Success(Array.Empty<LoyaltyCard>()));
+        var vm = context.ViewModel;
+        await vm.LoadAsync();
+        vm.SelectedCustomer = customer;
+        await vm.PendingCardsTask.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.True(vm.HasCardsError);
+        Assert.Equal(throws ? CoreResources.ErrorCustomerOperationFailed : CoreResources.ErrorCustomerAccessDenied,
+            vm.CardsErrorMessage);
+        Assert.False(vm.HasError);
+        Assert.False(vm.AreCardsLoaded);
+        Assert.False(vm.ShowEmptyCards);
+        Assert.True(vm.LoadCardsCommand.CanExecute(null));
+
+        await vm.LoadCardsCommand.ExecuteAsync();
+        Assert.False(vm.HasCardsError);
+        Assert.True(vm.AreCardsLoaded);
+        Assert.True(vm.ShowEmptyCards);
+        Assert.False(vm.IsCardsLoading);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PendingCardResult_IsDiscardedOnViewPauseOrLogout(bool logout)
+    {
+        var context = new TestContext();
+        var customer = CreateCustomer(1, "Anna");
+        var card = new LoyaltyCard(1) { Id = 101 };
+        var response = new TaskCompletionSource<OperationResult<IReadOnlyList<LoyaltyCard>>>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        context.Service.Setup(s => s.GetAllCustomersAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<Customer>>.Success(new[] { customer }));
+        context.Service.SetupSequence(s => s.GetCustomerCardsAsync(1, It.IsAny<CancellationToken>()))
+            .Returns(response.Task)
+            .ReturnsAsync(OperationResult<IReadOnlyList<LoyaltyCard>>.Success(new[] { card }));
+        var vm = context.ViewModel;
+        await vm.LoadAsync();
+        vm.SelectedCustomer = customer;
+        var pending = vm.PendingCardsTask;
+        Assert.True(vm.IsCardsLoading);
+
+        if (logout)
+        {
+            context.EndSession();
+            vm.RefreshPermissions();
+        }
+        else
+            vm.PauseLiveSearch();
+
+        response.TrySetResult(OperationResult<IReadOnlyList<LoyaltyCard>>.Success(new[] { card }));
+        await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Empty(vm.SelectedCustomerCards);
+        Assert.False(vm.IsCardsLoading);
+        Assert.False(vm.AreCardsLoaded);
+        Assert.False(vm.HasCardsError);
+        Assert.Null(vm.SelectedCard);
+
+        if (logout)
+        {
+            Assert.Null(vm.SelectedCustomer);
+            Assert.Empty(vm.Customers);
+        }
+        else
+        {
+            Assert.Same(customer, vm.SelectedCustomer);
+            vm.ResumeLiveSearch();
+            await vm.PendingSearchTask.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Same(customer, vm.SelectedCustomer);
+            Assert.Same(card, Assert.Single(vm.SelectedCustomerCards));
+            Assert.True(vm.AreCardsLoaded);
+        }
+    }
+
     private static async Task SelectCustomerWithCardsAsync(
         TestContext context, Customer customer, params LoyaltyCard[] cards)
     {
@@ -596,8 +807,10 @@ public sealed class CustomersViewModelTests
             .ReturnsAsync(OperationResult<IReadOnlyList<LoyaltyCard>>.Success(cards));
         await context.ViewModel.LoadAsync();
         context.ViewModel.SelectedCustomer = Assert.Single(context.ViewModel.Customers);
-        await context.ViewModel.LoadCardsCommand.ExecuteAsync();
+        await context.ViewModel.PendingCardsTask.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.False(context.ViewModel.HasError);
+        Assert.False(context.ViewModel.HasCardsError);
+        Assert.True(context.ViewModel.AreCardsLoaded);
     }
 
     private static Customer CreateCustomer(int id, string name)

@@ -33,6 +33,15 @@ public sealed class CustomersViewModel : ViewModelBase
     private CancellationTokenSource? _pendingSearch;
     private TaskCompletionSource<bool>? _operationCompleted;
     private bool _isViewActive;
+    private bool _restoringCustomerSelection;
+    private bool _cardsPaused;
+    private long _cardsRequestVersion;
+    private bool _isCardsLoading;
+    private bool _areCardsLoaded;
+    private string? _cardsErrorMessage;
+
+    // Wait for the latest selection's automatic card request in tests or hosts.
+    public Task PendingCardsTask { get; private set; } = Task.CompletedTask;
 
     // Exposes completion of the latest scheduled search without blocking the UI.
     public Task PendingSearchTask { get; private set; } = Task.CompletedTask;
@@ -50,8 +59,8 @@ public sealed class CustomersViewModel : ViewModelBase
             _ => ExecuteSearchAsync(),
             _ => CanRead);
         LoadCardsCommand = new AsyncRelayCommand(
-            _ => RunAsync(LoadSelectedCardsAsync),
-            _ => CanRead && SelectedCustomer is not null);
+            _ => StartCardsLoad(SelectedCard?.Id),
+            _ => CanRead && !IsCardsLoading && SelectedCustomer is not null);
         AddCustomerCommand = new AsyncRelayCommand(
             _ => RunAsync(AddCustomerAsync),
             _ => CanRead);
@@ -115,7 +124,11 @@ public sealed class CustomersViewModel : ViewModelBase
 
             if (SetProperty(ref _selectedCustomer, value))
             {
-                ClearCards();
+                if (value is not null && !_restoringCustomerSelection)
+                    _ = StartCardsLoad();
+                else
+                    ResetCardsState();
+
                 RefreshCommands();
             }
         }
@@ -139,7 +152,7 @@ public sealed class CustomersViewModel : ViewModelBase
     }
 
     public bool IsManager => _auth.HasPermission(UserRole.Manager);
-    public bool CanEditCustomer => !IsBusy && IsManager && SelectedCustomer is not null;
+    public bool CanEditCustomer => !IsBusy && !IsCardsLoading && IsManager && SelectedCustomer is not null;
     public bool CanDeactivateCustomer => CanEditCustomer && SelectedCustomer?.IsActive == true;
     public bool CanActivateCustomer => CanEditCustomer && SelectedCustomer?.IsActive == false;
     public bool CanIssueCard => CanEditCustomer && SelectedCustomer?.IsActive == true;
@@ -179,6 +192,40 @@ public sealed class CustomersViewModel : ViewModelBase
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
+    public bool IsCardsLoading
+    {
+        get => _isCardsLoading;
+        private set
+        {
+            if (SetProperty(ref _isCardsLoading, value))
+                RefreshCommands();
+        }
+    }
+
+    public bool AreCardsLoaded
+    {
+        get => _areCardsLoaded;
+        private set
+        {
+            if (SetProperty(ref _areCardsLoaded, value))
+                OnPropertyChanged(nameof(ShowEmptyCards));
+        }
+    }
+
+    public bool ShowEmptyCards => AreCardsLoaded && SelectedCustomerCards.Count == 0;
+
+    public string? CardsErrorMessage
+    {
+        get => _cardsErrorMessage;
+        private set
+        {
+            if (SetProperty(ref _cardsErrorMessage, value))
+                OnPropertyChanged(nameof(HasCardsError));
+        }
+    }
+
+    public bool HasCardsError => !string.IsNullOrEmpty(CardsErrorMessage);
+
     // The host can call this when opening the view or changing the employee session.
     public Task LoadAsync() => SearchCommand.ExecuteAsync();
 
@@ -187,7 +234,10 @@ public sealed class CustomersViewModel : ViewModelBase
     public void PauseLiveSearch()
     {
         _isViewActive = false;
+        _cardsPaused = true;
         CancelPendingSearch();
+        // Keep the selected account for reopening, but invalidate any pending card result.
+        ResetCardsState();
     }
 
     public void ResumeLiveSearch()
@@ -198,6 +248,7 @@ public sealed class CustomersViewModel : ViewModelBase
             return;
 
         _isViewActive = true;
+        _cardsPaused = false;
 
         // Refresh on every section activation, including the first one.
         // An empty query loads all customers; a non-empty query stays active.
@@ -210,7 +261,7 @@ public sealed class CustomersViewModel : ViewModelBase
     {
         // Clicking Search or pressing Enter bypasses the debounce.
         CancelPendingSearch();
-        return RunAsync(() => ReloadCustomersAsync(SelectedCustomer?.Id));
+        return RunAsync(() => ReloadCustomersAsync(SelectedCustomer?.Id, SelectedCard?.Id));
     }
 
     private void ScheduleLiveSearch()
@@ -250,7 +301,7 @@ public sealed class CustomersViewModel : ViewModelBase
             // The Core call is deliberately not cancelled once it starts.
             // A newer query waits and the old result is ignored if outdated.
             _pendingSearch = null;
-            await RunAsync(() => ReloadCustomersAsync(SelectedCustomer?.Id));
+            await RunAsync(() => ReloadCustomersAsync(SelectedCustomer?.Id, SelectedCard?.Id));
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -315,7 +366,7 @@ public sealed class CustomersViewModel : ViewModelBase
     }
 
     // One busy state prevents overlapping searches, writes and modal dialogs.
-    private async Task RunAsync(Func<Task> action)
+    private async Task RunAsync(Func<Task> action, bool clearFeedback = true)
     {
         if (!CanRead)
             return;
@@ -325,8 +376,11 @@ public sealed class CustomersViewModel : ViewModelBase
         _operationCompleted = completion;
 
         IsBusy = true;
-        StatusMessage = null;
-        ErrorMessage = null;
+        if (clearFeedback)
+        {
+            StatusMessage = null;
+            ErrorMessage = null;
+        }
         try
         {
             await action();
@@ -356,7 +410,7 @@ public sealed class CustomersViewModel : ViewModelBase
     }
 
     // An empty query loads all accounts, including inactive accounts.
-    private async Task ReloadCustomersAsync(int? preferredId)
+    private async Task ReloadCustomersAsync(int? preferredId, int? preferredCardId = null)
     {
         string query = SearchQuery.Trim();
         int? employeeId = _auth.CurrentEmployee?.Id;
@@ -375,56 +429,140 @@ public sealed class CustomersViewModel : ViewModelBase
             return;
         }
 
-        ClearCustomers();
-        foreach (var customer in result.Value!)
-            Customers.Add(customer);
+        // The enclosing search or save already holds the operation gate. Restore the
+        // selected row without scheduling a second operation, then load its cards once.
+        _restoringCustomerSelection = true;
+        try
+        {
+            ClearCustomers();
+            foreach (var customer in result.Value!)
+                Customers.Add(customer);
 
-        SelectedCustomer = Customers.FirstOrDefault(customer => customer.Id == preferredId);
+            SelectedCustomer = Customers.FirstOrDefault(customer => customer.Id == preferredId);
+        }
+        finally
+        {
+            _restoringCustomerSelection = false;
+        }
+
+        if (SelectedCustomer is not null)
+            await StartCardsLoad(preferredCardId, insideOperation: true);
+
         if (Customers.Count == 0 && StatusMessage is null)
             StatusMessage = CoreResources.MsgNoResults;
     }
 
     private void ClearCustomers()
     {
-        SelectedCustomer = null;
-        ClearCards();
+        if (SelectedCustomer is not null)
+            SelectedCustomer = null;
+        else
+            ResetCardsState();
+
         Customers.Clear();
     }
 
-    private void ClearCards()
+    private void ResetCardsState()
     {
+        // A new selection (even A -> B -> A), view dismissal or logout invalidates old results.
+        _cardsRequestVersion++;
+        AreCardsLoaded = false;
+        CardsErrorMessage = null;
         SelectedCard = null;
         SelectedCustomerCards.Clear();
+        IsCardsLoading = false;
     }
 
-    // The customer may have multiple cards. Load the selected customer's
-    // real card records on demand, not a guessed card number from Customer.Id.
-    private Task LoadSelectedCardsAsync() => LoadSelectedCardsAsync(SelectedCard?.Id);
-
-    private async Task LoadSelectedCardsAsync(int? preferredCardId)
+    private Task StartCardsLoad(int? preferredCardId = null, bool insideOperation = false)
     {
+        ResetCardsState();
         var selected = SelectedCustomer;
-        if (selected is null)
-            return;
+        int? employeeId = _auth.CurrentEmployee?.Id;
+        if (_cardsPaused || selected is null || !IsSameEmployee(employeeId))
+            return Task.CompletedTask;
 
-        ClearCards();
-        var result = await _customers.GetCustomerCardsAsync(selected.Id);
+        long version = _cardsRequestVersion;
+        IsCardsLoading = true;
+        PendingCardsTask = RunCardsLoadAsync(selected, employeeId!.Value, version,
+            preferredCardId, insideOperation);
+        return PendingCardsTask;
+    }
 
-        // A selection changed while awaiting the service must not get stale cards.
-        if (!ReferenceEquals(selected, SelectedCustomer) ||
-            !_auth.HasPermission(UserRole.Cashier))
-            return;
+    private bool IsCurrentCardsRequest(Customer selected, int employeeId, long version) =>
+        !_cardsPaused &&
+        version == _cardsRequestVersion &&
+        ReferenceEquals(selected, SelectedCustomer) &&
+        IsSameEmployee(employeeId);
 
-        if (!Succeeded(result))
-            return;
-
-        foreach (var card in result.Value!)
+    private async Task RunCardsLoadAsync(Customer selected, int employeeId, long version,
+        int? preferredCardId, bool insideOperation)
+    {
+        try
         {
-            if (card.CustomerId == selected.Id)
-                SelectedCustomerCards.Add(card);
-        }
+            if (!insideOperation)
+            {
+                // Core operations remain serialized. Coalesce obsolete queued selections:
+                // only the latest request may run once the current operation finishes.
+                while (_operationCompleted is { } operation)
+                {
+                    await operation.Task;
+                    if (!IsCurrentCardsRequest(selected, employeeId, version))
+                        return;
+                }
+            }
 
-        SelectedCard = SelectedCustomerCards.FirstOrDefault(card => card.Id == preferredCardId);
+            if (!IsCurrentCardsRequest(selected, employeeId, version))
+                return;
+
+            if (insideOperation)
+                await ReadCardsAsync(selected, employeeId, version, preferredCardId);
+            else
+                await RunAsync(() => ReadCardsAsync(selected, employeeId, version, preferredCardId),
+                    clearFeedback: false);
+        }
+        finally
+        {
+            if (version == _cardsRequestVersion)
+                IsCardsLoading = false;
+        }
+    }
+
+    private async Task ReadCardsAsync(Customer selected, int employeeId, long version, int? preferredCardId)
+    {
+        try
+        {
+            // Read only the chosen customer's real card records, not all customers' cards.
+            var result = await _customers.GetCustomerCardsAsync(selected.Id);
+
+            if (!IsCurrentCardsRequest(selected, employeeId, version))
+                return;
+
+            if (result.IsFailure)
+            {
+                CardsErrorMessage = CustomerErrorMessage(result);
+                return;
+            }
+
+            foreach (var card in result.Value!)
+            {
+                if (card.CustomerId == selected.Id)
+                    SelectedCustomerCards.Add(card);
+            }
+
+            SelectedCard = SelectedCustomerCards.FirstOrDefault(card => card.Id == preferredCardId);
+            AreCardsLoaded = true;
+        }
+        catch (Exception exception)
+        {
+            // Keep card-read errors local to this panel and never expose technical details.
+            Trace.TraceError("Customer card load failed: {0}", exception.GetType().Name);
+            if (IsCurrentCardsRequest(selected, employeeId, version))
+            {
+                SelectedCard = null;
+                SelectedCustomerCards.Clear();
+                CardsErrorMessage = CoreResources.ErrorCustomerOperationFailed;
+            }
+        }
     }
 
     private async Task AddCustomerAsync()
@@ -531,9 +669,7 @@ public sealed class CustomersViewModel : ViewModelBase
         CustomerChanged?.Invoke(this, EventArgs.Empty);
         try
         {
-            await ReloadCustomersAsync(customerId);
-            if (SelectedCustomer?.Id == customerId)
-                await LoadSelectedCardsAsync(preferredCardId);
+            await ReloadCustomersAsync(customerId, preferredCardId);
         }
         catch
         {
@@ -559,7 +695,12 @@ public sealed class CustomersViewModel : ViewModelBase
         if (result.IsSuccess)
             return true;
 
-        ErrorMessage = result.ErrorCode switch
+        ErrorMessage = CustomerErrorMessage(result);
+        return false;
+    }
+
+    private static string CustomerErrorMessage(OperationResult result) =>
+        result.ErrorCode switch
         {
             "ACCESS_DENIED" => CoreResources.ErrorCustomerAccessDenied,
             "INVALID_INPUT" => CoreResources.ErrorCustomerInvalidInput,
@@ -568,6 +709,4 @@ public sealed class CustomersViewModel : ViewModelBase
             "CUSTOMER_INACTIVE" => CoreResources.ErrorCustomerInactive,
             _ => CoreResources.ErrorCustomerOperationFailed
         };
-        return false;
-    }
 }

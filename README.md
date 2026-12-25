@@ -421,7 +421,12 @@ Icon-bearing audit headers share a table icon style, retain the original text la
 and provide extra width where needed. The sidebar displays the current employee role
 with a user icon, while preserving the accessible role label.
 Customer search uses a debounce to limit service requests, while drink search and type filtering
-operate on the loaded catalog.
+operate on the loaded catalog. Selecting a customer automatically loads only their loyalty cards.
+Pending card results are rejected when the selection changes or the view/session ends; obsolete
+queued selections are skipped without parallel Core calls. The details panel distinguishes loading,
+empty and failed card reads, offers retry after failure, and restores card selection after a save.
+Customer and card tables reuse the shared icon header template; compact icon-bearing actions and a
+highlighted balance retain the existing manager-only write permissions and confirmations.
 
 The POS redemption panel shows the available balance and displays a separate order
 limit only when the order allows fewer points than the available balance.
