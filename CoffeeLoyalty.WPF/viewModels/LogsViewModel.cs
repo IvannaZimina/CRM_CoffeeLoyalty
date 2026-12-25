@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using CoffeeLoyalty.Core.DTOs;
 using CoffeeLoyalty.Core.Enums;
@@ -12,10 +11,14 @@ using CoffeeLoyalty.Core.interfaces.services;
 using CoffeeLoyalty.Core.Models;
 using CoffeeLoyalty.Core.resources;
 using CoffeeLoyalty.WPF.Commands;
+using CoffeeLoyalty.WPF.Helpers;
 
 namespace CoffeeLoyalty.WPF.ViewModels;
 
-public sealed record LogActionFilterOption(string ActionType, string DisplayName);
+public sealed record LogActionFilterOption(string ActionType, AuditActionDisplay Presentation)
+{
+    public string DisplayName => Presentation.DisplayName;
+}
 
 public sealed class LogsViewModel : ViewModelBase
 {
@@ -279,7 +282,7 @@ public sealed class LogsViewModel : ViewModelBase
     private void ResetLogTypes()
     {
         _logTypes.Clear();
-        _logTypes.Add(new LogActionFilterOption(string.Empty, CoreResources.LblAllLogActions));
+        _logTypes.Add(new LogActionFilterOption(string.Empty, AuditLogPresentation.ForAction(string.Empty)));
         AddLogTypes(Enum.GetNames<LogActionType>());
     }
 
@@ -291,13 +294,8 @@ public sealed class LogsViewModel : ViewModelBase
         {
             if (known.Add(action))
             {
-                // Stored action names stay unchanged for exact filtering.
-                var label = action.StartsWith("Log", StringComparison.Ordinal) &&
-                            action.Length > 3 && char.IsUpper(action[3])
-                    ? action.Substring(3)
-                    : action;
-                label = Regex.Replace(label, @"(?<=[a-z0-9])(?=[A-Z])", " ");
-                _logTypes.Add(new LogActionFilterOption(action, label));
+                // Only the presentation changes; SelectedValuePath still uses the raw key.
+                _logTypes.Add(new LogActionFilterOption(action, AuditLogPresentation.ForAction(action)));
             }
         }
     }

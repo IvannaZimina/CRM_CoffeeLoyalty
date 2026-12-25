@@ -412,6 +412,10 @@ ChoiceControls.xaml also includes a keyboard-accessible password visibility togg
 embedded in the manager password field. Patterns.xaml provides subtle diagonal coffee bean tiles
 for page and editor backgrounds and staggered question-mark tiles for confirmation dialogs.
 Cards and table surfaces remain solid for contrast.
+The audit viewer shares one presentation mapping for action labels and icons across
+table rows and filter options, with readable object types and single-line headers.
+Unknown historical names remain visible and filterable. Tooltips retain the original
+event and object keys; persisted log entries and exact filter queries are unchanged.
 Customer search uses a debounce to limit service requests, while drink search and type filtering
 operate on the loaded catalog.
 

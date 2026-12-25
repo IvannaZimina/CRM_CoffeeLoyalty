@@ -53,8 +53,12 @@ public sealed class LogsViewModelTests
         context.All(rows);
         await context.ViewModel.LoadLogsCommand.ExecuteAsync();
         Assert.Equal(rows, context.ViewModel.Logs.ToArray());
-        Assert.Contains(context.ViewModel.AvailableLogTypes,
+        var historical = Assert.Single(context.ViewModel.AvailableLogTypes,
             option => option.ActionType == "HistoricalCustomEvent");
+        Assert.Equal("Historical Custom Event", historical.DisplayName);
+        Assert.Equal("HistoricalCustomEvent", historical.Presentation.ActionType);
+        Assert.Same(rows[0], context.ViewModel.Logs[0]);
+        Assert.Equal("HistoricalCustomEvent", context.ViewModel.Logs[0].ActionType);
         Assert.False(context.ViewModel.HasError);
         Assert.NotEmpty(context.ViewModel.StatusMessage);
         await context.ViewModel.LoadLogsCommand.ExecuteAsync();
@@ -68,7 +72,11 @@ public sealed class LogsViewModelTests
         var exact = Row("DrinkActivated", Day);
         context.Service.Setup(service => service.GetByActionTypeAsync("DrinkActivated", It.IsAny<CancellationToken>()))
             .ReturnsAsync(Ok(exact, Row("DrinkDeactivated", Day), Row("drinkactivated", Day)));
+        var filter = Assert.Single(context.ViewModel.AvailableLogTypes,
+            option => option.ActionType == "DrinkActivated");
+        Assert.Equal("Drink activated", filter.DisplayName);
         context.ViewModel.SelectedLogType = " DrinkActivated ";
+        Assert.Equal(filter.ActionType, context.ViewModel.SelectedLogType);
         await context.ViewModel.ApplyFilterCommand.ExecuteAsync();
         Assert.Same(exact, Assert.Single(context.ViewModel.Logs));
         context.Service.Verify(service => service.GetByActionTypeAsync("DrinkActivated", It.IsAny<CancellationToken>()), Times.Once);
