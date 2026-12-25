@@ -65,6 +65,50 @@ public sealed class AuditLogPresentationTests
     }
 
     [Fact]
+    public void KnownActionsUseTheSevenExplicitCategories()
+    {
+        var groups = Enum.GetNames<LogActionType>()
+            .GroupBy(AuditLogPresentation.CategoryForAction)
+            .ToDictionary(group => group.Key, group => group.Count());
+        Assert.Equal(7, groups.Count);
+        Assert.Equal(2, groups[AuditActionCategory.Application]);
+        Assert.Equal(3, groups[AuditActionCategory.Authentication]);
+        Assert.Equal(7, groups[AuditActionCategory.Customers]);
+        Assert.Equal(3, groups[AuditActionCategory.LoyaltyCards]);
+        Assert.Equal(21, groups[AuditActionCategory.Drinks]);
+        Assert.Equal(4, groups[AuditActionCategory.Purchases]);
+        Assert.Equal(8, groups[AuditActionCategory.DataTransfer]);
+
+        Assert.All(Enum.GetValues<AuditActionCategory>(), category =>
+        {
+            var display = AuditLogPresentation.ForCategory(category);
+            Assert.Equal(category, display.Category);
+            Assert.NotEmpty(display.DisplayName);
+            Assert.NotEmpty(display.AllActionsName);
+            Assert.True(display.Icon.IsFrozen);
+            Assert.False(display.Icon.Bounds.IsEmpty);
+        });
+    }
+
+    [Theory]
+    [InlineData("LogStartup", AuditActionCategory.Application)]
+    [InlineData("ErrorLogin", AuditActionCategory.Authentication)]
+    [InlineData("LogCustomerCategoryChanged", AuditActionCategory.Customers)]
+    [InlineData("LogCardBlocked", AuditActionCategory.LoyaltyCards)]
+    [InlineData("GetDrinksByTypeUnauthorized", AuditActionCategory.Drinks)]
+    [InlineData("ErrorPurchaseForbidden", AuditActionCategory.Purchases)]
+    [InlineData("ErrorAccessDenied", AuditActionCategory.DataTransfer)]
+    [InlineData("DrinkCreatedLegacy", AuditActionCategory.Other)]
+    [InlineData("drinkcreated", AuditActionCategory.Other)]
+    [InlineData("20", AuditActionCategory.Other)]
+    [InlineData(" LogLogin", AuditActionCategory.Other)]
+    [InlineData("ErrorLegacy", AuditActionCategory.Other)]
+    public void CategoriesMatchExactPersistedNames(string action, AuditActionCategory expected)
+    {
+        Assert.Equal(expected, AuditLogPresentation.CategoryForAction(action));
+    }
+
+    [Fact]
     public void AllActionsOptionKeepsEmptyFilterKey()
     {
         var display = AuditLogPresentation.ForAction(string.Empty);

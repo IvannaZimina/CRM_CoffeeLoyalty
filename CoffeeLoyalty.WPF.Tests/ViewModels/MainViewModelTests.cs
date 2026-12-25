@@ -1132,7 +1132,9 @@ public sealed class MainViewModelTests
                 var grid = Assert.IsType<DataGrid>(view.FindName("AuditLogsGrid"));
                 var from = Assert.IsType<DatePicker>(view.FindName("FromDatePicker"));
                 var to = Assert.IsType<DatePicker>(view.FindName("ToDatePicker"));
-                var action = Assert.IsType<ComboBox>(view.FindName("ActionTypeComboBox"));
+                var action = Assert.IsType<AuditActionFilterPicker>(view.FindName("ActionTypePicker"));
+                var actionToggle = Assert.IsType<ToggleButton>(action.FindName("FilterToggle"));
+                var actionPopup = Assert.IsType<Popup>(action.FindName("FilterPopup"));
                 var apply = Assert.IsType<Button>(view.FindName("ApplyFilterButton"));
                 var refresh = Assert.IsType<Button>(view.FindName("RefreshLogsButton"));
                 var clear = Assert.IsType<Button>(view.FindName("ClearFiltersButton"));
@@ -1141,8 +1143,9 @@ public sealed class MainViewModelTests
                 grid.GetBindingExpression(ItemsControl.ItemsSourceProperty)!.UpdateTarget();
                 from.GetBindingExpression(DatePicker.SelectedDateProperty)!.UpdateTarget();
                 to.GetBindingExpression(DatePicker.SelectedDateProperty)!.UpdateTarget();
-                action.GetBindingExpression(ItemsControl.ItemsSourceProperty)!.UpdateTarget();
-                action.GetBindingExpression(ComboBox.SelectedValueProperty)!.UpdateTarget();
+                action.GetBindingExpression(AuditActionFilterPicker.ActionGroupsProperty)!.UpdateTarget();
+                action.GetBindingExpression(AuditActionFilterPicker.SelectedFilterProperty)!.UpdateTarget();
+                action.GetBindingExpression(AuditActionFilterPicker.AllActionsOptionProperty)!.UpdateTarget();
                 apply.GetBindingExpression(Button.CommandProperty)!.UpdateTarget();
                 refresh.GetBindingExpression(Button.CommandProperty)!.UpdateTarget();
                 clear.GetBindingExpression(Button.CommandProperty)!.UpdateTarget();
@@ -1160,20 +1163,26 @@ public sealed class MainViewModelTests
                 }, grid.Columns.Select(column => Assert.IsType<string>(column.Header)).ToArray());
                 Assert.Equal(vm.FromDate, from.SelectedDate);
                 Assert.Null(to.SelectedDate);
-                Assert.Same(vm.AvailableLogTypes, action.ItemsSource);
-                Assert.Equal("LogLogin", Assert.IsType<string>(action.SelectedValue));
-                var selectedAction = Assert.IsType<LogActionFilterOption>(action.SelectedItem);
+                Assert.Same(vm.LogActionGroups, action.ActionGroups);
+                Assert.Same(vm.AllActionsOption, action.AllActionsOption);
+                var selectedAction = Assert.IsType<LogActionFilterOption>(action.SelectedFilter);
+                Assert.Equal("LogLogin", selectedAction.ActionType);
                 Assert.Equal("Signed in", selectedAction.DisplayName);
-                Assert.NotNull(action.ItemTemplate);
-                action.ApplyTemplate();
+                Assert.Equal(CoreResources.LblActionType,
+                    System.Windows.Automation.AutomationProperties.GetName(actionToggle));
+                actionToggle.ApplyTemplate();
                 window.UpdateLayout();
                 var selectionPresenter = Assert.IsType<ContentPresenter>(
-                    action.Template.FindName("SelectionPresenter", action));
+                    actionToggle.Template.FindName("SelectionPresenter", actionToggle));
                 selectionPresenter.ApplyTemplate();
                 Assert.Equal("Signed in", Assert.IsType<TextBlock>(
                     FindVisualChild<TextBlock>(selectionPresenter)).Text);
                 Assert.Same(selectedAction.Presentation.Icon, Assert.IsType<System.Windows.Shapes.Path>(
                     FindVisualChild<System.Windows.Shapes.Path>(selectionPresenter)).Data);
+
+                VerifyGroupedAuditPicker(vm, action, actionToggle, actionPopup, window);
+                vm.SelectedLogType = "LogLogin";
+                window.UpdateLayout();
 
                 // Render a real persisted log row; both friendly labels must come from the raw values.
                 vm.Logs.Clear();
@@ -1824,6 +1833,84 @@ public sealed class MainViewModelTests
 
         Assert.Null(FindVisualChild<TextBox>(view));
         Assert.Null(FindVisualChild<PasswordBox>(view));
+    }
+
+    private static void VerifyGroupedAuditPicker(LogsViewModel vm, AuditActionFilterPicker picker,
+        ToggleButton toggle, Popup popup, Window window)
+    {
+        Assert.False(popup.StaysOpen);
+        // Keep the popup open deterministically in the invisible STA test host;
+        // the production control dismisses it on outside clicks.
+        popup.SetCurrentValue(Popup.StaysOpenProperty, true);
+        void LayoutPopup()
+        {
+            window.UpdateLayout();
+            Dispatcher.CurrentDispatcher.Invoke(
+                DispatcherPriority.ApplicationIdle, new Action(() => { }));
+            Assert.IsAssignableFrom<FrameworkElement>(popup.Child).UpdateLayout();
+        }
+        void Open()
+        {
+            toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
+            LayoutPopup();
+            Assert.True(popup.IsOpen);
+        }
+        Expander DrinksGroup() => Assert.IsType<Expander>(
+            FindVisualChild<Expander>(popup.Child, value =>
+                value.DataContext is LogActionFilterGroup group &&
+                group.Display.Category == AuditActionCategory.Drinks));
+        Button Option(DependencyObject root, Func<LogActionFilterOption, bool> predicate) =>
+            Assert.IsType<Button>(FindVisualChild<Button>(root,
+                button => button.Tag is LogActionFilterOption option && predicate(option)));
+
+        try
+        {
+            Open();
+            var groupList = Assert.IsType<ItemsControl>(picker.FindName("GroupList"));
+            Assert.Same(vm.LogActionGroups, groupList.ItemsSource);
+            var drinks = DrinksGroup();
+            Assert.False(drinks.IsExpanded);
+            drinks.ApplyTemplate();
+            var headerToggle = Assert.IsType<ToggleButton>(drinks.Template.FindName("HeaderSite", drinks));
+            headerToggle.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
+            LayoutPopup();
+            Assert.True(drinks.IsExpanded);
+            // Expanding a group is not selecting a filter.
+            Assert.Equal("LogLogin", vm.SelectedLogType);
+            var errorsLabel = Assert.IsType<TextBlock>(FindVisualChild<TextBlock>(drinks,
+                label => label.Name == "GroupErrorsLabel"));
+            Assert.Equal("Errors", errorsLabel.Text);
+            Assert.Equal(Visibility.Visible, errorsLabel.Visibility);
+            Option(drinks, option => option.Category == AuditActionCategory.Drinks)
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.False(popup.IsOpen);
+            Assert.Equal(AuditActionCategory.Drinks, vm.SelectedCategory);
+            Assert.Empty(vm.SelectedLogType);
+            Assert.Equal("All drink actions", picker.SelectedFilter?.DisplayName);
+
+            Open();
+            drinks = DrinksGroup();
+            drinks.IsExpanded = true;
+            LayoutPopup();
+            Option(drinks, option => option.ActionType == "AddDrinkFailed")
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.False(popup.IsOpen);
+            Assert.Equal("AddDrinkFailed", vm.SelectedLogType);
+            Assert.Null(vm.SelectedCategory);
+            Assert.True(picker.SelectedFilter!.Presentation.IsError);
+
+            Open();
+            var all = Assert.IsType<Button>(picker.FindName("AllActionsButton"));
+            all.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.False(popup.IsOpen);
+            Assert.Same(vm.AllActionsOption, vm.SelectedFilter);
+        }
+        finally
+        {
+            toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, false);
+            popup.SetCurrentValue(Popup.IsOpenProperty, false);
+            popup.SetCurrentValue(Popup.StaysOpenProperty, false);
+        }
     }
 
     private static void VerifyCustomersViewTemplate(TestContext context, Window window)
