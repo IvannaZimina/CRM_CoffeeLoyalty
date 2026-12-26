@@ -8,6 +8,8 @@ namespace CoffeeLoyalty.WPF.Converters;
 
 public sealed class LoyaltyCardPatternConverter : IMultiValueConverter
 {
+    public Brush Ink { get; set; } = Brushes.Transparent;
+
     public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
     {
         if (values.Length != 2 || values[0] is not string name ||
@@ -36,7 +38,7 @@ public sealed class LoyaltyCardPatternConverter : IMultiValueConverter
             ClipGeometry = new RectangleGeometry(tile)
         };
 
-        var ink = new SolidColorBrush(Color.FromArgb(30, 100, 68, 45));
+        var ink = Ink.CloneCurrentValue();
 
         drawing.Children.Add(new GeometryDrawing(
             Brushes.Transparent, null, new RectangleGeometry(tile)));

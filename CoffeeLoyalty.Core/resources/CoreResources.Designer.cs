@@ -3758,5 +3758,159 @@ namespace CoffeeLoyalty.Core.resources {
                 return ResourceManager.GetString("WarningJsonImportIgnoredHistory", resourceCulture);
             }
         }
+
+        public static string LblAuditFilterErrors => ResourceManager.GetString("LblAuditFilterErrors", resourceCulture);
+
+        public static string MsgCardsLoading => ResourceManager.GetString("MsgCardsLoading", resourceCulture);
+
+        public static string MsgNoLoyaltyCards => ResourceManager.GetString("MsgNoLoyaltyCards", resourceCulture);
+
+        public static string BtnRetryCards => ResourceManager.GetString("BtnRetryCards", resourceCulture);
+
+        public static string LblAuditObjectEmployee => ResourceManager.GetString("LblAuditObjectEmployee", resourceCulture);
+
+        public static string LblAuditObjectCustomer => ResourceManager.GetString("LblAuditObjectCustomer", resourceCulture);
+
+        public static string LblAuditObjectLoyaltyCard => ResourceManager.GetString("LblAuditObjectLoyaltyCard", resourceCulture);
+
+        public static string LblAuditObjectDrink => ResourceManager.GetString("LblAuditObjectDrink", resourceCulture);
+
+        public static string LblAuditObjectPurchase => ResourceManager.GetString("LblAuditObjectPurchase", resourceCulture);
+
+        public static string LblAuditObjectLoyaltyCategory => ResourceManager.GetString("LblAuditObjectLoyaltyCategory", resourceCulture);
+
+        public static string LblAuditObjectDataTransfer => ResourceManager.GetString("LblAuditObjectDataTransfer", resourceCulture);
+
+        public static string LblAuditObjectSystem => ResourceManager.GetString("LblAuditObjectSystem", resourceCulture);
+
+        public static string TipAuditEmployee => ResourceManager.GetString("TipAuditEmployee", resourceCulture);
+
+        public static string LblAuditActionLogStartup => ResourceManager.GetString("LblAuditActionLogStartup", resourceCulture);
+
+        public static string LblAuditActionErrorStartup => ResourceManager.GetString("LblAuditActionErrorStartup", resourceCulture);
+
+        public static string LblAuditActionLogLogin => ResourceManager.GetString("LblAuditActionLogLogin", resourceCulture);
+
+        public static string LblAuditActionLogLogout => ResourceManager.GetString("LblAuditActionLogLogout", resourceCulture);
+
+        public static string LblAuditActionErrorLogin => ResourceManager.GetString("LblAuditActionErrorLogin", resourceCulture);
+
+        public static string LblAuditActionLogCustomerRegistered => ResourceManager.GetString("LblAuditActionLogCustomerRegistered", resourceCulture);
+
+        public static string LblAuditActionLogCustomerUpdated => ResourceManager.GetString("LblAuditActionLogCustomerUpdated", resourceCulture);
+
+        public static string LblAuditActionLogCustomerCategoryChanged => ResourceManager.GetString("LblAuditActionLogCustomerCategoryChanged", resourceCulture);
+
+        public static string LblAuditActionLogCustomerActivated => ResourceManager.GetString("LblAuditActionLogCustomerActivated", resourceCulture);
+
+        public static string LblAuditActionLogCustomerDeactivated => ResourceManager.GetString("LblAuditActionLogCustomerDeactivated", resourceCulture);
+
+        public static string LblAuditActionErrorCustomerAccessDenied => ResourceManager.GetString("LblAuditActionErrorCustomerAccessDenied", resourceCulture);
+
+        public static string LblAuditActionErrorCustomerOperation => ResourceManager.GetString("LblAuditActionErrorCustomerOperation", resourceCulture);
+
+        public static string LblAuditActionLogCardIssued => ResourceManager.GetString("LblAuditActionLogCardIssued", resourceCulture);
+
+        public static string LblAuditActionLogCardActivated => ResourceManager.GetString("LblAuditActionLogCardActivated", resourceCulture);
+
+        public static string LblAuditActionLogCardBlocked => ResourceManager.GetString("LblAuditActionLogCardBlocked", resourceCulture);
+
+        public static string LblAuditActionLogPurchase => ResourceManager.GetString("LblAuditActionLogPurchase", resourceCulture);
+
+        public static string LblAuditActionErrorPurchaseUnauthorized => ResourceManager.GetString("LblAuditActionErrorPurchaseUnauthorized", resourceCulture);
+
+        public static string LblAuditActionErrorPurchaseForbidden => ResourceManager.GetString("LblAuditActionErrorPurchaseForbidden", resourceCulture);
+
+        public static string LblAuditActionErrorPurchaseFailed => ResourceManager.GetString("LblAuditActionErrorPurchaseFailed", resourceCulture);
+
+        public static string LblAuditActionDrinkCreated => ResourceManager.GetString("LblAuditActionDrinkCreated", resourceCulture);
+
+        public static string LblAuditActionDrinkUpdated => ResourceManager.GetString("LblAuditActionDrinkUpdated", resourceCulture);
+
+        public static string LblAuditActionDrinkActivated => ResourceManager.GetString("LblAuditActionDrinkActivated", resourceCulture);
+
+        public static string LblAuditActionDrinkDeactivated => ResourceManager.GetString("LblAuditActionDrinkDeactivated", resourceCulture);
+
+        public static string LblAuditActionAddDrinkValidationFailed => ResourceManager.GetString("LblAuditActionAddDrinkValidationFailed", resourceCulture);
+
+        public static string LblAuditActionAddDrinkFailed => ResourceManager.GetString("LblAuditActionAddDrinkFailed", resourceCulture);
+
+        public static string LblAuditActionUpdateDrinkValidationFailed => ResourceManager.GetString("LblAuditActionUpdateDrinkValidationFailed", resourceCulture);
+
+        public static string LblAuditActionUpdateDrinkFailed => ResourceManager.GetString("LblAuditActionUpdateDrinkFailed", resourceCulture);
+
+        public static string LblAuditActionSetDrinkActiveStatusFailed => ResourceManager.GetString("LblAuditActionSetDrinkActiveStatusFailed", resourceCulture);
+
+        public static string LblAuditActionGetAllDrinksUnauthorized => ResourceManager.GetString("LblAuditActionGetAllDrinksUnauthorized", resourceCulture);
+
+        public static string LblAuditActionGetAllDrinksForbidden => ResourceManager.GetString("LblAuditActionGetAllDrinksForbidden", resourceCulture);
+
+        public static string LblAuditActionGetAvailableDrinksUnauthorized => ResourceManager.GetString("LblAuditActionGetAvailableDrinksUnauthorized", resourceCulture);
+
+        public static string LblAuditActionGetDrinkByIdUnauthorized => ResourceManager.GetString("LblAuditActionGetDrinkByIdUnauthorized", resourceCulture);
+
+        public static string LblAuditActionGetDrinksByTypeUnauthorized => ResourceManager.GetString("LblAuditActionGetDrinksByTypeUnauthorized", resourceCulture);
+
+        public static string LblAuditActionSearchDrinksUnauthorized => ResourceManager.GetString("LblAuditActionSearchDrinksUnauthorized", resourceCulture);
+
+        public static string LblAuditActionAddDrinkUnauthorized => ResourceManager.GetString("LblAuditActionAddDrinkUnauthorized", resourceCulture);
+
+        public static string LblAuditActionAddDrinkForbidden => ResourceManager.GetString("LblAuditActionAddDrinkForbidden", resourceCulture);
+
+        public static string LblAuditActionUpdateDrinkUnauthorized => ResourceManager.GetString("LblAuditActionUpdateDrinkUnauthorized", resourceCulture);
+
+        public static string LblAuditActionUpdateDrinkForbidden => ResourceManager.GetString("LblAuditActionUpdateDrinkForbidden", resourceCulture);
+
+        public static string LblAuditActionSetDrinkActiveStatusUnauthorized => ResourceManager.GetString("LblAuditActionSetDrinkActiveStatusUnauthorized", resourceCulture);
+
+        public static string LblAuditActionSetDrinkActiveStatusForbidden => ResourceManager.GetString("LblAuditActionSetDrinkActiveStatusForbidden", resourceCulture);
+
+        public static string LblAuditActionLogExportJson => ResourceManager.GetString("LblAuditActionLogExportJson", resourceCulture);
+
+        public static string LblAuditActionErrorExportInvalidPath => ResourceManager.GetString("LblAuditActionErrorExportInvalidPath", resourceCulture);
+
+        public static string LblAuditActionErrorExportJson => ResourceManager.GetString("LblAuditActionErrorExportJson", resourceCulture);
+
+        public static string LblAuditActionLogImportJson => ResourceManager.GetString("LblAuditActionLogImportJson", resourceCulture);
+
+        public static string LblAuditActionErrorImportValidation => ResourceManager.GetString("LblAuditActionErrorImportValidation", resourceCulture);
+
+        public static string LblAuditActionErrorImportCancelled => ResourceManager.GetString("LblAuditActionErrorImportCancelled", resourceCulture);
+
+        public static string LblAuditActionErrorImportJson => ResourceManager.GetString("LblAuditActionErrorImportJson", resourceCulture);
+
+        public static string LblAuditActionErrorAccessDenied => ResourceManager.GetString("LblAuditActionErrorAccessDenied", resourceCulture);
+
+        public static string LblAuditGroupApplication => ResourceManager.GetString("LblAuditGroupApplication", resourceCulture);
+
+        public static string LblAuditGroupApplicationAll => ResourceManager.GetString("LblAuditGroupApplicationAll", resourceCulture);
+
+        public static string LblAuditGroupAuthentication => ResourceManager.GetString("LblAuditGroupAuthentication", resourceCulture);
+
+        public static string LblAuditGroupAuthenticationAll => ResourceManager.GetString("LblAuditGroupAuthenticationAll", resourceCulture);
+
+        public static string LblAuditGroupCustomers => ResourceManager.GetString("LblAuditGroupCustomers", resourceCulture);
+
+        public static string LblAuditGroupCustomersAll => ResourceManager.GetString("LblAuditGroupCustomersAll", resourceCulture);
+
+        public static string LblAuditGroupLoyaltyCards => ResourceManager.GetString("LblAuditGroupLoyaltyCards", resourceCulture);
+
+        public static string LblAuditGroupLoyaltyCardsAll => ResourceManager.GetString("LblAuditGroupLoyaltyCardsAll", resourceCulture);
+
+        public static string LblAuditGroupDrinks => ResourceManager.GetString("LblAuditGroupDrinks", resourceCulture);
+
+        public static string LblAuditGroupDrinksAll => ResourceManager.GetString("LblAuditGroupDrinksAll", resourceCulture);
+
+        public static string LblAuditGroupPurchases => ResourceManager.GetString("LblAuditGroupPurchases", resourceCulture);
+
+        public static string LblAuditGroupPurchasesAll => ResourceManager.GetString("LblAuditGroupPurchasesAll", resourceCulture);
+
+        public static string LblAuditGroupDataTransfer => ResourceManager.GetString("LblAuditGroupDataTransfer", resourceCulture);
+
+        public static string LblAuditGroupDataTransferAll => ResourceManager.GetString("LblAuditGroupDataTransferAll", resourceCulture);
+
+        public static string LblAuditGroupOther => ResourceManager.GetString("LblAuditGroupOther", resourceCulture);
+
+        public static string LblAuditGroupOtherAll => ResourceManager.GetString("LblAuditGroupOtherAll", resourceCulture);
     }
 }

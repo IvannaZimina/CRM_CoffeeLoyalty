@@ -78,6 +78,28 @@ public sealed class LogsViewModelTests
     }
 
     [Fact]
+    public async Task SidebarCombinesCategoriesAndActionsWithoutRepeatedReads()
+    {
+        var context = new TestContext();
+        var vm = context.ViewModel;
+        var added = Row("DrinkCreated", Day);
+        var failed = Row("AddDrinkFailed", Day);
+        var login = Row("LogLogin", Day);
+        context.All(added, failed, login);
+        await vm.LoadAsync();
+        var drinks = Group(vm, AuditActionCategory.Drinks);
+        await vm.ToggleActionAsync(drinks.AllActions);
+        Assert.Equal(new[] { added, failed }, vm.Logs.ToArray());
+        await vm.ToggleActionAsync(drinks.Errors.Single(item => item.ActionType == "AddDrinkFailed"));
+        Assert.Null(vm.CheckState(drinks.AllActions));
+        await vm.ToggleActionAsync(vm.AvailableLogTypes.Single(item => item.ActionType == "LogLogin"));
+        Assert.Equal(new[] { added, login }, vm.Logs.ToArray());
+        await vm.ToggleActionAsync(vm.AllActionsOption);
+        Assert.Equal(3, vm.Logs.Count);
+        context.Service.Verify(s => s.GetAllAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
     public async Task WholeCategoryUsesOneAuthorizedReadAndIncludesItsErrors()
     {
         var context = new TestContext();

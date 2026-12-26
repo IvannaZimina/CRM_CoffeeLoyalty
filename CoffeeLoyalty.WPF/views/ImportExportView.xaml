@@ -19,14 +19,6 @@
         <BooleanToVisibilityConverter x:Key="BooleanToVisibility" />
 
         <!-- Shared presentation for the two transfer panels. -->
-        <Style x:Key="TransferPanel" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource MilkBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource LatteBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="10" />
-            <Setter Property="Padding" Value="18" />
-        </Style>
-
         <Style x:Key="TransferTitle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="20" />
             <Setter Property="FontWeight" Value="SemiBold" />
@@ -69,7 +61,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="16" IsEnabled="{Binding CanImportExport}">
+    <Grid Margin="{StaticResource CoffeePageMargin}" IsEnabled="{Binding CanImportExport}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -89,7 +81,7 @@
                     </Grid.ColumnDefinitions>
 
                     <!-- Export panel. -->
-                    <Border Grid.Column="0" Style="{StaticResource TransferPanel}">
+                    <Border Grid.Column="0" Style="{StaticResource CoffeeCardStyle}">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -134,7 +126,7 @@
                     </Border>
 
                     <!-- Import panel. -->
-                    <Border Grid.Column="2" Style="{StaticResource TransferPanel}">
+                    <Border Grid.Column="2" Style="{StaticResource CoffeeCardStyle}">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -193,7 +185,7 @@
                 <!-- Feedback remains readable while transfer controls are disabled. -->
                 <Border x:Name="TransferFeedbackPanel" Margin="0,12,0,0">
                     <Border.Style>
-                        <Style TargetType="Border" BasedOn="{StaticResource TransferPanel}">
+                        <Style TargetType="Border" BasedOn="{StaticResource CoffeeCardStyle}">
                             <Style.Triggers>
                                 <MultiDataTrigger>
                                     <MultiDataTrigger.Conditions>

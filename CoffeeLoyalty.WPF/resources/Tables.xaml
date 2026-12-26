@@ -59,4 +59,40 @@
         <Setter Property="CornerRadius" Value="9" />
         <Setter Property="Padding" Value="0" />
     </Style>
+    <Style x:Key="CoffeeTableRowStyle" TargetType="DataGridRow">
+        <Setter Property="Background" Value="{DynamicResource MilkBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource EspressoBrush}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource CreamBrush}" />
+            </Trigger>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background" Value="{DynamicResource LatteHoverBrush}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="CoffeeTableCellStyle" TargetType="DataGridCell">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource EspressoBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DataGridCell">
+                    <Border x:Name="CellBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{DynamicResource FocusBrush}"
+                            BorderThickness="0" Padding="12,8">
+                        <ContentPresenter VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="CellBorder" Property="BorderThickness" Value="1" />
+                            <Setter TargetName="CellBorder" Property="Padding" Value="11,7" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>

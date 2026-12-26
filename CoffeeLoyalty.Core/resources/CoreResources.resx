@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <root>
-  <!-- 
-    Microsoft ResX Schema 
-    
+  <!--
+    Microsoft ResX Schema
+
     Version 2.0
-    
-    The primary goals of this format is to allow a simple XML format 
-    that is mostly human readable. The generation and parsing of the 
-    various data types are done through the TypeConverter classes 
+
+    The primary goals of this format is to allow a simple XML format
+    that is mostly human readable. The generation and parsing of the
+    various data types are done through the TypeConverter classes
     associated with the data types.
-    
+
     Example:
-    
+
     ... ado.net/XML headers & schema ...
     <resheader name="resmimetype">text/microsoft-resx</resheader>
     <resheader name="version">2.0</resheader>
@@ -26,36 +26,36 @@
         <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
         <comment>This is a comment</comment>
     </data>
-                
-    There are any number of "resheader" rows that contain simple 
+
+    There are any number of "resheader" rows that contain simple
     name/value pairs.
-    
-    Each data row contains a name, and value. The row also contains a 
-    type or mimetype. Type corresponds to a .NET class that support 
-    text/value conversion through the TypeConverter architecture. 
-    Classes that don't support this are serialized and stored with the 
+
+    Each data row contains a name, and value. The row also contains a
+    type or mimetype. Type corresponds to a .NET class that support
+    text/value conversion through the TypeConverter architecture.
+    Classes that don't support this are serialized and stored with the
     mimetype set.
-    
-    The mimetype is used for serialized objects, and tells the 
-    ResXResourceReader how to depersist the object. This is currently not 
+
+    The mimetype is used for serialized objects, and tells the
+    ResXResourceReader how to depersist the object. This is currently not
     extensible. For a given mimetype the value must be set accordingly:
-    
-    Note - application/x-microsoft.net.object.binary.base64 is the format 
-    that the ResXResourceWriter will generate, however the reader can 
+
+    Note - application/x-microsoft.net.object.binary.base64 is the format
+    that the ResXResourceWriter will generate, however the reader can
     read any of the formats listed below.
-    
+
     mimetype: application/x-microsoft.net.object.binary.base64
-    value   : The object must be serialized with 
+    value   : The object must be serialized with
             : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
             : and then encoded with base64 encoding.
-    
+
     mimetype: application/x-microsoft.net.object.soap.base64
-    value   : The object must be serialized with 
+    value   : The object must be serialized with
             : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
             : and then encoded with base64 encoding.
 
     mimetype: application/x-microsoft.net.object.bytearray.base64
-    value   : The object must be serialized into a byte array 
+    value   : The object must be serialized into a byte array
             : using a System.ComponentModel.TypeConverter
             : and then encoded with base64 encoding.
     -->
@@ -1349,5 +1349,236 @@
   </data>
   <data name="TitleAuditLogs" xml:space="preserve">
     <value>Audit logs</value>
+  </data>
+  <data name="LblAuditFilterErrors" xml:space="preserve">
+    <value>Errors</value>
+  </data>
+  <data name="MsgCardsLoading" xml:space="preserve">
+    <value>Loading cards...</value>
+  </data>
+  <data name="MsgNoLoyaltyCards" xml:space="preserve">
+    <value>No loyalty cards</value>
+  </data>
+  <data name="BtnRetryCards" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="LblAuditObjectEmployee" xml:space="preserve">
+    <value>Employee</value>
+  </data>
+  <data name="LblAuditObjectCustomer" xml:space="preserve">
+    <value>Customer</value>
+  </data>
+  <data name="LblAuditObjectLoyaltyCard" xml:space="preserve">
+    <value>Loyalty card</value>
+  </data>
+  <data name="LblAuditObjectDrink" xml:space="preserve">
+    <value>Drink</value>
+  </data>
+  <data name="LblAuditObjectPurchase" xml:space="preserve">
+    <value>Purchase</value>
+  </data>
+  <data name="LblAuditObjectLoyaltyCategory" xml:space="preserve">
+    <value>Loyalty category</value>
+  </data>
+  <data name="LblAuditObjectDataTransfer" xml:space="preserve">
+    <value>Data transfer</value>
+  </data>
+  <data name="LblAuditObjectSystem" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="TipAuditEmployee" xml:space="preserve">
+    <value>Employee ID and current role</value>
+  </data>
+  <data name="LblAuditActionLogStartup" xml:space="preserve">
+    <value>Application started</value>
+  </data>
+  <data name="LblAuditActionErrorStartup" xml:space="preserve">
+    <value>Startup failed</value>
+  </data>
+  <data name="LblAuditActionLogLogin" xml:space="preserve">
+    <value>Signed in</value>
+  </data>
+  <data name="LblAuditActionLogLogout" xml:space="preserve">
+    <value>Signed out</value>
+  </data>
+  <data name="LblAuditActionErrorLogin" xml:space="preserve">
+    <value>Sign-in failed</value>
+  </data>
+  <data name="LblAuditActionLogCustomerRegistered" xml:space="preserve">
+    <value>Customer registered</value>
+  </data>
+  <data name="LblAuditActionLogCustomerUpdated" xml:space="preserve">
+    <value>Customer updated</value>
+  </data>
+  <data name="LblAuditActionLogCustomerCategoryChanged" xml:space="preserve">
+    <value>Loyalty level changed</value>
+  </data>
+  <data name="LblAuditActionLogCustomerActivated" xml:space="preserve">
+    <value>Customer activated</value>
+  </data>
+  <data name="LblAuditActionLogCustomerDeactivated" xml:space="preserve">
+    <value>Customer deactivated</value>
+  </data>
+  <data name="LblAuditActionErrorCustomerAccessDenied" xml:space="preserve">
+    <value>Customer access denied</value>
+  </data>
+  <data name="LblAuditActionErrorCustomerOperation" xml:space="preserve">
+    <value>Customer operation failed</value>
+  </data>
+  <data name="LblAuditActionLogCardIssued" xml:space="preserve">
+    <value>Card issued</value>
+  </data>
+  <data name="LblAuditActionLogCardActivated" xml:space="preserve">
+    <value>Card activated</value>
+  </data>
+  <data name="LblAuditActionLogCardBlocked" xml:space="preserve">
+    <value>Card blocked</value>
+  </data>
+  <data name="LblAuditActionLogPurchase" xml:space="preserve">
+    <value>Purchase completed</value>
+  </data>
+  <data name="LblAuditActionErrorPurchaseUnauthorized" xml:space="preserve">
+    <value>Purchase: sign-in required</value>
+  </data>
+  <data name="LblAuditActionErrorPurchaseForbidden" xml:space="preserve">
+    <value>Purchase access denied</value>
+  </data>
+  <data name="LblAuditActionErrorPurchaseFailed" xml:space="preserve">
+    <value>Purchase failed</value>
+  </data>
+  <data name="LblAuditActionDrinkCreated" xml:space="preserve">
+    <value>Drink added</value>
+  </data>
+  <data name="LblAuditActionDrinkUpdated" xml:space="preserve">
+    <value>Drink updated</value>
+  </data>
+  <data name="LblAuditActionDrinkActivated" xml:space="preserve">
+    <value>Drink activated</value>
+  </data>
+  <data name="LblAuditActionDrinkDeactivated" xml:space="preserve">
+    <value>Drink deactivated</value>
+  </data>
+  <data name="LblAuditActionAddDrinkValidationFailed" xml:space="preserve">
+    <value>New drink validation failed</value>
+  </data>
+  <data name="LblAuditActionAddDrinkFailed" xml:space="preserve">
+    <value>Add drink failed</value>
+  </data>
+  <data name="LblAuditActionUpdateDrinkValidationFailed" xml:space="preserve">
+    <value>Drink edit validation failed</value>
+  </data>
+  <data name="LblAuditActionUpdateDrinkFailed" xml:space="preserve">
+    <value>Edit drink failed</value>
+  </data>
+  <data name="LblAuditActionSetDrinkActiveStatusFailed" xml:space="preserve">
+    <value>Drink status change failed</value>
+  </data>
+  <data name="LblAuditActionGetAllDrinksUnauthorized" xml:space="preserve">
+    <value>Catalog: sign-in required</value>
+  </data>
+  <data name="LblAuditActionGetAllDrinksForbidden" xml:space="preserve">
+    <value>Catalog access denied</value>
+  </data>
+  <data name="LblAuditActionGetAvailableDrinksUnauthorized" xml:space="preserve">
+    <value>Menu: sign-in required</value>
+  </data>
+  <data name="LblAuditActionGetDrinkByIdUnauthorized" xml:space="preserve">
+    <value>Drink lookup: sign-in required</value>
+  </data>
+  <data name="LblAuditActionGetDrinksByTypeUnauthorized" xml:space="preserve">
+    <value>Drink filter: sign-in required</value>
+  </data>
+  <data name="LblAuditActionSearchDrinksUnauthorized" xml:space="preserve">
+    <value>Drink search: sign-in required</value>
+  </data>
+  <data name="LblAuditActionAddDrinkUnauthorized" xml:space="preserve">
+    <value>Add drink: sign-in required</value>
+  </data>
+  <data name="LblAuditActionAddDrinkForbidden" xml:space="preserve">
+    <value>Add drink access denied</value>
+  </data>
+  <data name="LblAuditActionUpdateDrinkUnauthorized" xml:space="preserve">
+    <value>Edit drink: sign-in required</value>
+  </data>
+  <data name="LblAuditActionUpdateDrinkForbidden" xml:space="preserve">
+    <value>Edit drink access denied</value>
+  </data>
+  <data name="LblAuditActionSetDrinkActiveStatusUnauthorized" xml:space="preserve">
+    <value>Drink status: sign-in required</value>
+  </data>
+  <data name="LblAuditActionSetDrinkActiveStatusForbidden" xml:space="preserve">
+    <value>Drink status access denied</value>
+  </data>
+  <data name="LblAuditActionLogExportJson" xml:space="preserve">
+    <value>JSON exported</value>
+  </data>
+  <data name="LblAuditActionErrorExportInvalidPath" xml:space="preserve">
+    <value>Invalid export path</value>
+  </data>
+  <data name="LblAuditActionErrorExportJson" xml:space="preserve">
+    <value>JSON export failed</value>
+  </data>
+  <data name="LblAuditActionLogImportJson" xml:space="preserve">
+    <value>JSON imported</value>
+  </data>
+  <data name="LblAuditActionErrorImportValidation" xml:space="preserve">
+    <value>Import validation failed</value>
+  </data>
+  <data name="LblAuditActionErrorImportCancelled" xml:space="preserve">
+    <value>Import cancelled</value>
+  </data>
+  <data name="LblAuditActionErrorImportJson" xml:space="preserve">
+    <value>JSON import failed</value>
+  </data>
+  <data name="LblAuditActionErrorAccessDenied" xml:space="preserve">
+    <value>Data transfer access denied</value>
+  </data>
+  <data name="LblAuditGroupApplication" xml:space="preserve">
+    <value>Application</value>
+  </data>
+  <data name="LblAuditGroupApplicationAll" xml:space="preserve">
+    <value>All application actions</value>
+  </data>
+  <data name="LblAuditGroupAuthentication" xml:space="preserve">
+    <value>Authentication</value>
+  </data>
+  <data name="LblAuditGroupAuthenticationAll" xml:space="preserve">
+    <value>All authentication actions</value>
+  </data>
+  <data name="LblAuditGroupCustomers" xml:space="preserve">
+    <value>Customers</value>
+  </data>
+  <data name="LblAuditGroupCustomersAll" xml:space="preserve">
+    <value>All customer actions</value>
+  </data>
+  <data name="LblAuditGroupLoyaltyCards" xml:space="preserve">
+    <value>Loyalty cards</value>
+  </data>
+  <data name="LblAuditGroupLoyaltyCardsAll" xml:space="preserve">
+    <value>All loyalty card actions</value>
+  </data>
+  <data name="LblAuditGroupDrinks" xml:space="preserve">
+    <value>Drinks</value>
+  </data>
+  <data name="LblAuditGroupDrinksAll" xml:space="preserve">
+    <value>All drink actions</value>
+  </data>
+  <data name="LblAuditGroupPurchases" xml:space="preserve">
+    <value>Purchases</value>
+  </data>
+  <data name="LblAuditGroupPurchasesAll" xml:space="preserve">
+    <value>All purchase actions</value>
+  </data>
+  <data name="LblAuditGroupDataTransfer" xml:space="preserve">
+    <value>Import / Export</value>
+  </data>
+  <data name="LblAuditGroupDataTransferAll" xml:space="preserve">
+    <value>All import / export actions</value>
+  </data>
+  <data name="LblAuditGroupOther" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="LblAuditGroupOtherAll" xml:space="preserve">
+    <value>All other actions</value>
   </data>
 </root>

@@ -332,7 +332,8 @@ public sealed class CustomerService : ICustomerService
     // Blocks or unblocks a card independently of its owner's status.
     public Task<OperationResult> SetCardActiveStatusAsync(
         int cardId, bool isActive, CancellationToken cancellationToken = default) =>
-        ChangeAsync(nameof(SetCardActiveStatusAsync), "CARDS", cardId, async () =>
+        ExecuteAsync<OperationResult>(UserRole.Cashier, nameof(SetCardActiveStatusAsync), "CARDS", cardId,
+            OperationResult.Failure, async () =>
         {
             if (cardId <= 0) return Invalid();
             if (!await _cards.SetActiveStatusAsync(cardId, isActive, cancellationToken)) return NotFound();

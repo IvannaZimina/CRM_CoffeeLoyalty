@@ -21,7 +21,7 @@
     <UserControl.Resources>
 
         <BooleanToVisibilityConverter x:Key="BooleanToVisibility" />
-        <converters:LoyaltyCardPatternConverter x:Key="LoyaltyCardPatternConverter" />
+        <converters:LoyaltyCardPatternConverter x:Key="LoyaltyCardPatternConverter" Ink="{StaticResource CardWatermarkBrush}" />
 
         <!-- Loyalty card number input -->
 
@@ -204,7 +204,7 @@
 
                 <!-- Errors associated with customer lookup -->
 
-                <Border Background="#FCEDEA"
+                <Border Background="{DynamicResource LookupErrorBrush}"
                         BorderBrush="{DynamicResource ErrorBrush}"
                         BorderThickness="1"
                         CornerRadius="5"
@@ -306,7 +306,7 @@
                                         Value="True">
 
                                         <Setter Property="Background"
-                                                Value="#FCF1EE" />
+                                                Value="{DynamicResource RejectedCardBrush}" />
 
                                         <Setter Property="BorderBrush"
                                                 Value="{DynamicResource ErrorBrush}" />
@@ -359,7 +359,7 @@
                                             <Style TargetType="Border">
 
                                                 <Setter Property="Background"
-                                                        Value="#F8DDDA" />
+                                                        Value="{DynamicResource BlockedBadgeBrush}" />
 
                                                 <Style.Triggers>
 
@@ -368,7 +368,7 @@
                                                         Value="True">
 
                                                         <Setter Property="Background"
-                                                                Value="#E0EDE2" />
+                                                                Value="{DynamicResource ActiveBadgeBrush}" />
 
                                                     </DataTrigger>
 

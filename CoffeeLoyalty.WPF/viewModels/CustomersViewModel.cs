@@ -163,7 +163,8 @@ public sealed class CustomersViewModel : ViewModelBase
     public bool CanDeactivateCustomer => CanEditCustomer && SelectedCustomer?.IsActive == true;
     public bool CanActivateCustomer => CanEditCustomer && SelectedCustomer?.IsActive == false;
     public bool CanIssueCard => CanEditCustomer && SelectedCustomer?.IsActive == true;
-    private bool CanManageSelectedCard => CanEditCustomer &&
+    public bool CanChangeCardStatus => _auth.HasPermission(UserRole.Cashier);
+    private bool CanManageSelectedCard => CanRead && !IsCardsLoading && SelectedCustomer is not null &&
         SelectedCard is not null &&
         SelectedCard.CustomerId == SelectedCustomer?.Id &&
         SelectedCustomerCards.Contains(SelectedCard);
@@ -357,6 +358,7 @@ public sealed class CustomersViewModel : ViewModelBase
     private void RefreshCommands()
     {
         OnPropertyChanged(nameof(IsManager));
+        OnPropertyChanged(nameof(CanChangeCardStatus));
         OnPropertyChanged(nameof(CanEditCustomer));
         OnPropertyChanged(nameof(CanDeactivateCustomer));
         OnPropertyChanged(nameof(CanActivateCustomer));
@@ -668,7 +670,7 @@ public sealed class CustomersViewModel : ViewModelBase
     {
         var customer = SelectedCustomer;
         var card = SelectedCard;
-        if (!IsManager || customer is null || card is null ||
+        if (!CanChangeCardStatus || customer is null || card is null ||
             card.CustomerId != customer.Id || !SelectedCustomerCards.Contains(card) ||
             card.IsActive == isActive)
             return;
@@ -677,7 +679,8 @@ public sealed class CustomersViewModel : ViewModelBase
             ? CoreResources.DlgConfirmActivateCard
             : CoreResources.DlgConfirmBlockCard;
 
-        if (!_dialogs.Confirm(message, CoreResources.TitleConfirmation) || !IsManager)
+        if (!_dialogs.Confirm(message, CoreResources.TitleConfirmation) || !CanChangeCardStatus ||
+            !ReferenceEquals(customer, SelectedCustomer) || !ReferenceEquals(card, SelectedCard))
             return;
 
         // Only this card changes; other cards and the customer account remain unchanged.
