@@ -4,6 +4,9 @@
     <!-- Menu items reuse the application's coffee palette. -->
     <Style x:Key="CoffeeComboBoxItemStyle"
            TargetType="{x:Type ComboBoxItem}">
+        <Setter Property="FontFamily" Value="{DynamicResource CoffeeFontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource CoffeeBodyFontSize}" />
+
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource EspressoBrush}" />
         <Setter Property="Padding" Value="10,7" />
@@ -30,7 +33,9 @@
                                     Value="{DynamicResource CreamBrush}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource CreamBrush}" />
+                            <Setter TargetName="ItemBorder"
+                                    Property="Background"
+                                    Value="{DynamicResource CreamBrush}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="ItemBorder"
@@ -50,8 +55,9 @@
     <!-- One native ComboBox template for selection-only and editable fields. -->
     <Style x:Key="CoffeeComboBoxStyle"
            TargetType="{x:Type ComboBox}">
-        <Setter Property="FontFamily" Value="Segoe UI" />
-        <Setter Property="FontSize" Value="13" />
+
+        <Setter Property="FontFamily" Value="{DynamicResource CoffeeFontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource CoffeeBodyFontSize}" />
         <Setter Property="Foreground" Value="{DynamicResource EspressoBrush}" />
         <Setter Property="Background" Value="{DynamicResource MilkBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource LatteBrush}" />
@@ -64,8 +70,13 @@
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="ItemContainerStyle"
                 Value="{StaticResource CoffeeComboBoxItemStyle}" />
-        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
-        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility"
+                Value="Auto" />
+
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility"
+                Value="Disabled" />
+
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type ComboBox}">
@@ -84,7 +95,8 @@
                                     <ColumnDefinition Width="28" />
                                 </Grid.ColumnDefinitions>
 
-                                <ContentPresenter x:Name="SelectionPresenter" Grid.Column="0"
+                                <ContentPresenter x:Name="SelectionPresenter"
+                                                  Grid.Column="0"
                                                   Margin="{TemplateBinding Padding}"
                                                   Content="{TemplateBinding SelectionBoxItem}"
                                                   ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
@@ -96,14 +108,19 @@
                                                   RecognizesAccessKey="True" />
 
                                 <!-- ComboBox synchronizes the editable text via its native template part. -->
-                                <TextBox x:Name="PART_EditableTextBox" Grid.Column="0"
+
+                                <TextBox x:Name="PART_EditableTextBox"
+                                         Grid.Column="0"
                                          Style="{DynamicResource CoffeeEmbeddedTextBoxStyle}"
                                          Margin="{TemplateBinding Padding}"
                                          IsReadOnly="{TemplateBinding IsReadOnly}"
                                          Foreground="{TemplateBinding Foreground}"
+                                         FontFamily="{TemplateBinding FontFamily}"
+                                         FontSize="{TemplateBinding FontSize}"
                                          Visibility="Collapsed" />
 
                                 <!-- Small coffee-colored chevron. -->
+
                                 <Path Grid.Column="1"
                                       Width="10"
                                       Height="6"
@@ -169,11 +186,27 @@
 
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsEditable" Value="True">
-                            <Setter TargetName="SelectionPresenter" Property="Visibility" Value="Collapsed" />
-                            <Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible" />
-                            <Setter TargetName="DropDownToggle" Property="Width" Value="29" />
-                            <Setter TargetName="DropDownToggle" Property="HorizontalAlignment" Value="Right" />
-                            <Setter TargetName="PART_EditableTextBox" Property="Cursor" Value="IBeam" />
+
+                            <Setter TargetName="SelectionPresenter"
+                                    Property="Visibility"
+                                    Value="Collapsed" />
+
+                            <Setter TargetName="PART_EditableTextBox"
+                                    Property="Visibility"
+                                    Value="Visible" />
+
+                            <Setter TargetName="DropDownToggle"
+                                    Property="Width"
+                                    Value="29" />
+
+                            <Setter TargetName="DropDownToggle"
+                                    Property="HorizontalAlignment"
+                                    Value="Right" />
+
+                            <Setter TargetName="PART_EditableTextBox"
+                                    Property="Cursor"
+                                    Value="IBeam" />
+
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Chrome"
@@ -191,7 +224,11 @@
                                     Value="{DynamicResource FocusBrush}" />
                         </Trigger>
                         <Trigger Property="Validation.HasError" Value="True">
-                            <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource ErrorBrush}" />
+
+                            <Setter TargetName="Chrome"
+                                    Property="BorderBrush"
+                                    Value="{DynamicResource ErrorBrush}" />
+
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.5" />
@@ -204,6 +241,9 @@
         </Setter>
     </Style>
 
-    <Style TargetType="ComboBox" BasedOn="{StaticResource CoffeeComboBoxStyle}" />
+    <!-- Application-wide default ComboBox style. -->
+
+    <Style TargetType="ComboBox"
+           BasedOn="{StaticResource CoffeeComboBoxStyle}" />
 
 </ResourceDictionary>

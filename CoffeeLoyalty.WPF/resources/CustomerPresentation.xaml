@@ -9,113 +9,245 @@
              xmlns:vm="clr-namespace:CoffeeLoyalty.WPF.ViewModels"
              xmlns:lucide="http://lucide.net/wpf"
              xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
     <BooleanToVisibilityConverter x:Key="BooleanToVisibility" />
-    <Style x:Key="CustomerTableHeader" TargetType="DataGridColumnHeader"
+
+    <!-- Customer table column headers. -->
+
+    <Style x:Key="CustomerTableHeader"
+           TargetType="DataGridColumnHeader"
            BasedOn="{StaticResource CoffeeIconTableHeaderStyle}">
+
         <Setter Property="Padding" Value="12,9" />
-    </Style>
-    <Style x:Key="CustomerNameHeader" TargetType="DataGridColumnHeader"
-           BasedOn="{StaticResource CustomerTableHeader}">
-        <Setter Property="Tag" Value="UserRound" />
-    </Style>
-    <Style x:Key="CustomerCategoryHeader" TargetType="DataGridColumnHeader"
-           BasedOn="{StaticResource CustomerTableHeader}">
-        <Setter Property="Tag" Value="Layers" />
-    </Style>
-    <Style x:Key="CustomerBonusesHeader" TargetType="DataGridColumnHeader"
-           BasedOn="{StaticResource CustomerTableHeader}">
-        <Setter Property="Tag" Value="Gift" />
-    </Style>
-    <Style x:Key="CustomerStatusHeader" TargetType="DataGridColumnHeader"
-           BasedOn="{StaticResource CustomerTableHeader}">
-        <Setter Property="Tag" Value="CircleCheck" />
-    </Style>
-    <Style x:Key="CardNumberHeader" TargetType="DataGridColumnHeader"
-           BasedOn="{StaticResource CustomerTableHeader}">
-        <Setter Property="Tag" Value="Hash" />
+
     </Style>
 
+    <Style x:Key="CustomerNameHeader"
+           TargetType="DataGridColumnHeader"
+           BasedOn="{StaticResource CustomerTableHeader}">
+
+        <Setter Property="Tag" Value="UserRound" />
+
+    </Style>
+
+    <Style x:Key="CustomerCategoryHeader"
+           TargetType="DataGridColumnHeader"
+           BasedOn="{StaticResource CustomerTableHeader}">
+
+        <Setter Property="Tag" Value="Layers" />
+
+    </Style>
+
+    <Style x:Key="CustomerBonusesHeader"
+           TargetType="DataGridColumnHeader"
+           BasedOn="{StaticResource CustomerTableHeader}">
+
+        <Setter Property="Tag" Value="Gift" />
+
+    </Style>
+
+    <Style x:Key="CustomerStatusHeader"
+           TargetType="DataGridColumnHeader"
+           BasedOn="{StaticResource CustomerTableHeader}">
+
+        <Setter Property="Tag" Value="CircleCheck" />
+
+    </Style>
+
+    <Style x:Key="CardNumberHeader"
+           TargetType="DataGridColumnHeader"
+           BasedOn="{StaticResource CustomerTableHeader}">
+
+        <Setter Property="Tag" Value="Hash" />
+
+    </Style>
+
+    <!-- Shared customer and loyalty card table. -->
+
     <Style x:Key="CustomerTable" TargetType="DataGrid">
+
+        <Setter Property="FontFamily" Value="{DynamicResource CoffeeFontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource CoffeeBodyFontSize}" />
+
         <Setter Property="AutoGenerateColumns" Value="False" />
         <Setter Property="IsReadOnly" Value="True" />
         <Setter Property="CanUserAddRows" Value="False" />
         <Setter Property="CanUserDeleteRows" Value="False" />
         <Setter Property="CanUserResizeRows" Value="False" />
         <Setter Property="CanUserReorderColumns" Value="False" />
+
         <Setter Property="HeadersVisibility" Value="Column" />
         <Setter Property="GridLinesVisibility" Value="Horizontal" />
-        <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource LatteBrush}" />
-        <Setter Property="Background" Value="{DynamicResource MilkBrush}" />
+
+        <Setter Property="HorizontalGridLinesBrush"
+                Value="{DynamicResource LatteBrush}" />
+
+        <Setter Property="Background"
+                Value="{DynamicResource MilkBrush}" />
+
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="RowHeight" Value="44" />
         <Setter Property="SelectionMode" Value="Single" />
         <Setter Property="IsSynchronizedWithCurrentItem" Value="False" />
         <Setter Property="SelectionUnit" Value="FullRow" />
-        <Setter Property="ColumnHeaderStyle" Value="{StaticResource CustomerTableHeader}" />
-        <Setter Property="RowStyle" Value="{StaticResource CoffeeTableRowStyle}" />
-        <Setter Property="CellStyle" Value="{StaticResource CoffeeTableCellStyle}" />
-        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto" />
-        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+
+        <Setter Property="ColumnHeaderStyle"
+                Value="{StaticResource CustomerTableHeader}" />
+
+        <Setter Property="RowStyle"
+                Value="{StaticResource CoffeeTableRowStyle}" />
+
+        <Setter Property="CellStyle"
+                Value="{StaticResource CoffeeTableCellStyle}" />
+
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility"
+                Value="Auto" />
+
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility"
+                Value="Auto" />
+
     </Style>
+
+    <!-- Customer details labels. -->
 
     <Style x:Key="DetailLabel" TargetType="TextBlock">
+
+        <Setter Property="FontFamily" Value="{DynamicResource CoffeeFontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource CoffeeBodyFontSize}" />
         <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
-        <Setter Property="FontSize" Value="13" />
         <Setter Property="TextWrapping" Value="Wrap" />
+
     </Style>
 
+    <!-- Customer details values. -->
+
     <Style x:Key="DetailValue" TargetType="TextBlock">
+
+        <Setter Property="FontFamily" Value="{DynamicResource CoffeeFontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource CoffeeBodyFontSize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="HorizontalAlignment" Value="Right" />
         <Setter Property="TextAlignment" Value="Right" />
+
     </Style>
 
+    <!-- Customer active/inactive status. -->
+
     <DataTemplate x:Key="CustomerStatusTemplate">
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <Ellipse Width="8" Height="8" Margin="0,0,7,0" VerticalAlignment="Center">
+
+        <StackPanel Orientation="Horizontal"
+                    VerticalAlignment="Center">
+
+            <Ellipse Width="8"
+                     Height="8"
+                     Margin="0,0,7,0"
+                     VerticalAlignment="Center">
+
                 <Ellipse.Style>
+
                     <Style TargetType="Ellipse">
-                        <Setter Property="Fill" Value="{DynamicResource MutedTextBrush}" />
+
+                        <Setter Property="Fill"
+                                Value="{DynamicResource MutedTextBrush}" />
+
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                <Setter Property="Fill" Value="{DynamicResource SuccessBrush}" />
+
+                            <DataTrigger Binding="{Binding IsActive}"
+                                         Value="True">
+
+                                <Setter Property="Fill"
+                                        Value="{DynamicResource SuccessBrush}" />
+
                             </DataTrigger>
+
                         </Style.Triggers>
+
                     </Style>
+
                 </Ellipse.Style>
+
             </Ellipse>
-            <TextBlock VerticalAlignment="Center">
+
+            <TextBlock VerticalAlignment="Center"
+                       FontFamily="{DynamicResource CoffeeFontFamily}"
+                       FontSize="{DynamicResource CoffeeBodyFontSize}">
+
                 <TextBlock.Style>
+
                     <Style TargetType="TextBlock">
-                        <Setter Property="Text" Value="{x:Static res:CoreResources.StatusInactive}" />
-                        <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+
+                        <Setter Property="Text"
+                                Value="{x:Static res:CoreResources.StatusInactive}" />
+
+                        <Setter Property="Foreground"
+                                Value="{DynamicResource MutedTextBrush}" />
+
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                <Setter Property="Text" Value="{x:Static res:CoreResources.StatusActive}" />
-                                <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+
+                            <DataTrigger Binding="{Binding IsActive}"
+                                         Value="True">
+
+                                <Setter Property="Text"
+                                        Value="{x:Static res:CoreResources.StatusActive}" />
+
+                                <Setter Property="Foreground"
+                                        Value="{DynamicResource SuccessBrush}" />
+
                             </DataTrigger>
+
                         </Style.Triggers>
+
                     </Style>
+
                 </TextBlock.Style>
+
             </TextBlock>
+
         </StackPanel>
+
     </DataTemplate>
 
+    <!-- Loyalty card active/blocked status. -->
+
     <DataTemplate x:Key="CardStatusTemplate">
-        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold">
+
+        <TextBlock VerticalAlignment="Center"
+                   FontFamily="{DynamicResource CoffeeFontFamily}"
+                   FontSize="{DynamicResource CoffeeBodyFontSize}"
+                   FontWeight="SemiBold">
+
             <TextBlock.Style>
+
                 <Style TargetType="TextBlock">
-                    <Setter Property="Text" Value="{x:Static res:CoreResources.StatusBlocked}" />
-                    <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+
+                    <Setter Property="Text"
+                            Value="{x:Static res:CoreResources.StatusBlocked}" />
+
+                    <Setter Property="Foreground"
+                            Value="{DynamicResource ErrorBrush}" />
+
                     <Style.Triggers>
-                        <DataTrigger Binding="{Binding IsActive}" Value="True">
-                            <Setter Property="Text" Value="{x:Static res:CoreResources.StatusActive}" />
-                            <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+
+                        <DataTrigger Binding="{Binding IsActive}"
+                                     Value="True">
+
+                            <Setter Property="Text"
+                                    Value="{x:Static res:CoreResources.StatusActive}" />
+
+                            <Setter Property="Foreground"
+                                    Value="{DynamicResource SuccessBrush}" />
+
                         </DataTrigger>
+
                     </Style.Triggers>
+
                 </Style>
+
             </TextBlock.Style>
+
         </TextBlock>
+
     </DataTemplate>
+
 </ResourceDictionary>

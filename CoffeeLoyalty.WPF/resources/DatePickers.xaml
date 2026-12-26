@@ -4,6 +4,8 @@
 
     <!-- Native calendar buttons retain all date selection and keyboard behavior. -->
     <Style x:Key="CoffeeCalendarControlButtonStyle" TargetType="Button">
+        <Setter Property="FontFamily" Value="{DynamicResource CoffeeFontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource CoffeeBodyFontSize}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource EspressoBrush}" />
         <Setter Property="BorderBrush" Value="Transparent" />
@@ -18,7 +20,9 @@
                     <Border Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            CornerRadius="6"
+                            Padding="{TemplateBinding Padding}">
+
                         <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                           VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                           RecognizesAccessKey="True" />
@@ -28,13 +32,16 @@
         </Setter>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource CreamBrush}" />
+                <Setter Property="Background"
+                        Value="{DynamicResource CreamBrush}" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Background" Value="{DynamicResource LatteHoverBrush}" />
+                <Setter Property="Background"
+                        Value="{DynamicResource LatteHoverBrush}" />
             </Trigger>
             <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+                <Setter Property="BorderBrush"
+                        Value="{DynamicResource FocusBrush}" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.4" />
@@ -43,34 +50,44 @@
         </Style.Triggers>
     </Style>
 
-    <Style x:Key="CoffeeCalendarDayStyle" TargetType="CalendarDayButton"
+    <!-- Calendar day buttons. -->
+
+    <Style x:Key="CoffeeCalendarDayStyle"
+           TargetType="CalendarDayButton"
            BasedOn="{StaticResource CoffeeCalendarControlButtonStyle}">
         <Setter Property="Margin" Value="1" />
         <Style.Triggers>
             <Trigger Property="IsInactive" Value="True">
-                <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+                <Setter Property="Foreground"
+                        Value="{DynamicResource MutedTextBrush}" />
                 <Setter Property="Opacity" Value="0.7" />
             </Trigger>
             <Trigger Property="IsToday" Value="True">
-                <Setter Property="BorderBrush" Value="{DynamicResource CaramelBrush}" />
+                <Setter Property="BorderBrush"
+                        Value="{DynamicResource CaramelBrush}" />
                 <Setter Property="FontWeight" Value="SemiBold" />
             </Trigger>
             <Trigger Property="IsHighlighted" Value="True">
-                <Setter Property="Background" Value="{DynamicResource LatteBrush}" />
+                <Setter Property="Background"
+                        Value="{DynamicResource LatteBrush}" />
             </Trigger>
             <Trigger Property="IsSelected" Value="True">
-                <Setter Property="Background" Value="{DynamicResource CoffeePrimaryBrush}" />
-                <Setter Property="Foreground" Value="{DynamicResource MilkBrush}" />
+                <Setter Property="Background"
+                        Value="{DynamicResource CoffeePrimaryBrush}" />
+                <Setter Property="Foreground"
+                        Value="{DynamicResource MilkBrush}" />
                 <Setter Property="Opacity" Value="1" />
             </Trigger>
             <Trigger Property="IsBlackedOut" Value="True">
-                <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+                <Setter Property="Foreground"
+                        Value="{DynamicResource ErrorBrush}" />
                 <Setter Property="Background" Value="Transparent" />
                 <Setter Property="Opacity" Value="0.35" />
                 <Setter Property="Cursor" Value="Arrow" />
             </Trigger>
             <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+                <Setter Property="BorderBrush"
+                        Value="{DynamicResource FocusBrush}" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.4" />
@@ -79,35 +96,52 @@
         </Style.Triggers>
     </Style>
 
-    <Style x:Key="CoffeeCalendarPeriodStyle" TargetType="CalendarButton"
+    <!-- Calendar month and year buttons. -->
+
+    <Style x:Key="CoffeeCalendarPeriodStyle"
+           TargetType="CalendarButton"
            BasedOn="{StaticResource CoffeeCalendarControlButtonStyle}">
         <Setter Property="Margin" Value="2" />
         <Style.Triggers>
             <Trigger Property="IsInactive" Value="True">
-                <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+                <Setter Property="Foreground"
+                        Value="{DynamicResource MutedTextBrush}" />
             </Trigger>
             <Trigger Property="HasSelectedDays" Value="True">
-                <Setter Property="Background" Value="{DynamicResource LatteHoverBrush}" />
+                <Setter Property="Background"
+                        Value="{DynamicResource LatteHoverBrush}" />
                 <Setter Property="FontWeight" Value="SemiBold" />
             </Trigger>
         </Style.Triggers>
     </Style>
 
+    <!-- Calendar layout and navigation. -->
     <Style x:Key="CoffeeCalendarItemStyle" TargetType="CalendarItem">
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CalendarItem">
                     <ControlTemplate.Resources>
                         <DataTemplate x:Key="{x:Static CalendarItem.DayTitleTemplateResourceKey}">
-                            <TextBlock Text="{Binding}" FontSize="11" FontWeight="SemiBold"
+
+                            <TextBlock Text="{Binding}"
+                                       FontFamily="{DynamicResource CoffeeFontFamily}"
+                                       FontSize="{DynamicResource CoffeeBodyFontSize}"
+                                       FontWeight="SemiBold"
                                        Foreground="{DynamicResource MutedTextBrush}"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+
                         </DataTemplate>
                     </ControlTemplate.Resources>
-                    <Grid x:Name="PART_Root" MinWidth="250">
+
+                    <Grid x:Name="PART_Root" MinWidth="320">
+
                         <Border Background="{DynamicResource MilkBrush}"
                                 BorderBrush="{DynamicResource LatteBrush}"
-                                BorderThickness="1" CornerRadius="9" Padding="6">
+                                BorderThickness="1"
+                                CornerRadius="9"
+                                Padding="6">
+
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="34" />
@@ -119,22 +153,46 @@
                                     <ColumnDefinition Width="30" />
                                 </Grid.ColumnDefinitions>
 
+                                <!-- Previous period. -->
                                 <Button x:Name="PART_PreviousButton"
                                         Style="{StaticResource CoffeeCalendarControlButtonStyle}">
-                                    <Path Data="M 7,0 L 1,5 L 7,10" Stroke="{DynamicResource CoffeePrimaryBrush}"
-                                          StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+
+                                    <Path Data="M 7,0 L 1,5 L 7,10"
+                                          Stroke="{DynamicResource CoffeePrimaryBrush}"
+                                          StrokeThickness="1.7"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round" />
+
                                 </Button>
-                                <Button x:Name="PART_HeaderButton" Grid.Column="1"
+
+                                <!-- Current month or year. -->
+
+                                <Button x:Name="PART_HeaderButton"
+                                        Grid.Column="1"
+                                        FontSize="{DynamicResource CoffeeSubheadingFontSize}"
                                         FontWeight="SemiBold"
                                         Style="{StaticResource CoffeeCalendarControlButtonStyle}" />
-                                <Button x:Name="PART_NextButton" Grid.Column="2"
+
+                                <!-- Next period. -->
+
+                                <Button x:Name="PART_NextButton"
+                                        Grid.Column="2"
                                         Style="{StaticResource CoffeeCalendarControlButtonStyle}">
-                                    <Path Data="M 1,0 L 7,5 L 1,10" Stroke="{DynamicResource CoffeePrimaryBrush}"
-                                          StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+
+                                    <Path Data="M 1,0 L 7,5 L 1,10"
+                                          Stroke="{DynamicResource CoffeePrimaryBrush}"
+                                          StrokeThickness="1.7"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round" />
+
                                 </Button>
 
                                 <!-- CalendarItem populates these grids with native, interactive buttons. -->
-                                <Grid x:Name="PART_MonthView" Grid.Row="1" Grid.ColumnSpan="3">
+
+                                <Grid x:Name="PART_MonthView"
+                                      Grid.Row="1"
+                                      Grid.ColumnSpan="3">
+
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="*" />
@@ -145,7 +203,7 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <Grid.RowDefinitions>
-                                        <RowDefinition Height="23" />
+                                        <RowDefinition Height="26" />
                                         <RowDefinition Height="32" />
                                         <RowDefinition Height="32" />
                                         <RowDefinition Height="32" />
@@ -154,7 +212,12 @@
                                         <RowDefinition Height="32" />
                                     </Grid.RowDefinitions>
                                 </Grid>
-                                <Grid x:Name="PART_YearView" Grid.Row="1" Grid.ColumnSpan="3" Visibility="Hidden">
+
+                                <Grid x:Name="PART_YearView"
+                                      Grid.Row="1"
+                                      Grid.ColumnSpan="3"
+                                      Visibility="Hidden">
+
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="*" />
@@ -169,23 +232,45 @@
                                 </Grid>
                             </Grid>
                         </Border>
-                        <Border x:Name="PART_DisabledVisual" Background="{DynamicResource CreamBrush}"
-                                CornerRadius="9" Opacity="0.45" IsHitTestVisible="False"
+
+                        <Border x:Name="PART_DisabledVisual"
+                                Background="{DynamicResource CreamBrush}"
+                                CornerRadius="9"
+                                Opacity="0.45"
+                                IsHitTestVisible="False"
                                 Visibility="Collapsed" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <DataTrigger Binding="{Binding DisplayMode, RelativeSource={RelativeSource AncestorType={x:Type Calendar}}}"
                                      Value="Year">
-                            <Setter TargetName="PART_MonthView" Property="Visibility" Value="Hidden" />
-                            <Setter TargetName="PART_YearView" Property="Visibility" Value="Visible" />
+
+                            <Setter TargetName="PART_MonthView"
+                                    Property="Visibility"
+                                    Value="Hidden" />
+
+                            <Setter TargetName="PART_YearView"
+                                    Property="Visibility"
+                                    Value="Visible" />
+
                         </DataTrigger>
                         <DataTrigger Binding="{Binding DisplayMode, RelativeSource={RelativeSource AncestorType={x:Type Calendar}}}"
                                      Value="Decade">
-                            <Setter TargetName="PART_MonthView" Property="Visibility" Value="Hidden" />
-                            <Setter TargetName="PART_YearView" Property="Visibility" Value="Visible" />
+
+                            <Setter TargetName="PART_MonthView"
+                                    Property="Visibility"
+                                    Value="Hidden" />
+
+                            <Setter TargetName="PART_YearView"
+                                    Property="Visibility"
+                                    Value="Visible" />
+
                         </DataTrigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="PART_DisabledVisual" Property="Visibility" Value="Visible" />
+
+                            <Setter TargetName="PART_DisabledVisual"
+                                    Property="Visibility"
+                                    Value="Visible" />
+
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -193,25 +278,42 @@
         </Setter>
     </Style>
 
+    <!-- Shared calendar style. -->
     <Style x:Key="CoffeeCalendarStyle" TargetType="Calendar">
+        <Setter Property="FontFamily" Value="{DynamicResource CoffeeFontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource CoffeeBodyFontSize}" />
         <Setter Property="Background" Value="{DynamicResource MilkBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource EspressoBrush}" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="CalendarItemStyle" Value="{StaticResource CoffeeCalendarItemStyle}" />
-        <Setter Property="CalendarDayButtonStyle" Value="{StaticResource CoffeeCalendarDayStyle}" />
-        <Setter Property="CalendarButtonStyle" Value="{StaticResource CoffeeCalendarPeriodStyle}" />
+
+        <Setter Property="CalendarItemStyle"
+                Value="{StaticResource CoffeeCalendarItemStyle}" />
+
+        <Setter Property="CalendarDayButtonStyle"
+                Value="{StaticResource CoffeeCalendarDayStyle}" />
+
+        <Setter Property="CalendarButtonStyle"
+                Value="{StaticResource CoffeeCalendarPeriodStyle}" />
+
     </Style>
-    <Style TargetType="Calendar" BasedOn="{StaticResource CoffeeCalendarStyle}" />
+
+    <Style TargetType="Calendar"
+           BasedOn="{StaticResource CoffeeCalendarStyle}" />
 
     <!-- Keep the native DatePickerTextBox watermark and parse/validation behavior. -->
     <Style x:Key="CoffeeDatePickerStyle" TargetType="DatePicker">
+        <Setter Property="FontFamily" Value="{DynamicResource CoffeeFontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource CoffeeBodyFontSize}" />
         <Setter Property="Background" Value="{DynamicResource MilkBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource EspressoBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource LatteBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="7,0" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="CalendarStyle" Value="{StaticResource CoffeeCalendarStyle}" />
+
+        <Setter Property="CalendarStyle"
+                Value="{StaticResource CoffeeCalendarStyle}" />
+
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="DatePicker">
@@ -229,37 +331,72 @@
                                 <DatePickerTextBox x:Name="PART_TextBox"
                                                    Background="Transparent"
                                                    Foreground="{TemplateBinding Foreground}"
+                                                   FontFamily="{TemplateBinding FontFamily}"
+                                                   FontSize="{TemplateBinding FontSize}"
                                                    BorderThickness="0"
                                                    Margin="{TemplateBinding Padding}"
                                                    VerticalContentAlignment="Center" />
-                                <Button x:Name="PART_Button" Grid.Column="1" Margin="2"
+
+                                <Button x:Name="PART_Button"
+                                        Grid.Column="1"
+                                        Margin="2"
                                         Style="{StaticResource CoffeeCalendarControlButtonStyle}"
-                                        Focusable="False" IsTabStop="False">
-                                    <lucide:LucideIcon Kind="CalendarDays" Size="16"
+                                        Focusable="False"
+                                        IsTabStop="False">
+
+                                    <lucide:LucideIcon Kind="CalendarDays"
+                                                       Size="16"
                                                        Stroke="{DynamicResource CoffeePrimaryBrush}" />
                                 </Button>
                             </Grid>
                         </Border>
-                        <Popup x:Name="PART_Popup" Placement="Bottom"
+
+                        <Popup x:Name="PART_Popup"
+                               Placement="Bottom"
                                PlacementTarget="{Binding ElementName=PART_Root}"
-                               VerticalOffset="3" AllowsTransparency="True"
-                               StaysOpen="False" Focusable="False" />
+                               VerticalOffset="3"
+                               AllowsTransparency="True"
+                               StaysOpen="False"
+                               Focusable="False" />
+
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="DateChrome" Property="BorderBrush" Value="{DynamicResource CaramelBrush}" />
+
+                            <Setter TargetName="DateChrome"
+                                    Property="BorderBrush"
+                                    Value="{DynamicResource CaramelBrush}" />
+
                         </Trigger>
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                            <Setter TargetName="DateChrome" Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+
+                            <Setter TargetName="DateChrome"
+                                    Property="BorderBrush"
+                                    Value="{DynamicResource FocusBrush}" />
+
                         </Trigger>
                         <Trigger Property="IsDropDownOpen" Value="True">
-                            <Setter TargetName="DateChrome" Property="BorderBrush" Value="{DynamicResource FocusBrush}" />
+
+                            <Setter TargetName="DateChrome"
+                                    Property="BorderBrush"
+                                    Value="{DynamicResource FocusBrush}" />
+
                         </Trigger>
                         <Trigger Property="Validation.HasError" Value="True">
-                            <Setter TargetName="DateChrome" Property="BorderBrush" Value="{DynamicResource ErrorBrush}" />
+
+                            <Setter TargetName="DateChrome"
+                                    Property="BorderBrush"
+                                    Value="{DynamicResource ErrorBrush}" />
+
                         </Trigger>
-                        <DataTrigger Binding="{Binding (Validation.HasError), ElementName=PART_TextBox}" Value="True">
-                            <Setter TargetName="DateChrome" Property="BorderBrush" Value="{DynamicResource ErrorBrush}" />
+
+                        <DataTrigger Binding="{Binding (Validation.HasError), ElementName=PART_TextBox}"
+                                     Value="True">
+
+                            <Setter TargetName="DateChrome"
+                                    Property="BorderBrush"
+                                    Value="{DynamicResource ErrorBrush}" />
+
                         </DataTrigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.6" />
@@ -269,5 +406,8 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <Style TargetType="DatePicker" BasedOn="{StaticResource CoffeeDatePickerStyle}" />
+
+    <Style TargetType="DatePicker"
+           BasedOn="{StaticResource CoffeeDatePickerStyle}" />
+
 </ResourceDictionary>
