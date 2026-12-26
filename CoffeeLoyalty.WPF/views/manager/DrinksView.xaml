@@ -78,36 +78,25 @@
         <!-- DATAGRID HEADER STYLE                      -->
         <!-- ========================================== -->
 
-        <Style x:Key="DrinkColumnHeaderStyle"
-               TargetType="DataGridColumnHeader">
-
-            <Setter Property="Background"
-                    Value="{DynamicResource LatteBrush}" />
-
-            <Setter Property="Foreground"
-                    Value="{DynamicResource EspressoBrush}" />
-
-            <Setter Property="FontSize"
-                    Value="13" />
-
-            <Setter Property="FontWeight"
-                    Value="SemiBold" />
-
-            <Setter Property="Height"
-                    Value="38" />
-
-            <Setter Property="Padding"
-                    Value="12,0" />
-
-            <Setter Property="VerticalContentAlignment"
-                    Value="Center" />
-
-            <Setter Property="BorderBrush"
-                    Value="{DynamicResource LatteHoverBrush}" />
-
-            <Setter Property="BorderThickness"
-                    Value="0,0,0,1" />
-
+        <Style x:Key="DrinkColumnHeaderStyle" TargetType="DataGridColumnHeader"
+               BasedOn="{StaticResource CoffeeIconTableHeaderStyle}">
+            <Setter Property="Padding" Value="12,9" />
+        </Style>
+        <Style x:Key="DrinkNameHeader" TargetType="DataGridColumnHeader"
+               BasedOn="{StaticResource DrinkColumnHeaderStyle}">
+            <Setter Property="Tag" Value="Coffee" />
+        </Style>
+        <Style x:Key="DrinkTypeHeader" TargetType="DataGridColumnHeader"
+               BasedOn="{StaticResource DrinkColumnHeaderStyle}">
+            <Setter Property="Tag" Value="Layers" />
+        </Style>
+        <Style x:Key="DrinkPriceHeader" TargetType="DataGridColumnHeader"
+               BasedOn="{StaticResource DrinkColumnHeaderStyle}">
+            <Setter Property="Tag" Value="Euro" />
+        </Style>
+        <Style x:Key="DrinkStatusHeader" TargetType="DataGridColumnHeader"
+               BasedOn="{StaticResource DrinkColumnHeaderStyle}">
+            <Setter Property="Tag" Value="CircleCheck" />
         </Style>
 
         <!-- ========================================== -->
@@ -501,6 +490,7 @@
 
                         <DataGridTemplateColumn
                             Header="{x:Static res:CoreResources.LblDrink}"
+                            HeaderStyle="{StaticResource DrinkNameHeader}"
                             Width="2.2*"
                             MinWidth="190">
 
@@ -556,6 +546,7 @@
 
                         <DataGridTemplateColumn
                             Header="{x:Static res:CoreResources.LblType}"
+                            HeaderStyle="{StaticResource DrinkTypeHeader}"
                             Width="1.1*"
                             MinWidth="95">
 
@@ -581,6 +572,7 @@
 
                         <DataGridTemplateColumn
                             Header="{x:Static res:CoreResources.LblPrice}"
+                            HeaderStyle="{StaticResource DrinkPriceHeader}"
                             Width="110">
 
                             <DataGridTemplateColumn.CellTemplate>
@@ -605,6 +597,7 @@
 
                         <DataGridTemplateColumn
                             Header="{x:Static res:CoreResources.LblStatus}"
+                            HeaderStyle="{StaticResource DrinkStatusHeader}"
                             Width="140">
 
                             <DataGridTemplateColumn.CellTemplate>

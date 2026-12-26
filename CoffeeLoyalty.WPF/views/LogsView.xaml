@@ -140,7 +140,7 @@
         </Grid.RowDefinitions>
 
         <views:SectionHeader Grid.Row="0" Margin="0,0,0,14"
-                             SectionTitle="{x:Static res:CoreResources.TitleLogs}" />
+                             SectionTitle="{x:Static res:CoreResources.TitleAuditLogs}" />
 
         <Border Grid.Row="1" Background="{DynamicResource MilkBrush}"
                 BorderBrush="{DynamicResource LatteBrush}" BorderThickness="1"

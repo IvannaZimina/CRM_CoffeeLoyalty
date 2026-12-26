@@ -1297,9 +1297,57 @@
     <value>Only active customers with an active loyalty card. Walk-in purchases do not earn or redeem bonuses.</value>
   </data>
   <data name="SettingsCategoriesValue" xml:space="preserve">
-    <value>All tiers earn points at the same rate. Automatic upgrades are off.&#10;Planned tiers by total spending across purchases:&#10;Basic (General): below €50&#10;Silver: €50 to €100 inclusive&#10;Gold: above €100</value>
+    <value>All tiers earn points at the same rate. Automatic upgrades are off.</value>
   </data>
   <data name="HintSettingsReadOnly" xml:space="preserve">
     <value>These rules are defined in the current application version and are not editable here.</value>
+  </data>
+  <data name="SettingsAccrualHighlight" xml:space="preserve">
+    <value>{0:0.##} points / €1</value>
+  </data>
+  <data name="SettingsRedemptionHighlight" xml:space="preserve">
+    <value>€{0:0.00} / point</value>
+  </data>
+  <data name="SettingsAccrualDescription" xml:space="preserve">
+    <value>Per euro paid, rounded down to whole points.</value>
+  </data>
+  <data name="SettingsRedemptionDescription" xml:space="preserve">
+    <value>Limited by the available balance and purchase amount.</value>
+  </data>
+  <data name="TitleSettingsPlannedTiers" xml:space="preserve">
+    <value>Planned loyalty tiers</value>
+  </data>
+  <data name="SettingsPlannedTiersHint" xml:space="preserve">
+    <value>Based on total spending across purchases.</value>
+  </data>
+  <data name="SettingsBasicTierName" xml:space="preserve">
+    <value>Basic (General)</value>
+  </data>
+  <data name="SettingsBasicTierThreshold" xml:space="preserve">
+    <value>Below €50</value>
+  </data>
+  <data name="SettingsSilverTierName" xml:space="preserve">
+    <value>Silver</value>
+  </data>
+  <data name="SettingsSilverTierThreshold" xml:space="preserve">
+    <value>€50 – €100 inclusive</value>
+  </data>
+  <data name="SettingsGoldTierName" xml:space="preserve">
+    <value>Gold</value>
+  </data>
+  <data name="SettingsGoldTierThreshold" xml:space="preserve">
+    <value>Above €100</value>
+  </data>
+  <data name="SettingsTierUpgradeStatus" xml:space="preserve">
+    <value>Automatic upgrades disabled</value>
+  </data>
+  <data name="SettingsTierRateNote" xml:space="preserve">
+    <value>All tiers currently earn points at the same rate.</value>
+  </data>
+  <data name="TitleWelcomeBack" xml:space="preserve">
+    <value>Welcome back</value>
+  </data>
+  <data name="TitleAuditLogs" xml:space="preserve">
+    <value>Audit logs</value>
   </data>
 </root>

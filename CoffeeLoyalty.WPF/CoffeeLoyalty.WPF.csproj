@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Remove="assets\fonts\CormorantGaramond\CormorantGaramond-SemiBoldItalic.ttf" />
     <None Remove="assets\images\branding\logo_coffee_cup.png" />
     <None Remove="assets\images\drinks\americano.png" />
     <None Remove="assets\images\drinks\cappuccino.png" />
@@ -29,6 +30,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Resource Include="assets\fonts\CormorantGaramond\CormorantGaramond-SemiBoldItalic.ttf" />
+    <None Update="assets\fonts\CormorantGaramond\OFL.txt"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Resource Include="assets\images\branding\logo_coffee_cup.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Resource>

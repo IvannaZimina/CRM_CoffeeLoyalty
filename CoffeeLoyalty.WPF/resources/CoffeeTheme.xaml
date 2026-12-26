@@ -14,5 +14,6 @@
         <ResourceDictionary Source="ToolTips.xaml" />
         <ResourceDictionary Source="AuditLogPresentation.xaml" />
         <ResourceDictionary Source="LoyaltyTierBadge.xaml" />
+        <ResourceDictionary Source="Typography.xaml" />
     </ResourceDictionary.MergedDictionaries>
 </ResourceDictionary>

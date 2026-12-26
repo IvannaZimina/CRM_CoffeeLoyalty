@@ -3431,6 +3431,102 @@ namespace CoffeeLoyalty.Core.resources {
             }
         }
 
+        public static string SettingsAccrualHighlight {
+            get {
+                return ResourceManager.GetString("SettingsAccrualHighlight", resourceCulture);
+            }
+        }
+
+        public static string SettingsRedemptionHighlight {
+            get {
+                return ResourceManager.GetString("SettingsRedemptionHighlight", resourceCulture);
+            }
+        }
+
+        public static string SettingsAccrualDescription {
+            get {
+                return ResourceManager.GetString("SettingsAccrualDescription", resourceCulture);
+            }
+        }
+
+        public static string SettingsRedemptionDescription {
+            get {
+                return ResourceManager.GetString("SettingsRedemptionDescription", resourceCulture);
+            }
+        }
+
+        public static string TitleSettingsPlannedTiers {
+            get {
+                return ResourceManager.GetString("TitleSettingsPlannedTiers", resourceCulture);
+            }
+        }
+
+        public static string SettingsPlannedTiersHint {
+            get {
+                return ResourceManager.GetString("SettingsPlannedTiersHint", resourceCulture);
+            }
+        }
+
+        public static string SettingsBasicTierName {
+            get {
+                return ResourceManager.GetString("SettingsBasicTierName", resourceCulture);
+            }
+        }
+
+        public static string SettingsBasicTierThreshold {
+            get {
+                return ResourceManager.GetString("SettingsBasicTierThreshold", resourceCulture);
+            }
+        }
+
+        public static string SettingsSilverTierName {
+            get {
+                return ResourceManager.GetString("SettingsSilverTierName", resourceCulture);
+            }
+        }
+
+        public static string SettingsSilverTierThreshold {
+            get {
+                return ResourceManager.GetString("SettingsSilverTierThreshold", resourceCulture);
+            }
+        }
+
+        public static string SettingsGoldTierName {
+            get {
+                return ResourceManager.GetString("SettingsGoldTierName", resourceCulture);
+            }
+        }
+
+        public static string SettingsGoldTierThreshold {
+            get {
+                return ResourceManager.GetString("SettingsGoldTierThreshold", resourceCulture);
+            }
+        }
+
+        public static string SettingsTierUpgradeStatus {
+            get {
+                return ResourceManager.GetString("SettingsTierUpgradeStatus", resourceCulture);
+            }
+        }
+
+        public static string SettingsTierRateNote {
+            get {
+                return ResourceManager.GetString("SettingsTierRateNote", resourceCulture);
+            }
+        }
+
+        public static string TitleWelcomeBack {
+            get {
+                return ResourceManager.GetString("TitleWelcomeBack", resourceCulture);
+            }
+        }
+
+        public static string TitleAuditLogs {
+            get {
+                return ResourceManager.GetString("TitleAuditLogs", resourceCulture);
+            }
+        }
+
         public static string HintSettingsReadOnly {
             get {
                 return ResourceManager.GetString("HintSettingsReadOnly", resourceCulture);

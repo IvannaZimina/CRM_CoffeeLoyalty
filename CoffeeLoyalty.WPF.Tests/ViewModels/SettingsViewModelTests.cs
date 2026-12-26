@@ -50,27 +50,35 @@ public sealed class SettingsViewModelTests
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("et-EE");
             var vm = new SettingsViewModel(CreateAuth(CreateEmployee(UserRole.Manager)).Object);
             var english = CultureInfo.GetCultureInfo("en-GB");
-            Assert.Equal<SettingsInfoRow>(new SettingsInfoRow[]
+            Assert.Equal<SettingsBonusRule>(new SettingsBonusRule[]
             {
-                new(CoreResources.LblSettingsAccrual, string.Format(english, CoreResources.SettingsAccrualValue,
-                    BonusCalculationHelper.PointsPerEuro)),
-                new(CoreResources.LblSettingsRedemption, string.Format(english, CoreResources.SettingsRedemptionValue,
-                    BonusCalculationHelper.EuroDiscountPerBonusPoint)),
-                new(CoreResources.LblSettingsEligibility, CoreResources.SettingsEligibilityValue),
-                new(CoreResources.LblSettingsCategories, CoreResources.SettingsCategoriesValue)
+                new(CoreResources.LblSettingsAccrual, string.Format(english, CoreResources.SettingsAccrualHighlight,
+                    BonusCalculationHelper.PointsPerEuro), CoreResources.SettingsAccrualDescription),
+                new(CoreResources.LblSettingsRedemption, string.Format(english, CoreResources.SettingsRedemptionHighlight,
+                    BonusCalculationHelper.EuroDiscountPerBonusPoint), CoreResources.SettingsRedemptionDescription)
             }, vm.LoyaltyDetails);
-            var tiers = vm.LoyaltyDetails[3].Value;
-            Assert.Contains("Automatic upgrades are off", tiers);
-            Assert.Contains("Basic (General): below €50", tiers);
-            Assert.Contains("Silver: €50 to €100 inclusive", tiers);
-            Assert.Contains("Gold: above €100", tiers);
+            Assert.Equal(CoreResources.SettingsEligibilityValue, vm.LoyaltyEligibility);
             Assert.Contains(BonusCalculationHelper.EuroDiscountPerBonusPoint.ToString("0.00", english),
-                vm.LoyaltyDetails[1].Value);
+                vm.LoyaltyDetails[1].Highlight);
         }
         finally
         {
             CultureInfo.CurrentCulture = savedCulture;
         }
+    }
+
+    [Fact]
+    public void PlannedTiersStaySeparateFromCurrentRules()
+    {
+        var vm = new SettingsViewModel(CreateAuth(CreateEmployee(UserRole.Manager)).Object);
+        Assert.Equal<SettingsPlannedTier>(new[]
+        {
+            new SettingsPlannedTier("Basic (General)", "Below €50"),
+            new SettingsPlannedTier("Silver", "€50 – €100 inclusive"),
+            new SettingsPlannedTier("Gold", "Above €100")
+        }, vm.PlannedTiers);
+        Assert.Equal("Automatic upgrades disabled", CoreResources.SettingsTierUpgradeStatus);
+        Assert.Equal("All tiers currently earn points at the same rate.", CoreResources.SettingsTierRateNote);
     }
 
     [Theory]
@@ -89,6 +97,8 @@ public sealed class SettingsViewModelTests
         Assert.Empty(vm.SessionDetails);
         Assert.Empty(vm.ApplicationDetails);
         Assert.Empty(vm.LoyaltyDetails);
+        Assert.Empty(vm.PlannedTiers);
+        Assert.Empty(vm.LoyaltyEligibility);
     }
 
     [Fact]
@@ -99,6 +109,8 @@ public sealed class SettingsViewModelTests
         Assert.Empty(vm.SessionDetails);
         Assert.Empty(vm.ApplicationDetails);
         Assert.Empty(vm.LoyaltyDetails);
+        Assert.Empty(vm.PlannedTiers);
+        Assert.Empty(vm.LoyaltyEligibility);
     }
 
     [Fact]
@@ -121,10 +133,14 @@ public sealed class SettingsViewModelTests
         Assert.Empty(vm.SessionDetails);
         Assert.Empty(vm.ApplicationDetails);
         Assert.Empty(vm.LoyaltyDetails);
+        Assert.Empty(vm.PlannedTiers);
+        Assert.Empty(vm.LoyaltyEligibility);
         Assert.Contains(nameof(SettingsViewModel.CanViewSettings), changes);
         Assert.Contains(nameof(SettingsViewModel.SessionDetails), changes);
         Assert.Contains(nameof(SettingsViewModel.ApplicationDetails), changes);
         Assert.Contains(nameof(SettingsViewModel.LoyaltyDetails), changes);
+        Assert.Contains(nameof(SettingsViewModel.LoyaltyEligibility), changes);
+        Assert.Contains(nameof(SettingsViewModel.PlannedTiers), changes);
 
         actor = new Employee("another_manager", UserRole.Manager, "not_a_real_password", true) { Id = 2 };
         vm.RefreshPermissions();

@@ -11,6 +11,9 @@ namespace CoffeeLoyalty.WPF.ViewModels;
 
 public sealed record SettingsInfoRow(string Label, string Value);
 
+public sealed record SettingsBonusRule(string Label, string Highlight, string Description);
+public sealed record SettingsPlannedTier(string Name, string Spending);
+
 // Displays actual session and application information without modifying Core rules.
 public sealed class SettingsViewModel : ViewModelBase
 {
@@ -48,19 +51,30 @@ public sealed class SettingsViewModel : ViewModelBase
                 new(CoreResources.LblSettingsVersion, typeof(SettingsViewModel).Assembly.GetName().Version?.ToString() ?? string.Empty)
             };
 
-    public IReadOnlyList<SettingsInfoRow> LoyaltyDetails =>
+    public IReadOnlyList<SettingsBonusRule> LoyaltyDetails =>
         !CanViewSettings
-            ? Array.Empty<SettingsInfoRow>()
-            : new SettingsInfoRow[]
+            ? Array.Empty<SettingsBonusRule>()
+            : new SettingsBonusRule[]
             {
                 new(CoreResources.LblSettingsAccrual, string.Format(
-                    CultureInfo.GetCultureInfo("en-GB"), CoreResources.SettingsAccrualValue,
-                    BonusCalculationHelper.PointsPerEuro)),
+                    CultureInfo.GetCultureInfo("en-GB"), CoreResources.SettingsAccrualHighlight,
+                    BonusCalculationHelper.PointsPerEuro), CoreResources.SettingsAccrualDescription),
                 new(CoreResources.LblSettingsRedemption, string.Format(
-                    CultureInfo.GetCultureInfo("en-GB"), CoreResources.SettingsRedemptionValue,
-                    BonusCalculationHelper.EuroDiscountPerBonusPoint)),
-                new(CoreResources.LblSettingsEligibility, CoreResources.SettingsEligibilityValue),
-                new(CoreResources.LblSettingsCategories, CoreResources.SettingsCategoriesValue)
+                    CultureInfo.GetCultureInfo("en-GB"), CoreResources.SettingsRedemptionHighlight,
+                    BonusCalculationHelper.EuroDiscountPerBonusPoint), CoreResources.SettingsRedemptionDescription)
+            };
+
+    public string LoyaltyEligibility => CanViewSettings ? CoreResources.SettingsEligibilityValue : string.Empty;
+
+    // These are documented future thresholds, not active progression rules.
+    public IReadOnlyList<SettingsPlannedTier> PlannedTiers =>
+        !CanViewSettings
+            ? Array.Empty<SettingsPlannedTier>()
+            : new SettingsPlannedTier[]
+            {
+                new(CoreResources.SettingsBasicTierName, CoreResources.SettingsBasicTierThreshold),
+                new(CoreResources.SettingsSilverTierName, CoreResources.SettingsSilverTierThreshold),
+                new(CoreResources.SettingsGoldTierName, CoreResources.SettingsGoldTierThreshold)
             };
 
     // Called at section activation and when the employee session is cleared.
@@ -70,6 +84,8 @@ public sealed class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(SessionDetails));
         OnPropertyChanged(nameof(ApplicationDetails));
         OnPropertyChanged(nameof(LoyaltyDetails));
+        OnPropertyChanged(nameof(LoyaltyEligibility));
+        OnPropertyChanged(nameof(PlannedTiers));
     }
 
     private Employee? GetAuthorizedEmployee()

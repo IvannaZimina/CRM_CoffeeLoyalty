@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:views="clr-namespace:CoffeeLoyalty.WPF.Views"
         xmlns:res="clr-namespace:CoffeeLoyalty.Core.resources;assembly=CoffeeLoyalty.Core"
         xmlns:vm="clr-namespace:CoffeeLoyalty.WPF.ViewModels"
         xmlns:conv="clr-namespace:CoffeeLoyalty.WPF.Converters"
@@ -128,10 +129,8 @@
             <StackPanel Grid.Column="1"
                         VerticalAlignment="Center">
 
-                <TextBlock Text="{x:Static res:CoreResources.TitlePurchaseSuccess}"
-                           FontSize="23"
-                           FontWeight="Bold"
-                           TextWrapping="Wrap" />
+                <views:AccentTitle Title="{x:Static res:CoreResources.TitlePurchaseSuccess}"
+                                   Style="{StaticResource CoffeeHeadingStyle}" FontSize="26" />
 
                 <TextBlock Text="{Binding PurchaseId,
                                           StringFormat={x:Static res:CoreResources.LblPurchaseReference}}"

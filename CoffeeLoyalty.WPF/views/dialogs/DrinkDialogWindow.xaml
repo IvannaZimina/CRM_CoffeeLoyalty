@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:views="clr-namespace:CoffeeLoyalty.WPF.Views"
         xmlns:res="clr-namespace:CoffeeLoyalty.Core.resources;assembly=CoffeeLoyalty.Core"
         xmlns:vm="clr-namespace:CoffeeLoyalty.WPF.ViewModels"
         xmlns:conv="clr-namespace:CoffeeLoyalty.WPF.Converters"
@@ -120,10 +121,8 @@
 
             </Border>
 
-            <TextBlock Text="{Binding Title}"
-                       FontSize="24"
-                       FontWeight="SemiBold"
-                       VerticalAlignment="Center" />
+            <views:AccentTitle Title="{Binding Title}" Style="{StaticResource CoffeeHeadingStyle}"
+                               FontSize="26" VerticalAlignment="Center" />
 
         </StackPanel>
 
