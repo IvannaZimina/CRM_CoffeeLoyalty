@@ -6,6 +6,7 @@ using CoffeeLoyalty.Core.Interfaces.Repositories;
 using CoffeeLoyalty.Core.Interfaces.Services;
 using CoffeeLoyalty.Core.Models;
 using CoffeeLoyalty.Core.resources;
+using System.Collections.Frozen;
 using System.Diagnostics;
 using System.Globalization;
 
@@ -56,6 +57,16 @@ public sealed class CustomerService : ICustomerService
             OperationResult<IReadOnlyList<Customer>>.Success(
                 (await _customers.GetAllAsync(cancellationToken)).Where(c => c.IsActive).ToList().AsReadOnly()), cancellationToken);
 
+    // Keep the lookup read-only and expose neither rates nor mutable category entities.
+    public Task<OperationResult<IReadOnlyDictionary<int, string>>> GetCategoryNamesAsync(
+        CancellationToken cancellationToken = default) =>
+        ReadAsync<IReadOnlyDictionary<int, string>>(nameof(GetCategoryNamesAsync), async () =>
+        {
+            var categories = await _categories.GetAllAsync(cancellationToken);
+            var names = categories.ToFrozenDictionary(category => category.Id, category => category.CategoryName);
+            return OperationResult<IReadOnlyDictionary<int, string>>.Success(names);
+        }, cancellationToken, "CATEGORIES");
+
     // Finds a customer by a positive database ID.
     public Task<OperationResult<Customer>> GetCustomerByIdAsync(
         int customerId, CancellationToken cancellationToken = default) =>
@@ -83,14 +94,13 @@ public sealed class CustomerService : ICustomerService
             IReadOnlyList<LoyaltyCard> cards =
                 await _cards.GetAllAsync(cancellationToken);
 
-            IReadOnlyList<CustomerCategory> categories =
-                await _categories.GetAllAsync(cancellationToken);
+            // If names are unavailable, customer fields, card numbers and IDs remain searchable.
+            var names = await GetCategoryNamesAsync(cancellationToken);
+            if (names.ErrorCode == "ACCESS_DENIED")
+                return OperationResult<IReadOnlyList<Customer>>.Failure(names.ErrorMessage!, names.ErrorCode);
 
-            // Group cards by customer and index categories by ID.
+            var categoriesById = names.Value ?? FrozenDictionary<int, string>.Empty;
             var cardsByCustomer = cards.ToLookup(card => card.CustomerId);
-            var categoriesById = categories.ToDictionary(
-                category => category.Id,
-                category => category.CategoryName);
 
             bool Matches(string? value) =>
                 value?.Contains(query, StringComparison.OrdinalIgnoreCase) == true;

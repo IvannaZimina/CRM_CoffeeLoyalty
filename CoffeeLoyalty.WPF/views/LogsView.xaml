@@ -22,6 +22,7 @@
         <conv:AuditLocalTimeConverter x:Key="LocalAuditTime" />
         <conv:AuditActionDisplayConverter x:Key="AuditActionDisplay" />
         <conv:AuditObjectDisplayConverter x:Key="AuditObjectDisplay" />
+        <conv:AuditEmployeeDisplayConverter x:Key="AuditEmployeeDisplay" />
 
         <DataTemplate x:Key="AuditActionCellContent">
             <Grid ToolTip="{Binding ToolTipText}">
@@ -66,6 +67,7 @@
         <Style x:Key="LogEmployeeHeader" TargetType="DataGridColumnHeader"
                BasedOn="{StaticResource LogIdHeader}">
             <Setter Property="Tag" Value="UserRound" />
+            <Setter Property="ToolTip" Value="Employee ID and current role" />
         </Style>
         <Style x:Key="LogObjectTypeHeader" TargetType="DataGridColumnHeader"
                BasedOn="{StaticResource LogTableHeader}">
@@ -240,10 +242,10 @@
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTextColumn Header="{x:Static res:CoreResources.LblEmployeeId}"
-                                        Width="132" MinWidth="132"
+                    <DataGridTextColumn Header="{x:Static res:CoreResources.LblEmployee}"
+                                        Width="144" MinWidth="136" SortMemberPath="EmployeeId"
                                         HeaderStyle="{StaticResource LogEmployeeHeader}"
-                                        Binding="{Binding EmployeeId, Mode=OneWay, TargetNullValue=—}"
+                                        Binding="{Binding Mode=OneWay, Converter={StaticResource AuditEmployeeDisplay}}"
                                         ElementStyle="{StaticResource LogIdCellText}" />
                     <DataGridTemplateColumn Header="{x:Static res:CoreResources.LblObjectType}"
                                             Width="136" MinWidth="130"

@@ -257,9 +257,10 @@
                             <DataGridTextColumn Header="{x:Static res:CoreResources.LblCustomer}"
                                                 HeaderStyle="{StaticResource CustomerNameHeader}"
                                                 Binding="{Binding CustomerName}" Width="2*" MinWidth="138" />
-                            <DataGridTextColumn Header="{x:Static res:CoreResources.LblCategoryId}"
-                                                HeaderStyle="{StaticResource CustomerCategoryHeader}"
-                                                Binding="{Binding CategoryId}" Width="*" MinWidth="126" />
+                            <DataGridTemplateColumn Header="{x:Static res:CoreResources.LblTier}"
+                                                    HeaderStyle="{StaticResource CustomerCategoryHeader}"
+                                                    CellTemplate="{StaticResource LoyaltyTierBadgeTemplate}"
+                                                    SortMemberPath="CategoryId" Width="*" MinWidth="138" />
                             <DataGridTextColumn Header="{x:Static res:CoreResources.LblBonuses}"
                                                 HeaderStyle="{StaticResource CustomerBonusesHeader}"
                                                 Binding="{Binding BonusBalance}" Width="*" MinWidth="104" />
@@ -344,6 +345,7 @@
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <Border Background="{DynamicResource CreamBrush}" CornerRadius="8"
                                                 Width="38" Height="38" VerticalAlignment="Center">
@@ -357,37 +359,10 @@
                                             <ContentControl Content="{Binding SelectedCustomer}"
                                                             ContentTemplate="{StaticResource CustomerStatusTemplate}" />
                                         </StackPanel>
-                                    </Grid>
-                                    <!-- Category names will be resolved from actual tier data in the next task. -->
-                                    <Grid Margin="0,0,0,8">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Orientation="Horizontal">
-                                            <lucide:LucideIcon Kind="Layers" Size="16"
-                                                               Stroke="{DynamicResource CoffeePrimaryBrush}"
-                                                               Margin="0,0,7,0" VerticalAlignment="Center" />
-                                            <TextBlock Text="{x:Static res:CoreResources.LblCategoryId}"
-                                                       Style="{StaticResource DetailLabel}" VerticalAlignment="Center" />
-                                        </StackPanel>
-                                        <TextBlock Grid.Column="1" Text="{Binding SelectedCustomer.CategoryId}"
-                                                   Style="{StaticResource DetailValue}" />
-                                    </Grid>
-                                    <Grid Margin="0,0,0,10">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Orientation="Horizontal">
-                                            <lucide:LucideIcon Kind="CalendarDays" Size="16"
-                                                               Stroke="{DynamicResource CoffeePrimaryBrush}"
-                                                               Margin="0,0,7,0" VerticalAlignment="Center" />
-                                            <TextBlock Text="{x:Static res:CoreResources.LblBirthDate}"
-                                                       Style="{StaticResource DetailLabel}" VerticalAlignment="Center" />
-                                        </StackPanel>
-                                        <TextBlock Grid.Column="1" Text="{Binding SelectedCustomer.BirthDate, StringFormat='{}{0:dd.MM.yyyy}', TargetNullValue='&#x2014;'}"
-                                                   Style="{StaticResource DetailValue}" />
+                                        <ContentControl x:Name="CustomerTierBadge" Grid.Column="2" Tag="Profile"
+                                                        MaxWidth="116" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                        Focusable="False" Content="{Binding SelectedCustomer}"
+                                                        ContentTemplate="{StaticResource LoyaltyTierBadgeTemplate}" />
                                     </Grid>
                                     <Border x:Name="CustomerBonusCard" Background="{DynamicResource CreamBrush}"
                                             CornerRadius="8" Padding="10,8" Margin="0,0,0,12">
@@ -407,6 +382,21 @@
                                         </Grid>
                                     </Border>
 
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Orientation="Horizontal">
+                                            <lucide:LucideIcon Kind="CalendarDays" Size="16"
+                                                               Stroke="{DynamicResource CoffeePrimaryBrush}"
+                                                               Margin="0,0,7,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="{x:Static res:CoreResources.LblBirthDate}"
+                                                       Style="{StaticResource DetailLabel}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding SelectedCustomer.BirthDate, StringFormat='{}{0:dd.MM.yyyy}', TargetNullValue='&#x2014;'}"
+                                                   Style="{StaticResource DetailValue}" />
+                                    </Grid>
                                     <Grid x:Name="CustomerActionRow" Margin="0,0,0,9"
                                           Visibility="{Binding IsManager, Converter={StaticResource BooleanToVisibility}}">
                                         <Grid.ColumnDefinitions>

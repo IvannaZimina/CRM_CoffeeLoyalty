@@ -214,7 +214,7 @@
     <value>Name</value>
   </data>
   <data name="LblTier" xml:space="preserve">
-    <value>Tier</value>
+    <value>Loyalty tier</value>
   </data>
   <data name="LblBonuses" xml:space="preserve">
     <value>Bonuses</value>
@@ -1297,7 +1297,7 @@
     <value>Only active customers with an active loyalty card. Walk-in purchases do not earn or redeem bonuses.</value>
   </data>
   <data name="SettingsCategoriesValue" xml:space="preserve">
-    <value>All categories use the same rate. Automatic upgrades are not enabled.</value>
+    <value>All tiers earn points at the same rate. Automatic upgrades are off.&#10;Planned tiers by total spending across purchases:&#10;Basic (General): below €50&#10;Silver: €50 to €100 inclusive&#10;Gold: above €100</value>
   </data>
   <data name="HintSettingsReadOnly" xml:space="preserve">
     <value>These rules are defined in the current application version and are not editable here.</value>

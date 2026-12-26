@@ -15,6 +15,10 @@ public interface ICustomerService
     Task<OperationResult<IReadOnlyList<Customer>>> GetActiveCustomersAsync(
         CancellationToken cancellationToken = default);
 
+    // Returns current loyalty category names indexed by their database IDs.
+    Task<OperationResult<IReadOnlyDictionary<int, string>>> GetCategoryNamesAsync(
+        CancellationToken cancellationToken = default);
+
     // Finds a customer by their database ID.
     Task<OperationResult<Customer>> GetCustomerByIdAsync(
         int customerId,

@@ -59,6 +59,11 @@ public sealed class SettingsViewModelTests
                 new(CoreResources.LblSettingsEligibility, CoreResources.SettingsEligibilityValue),
                 new(CoreResources.LblSettingsCategories, CoreResources.SettingsCategoriesValue)
             }, vm.LoyaltyDetails);
+            var tiers = vm.LoyaltyDetails[3].Value;
+            Assert.Contains("Automatic upgrades are off", tiers);
+            Assert.Contains("Basic (General): below €50", tiers);
+            Assert.Contains("Silver: €50 to €100 inclusive", tiers);
+            Assert.Contains("Gold: above €100", tiers);
             Assert.Contains(BonusCalculationHelper.EuroDiscountPerBonusPoint.ToString("0.00", english),
                 vm.LoyaltyDetails[1].Value);
         }

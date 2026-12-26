@@ -2,6 +2,7 @@
 using CoffeeLoyalty.Infrastructure.Data;
 using CoffeeLoyalty.Core.Interfaces.Repositories;
 using CoffeeLoyalty.Core.Models;
+using CoffeeLoyalty.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoffeeLoyalty.Infrastructure.Repositories;
@@ -61,7 +62,7 @@ public sealed class LogRepository : ILogRepository
     {
         await using var context = await _contextFactory.CreateDbContextAsync(cancellationToken);
 
-        return await ReadLogsAsync(context.Logs, cancellationToken);
+        return await ReadLogsAsync(context, context.Logs, cancellationToken);
     }
 
     // Retrieves events within an inclusive date and time range.
@@ -87,7 +88,7 @@ public sealed class LogRepository : ILogRepository
             SqliteDateFunctions.JulianDay(log.TimeStamp) >= SqliteDateFunctions.JulianDay(start) &&
             SqliteDateFunctions.JulianDay(log.TimeStamp) <= SqliteDateFunctions.JulianDay(end));
 
-        return await ReadLogsAsync(query, cancellationToken);
+        return await ReadLogsAsync(context, query, cancellationToken);
     }
 
     // Retrieves events with the exact specified action type.
@@ -106,7 +107,7 @@ public sealed class LogRepository : ILogRepository
         string normalizedAction = actionType.Trim();
         IQueryable<LogEntry> query = context.Logs.Where(log => log.ActionType == normalizedAction);
 
-        return await ReadLogsAsync(query, cancellationToken);
+        return await ReadLogsAsync(context, query, cancellationToken);
     }
 
     // ==========================================
@@ -116,14 +117,25 @@ public sealed class LogRepository : ILogRepository
     // Sorts by the actual instant rather than the stored timestamp string.
     // Log ID breaks ties when multiple entries represent the same instant.
     private static async Task<IReadOnlyList<LogEntry>> ReadLogsAsync(
+        CoffeeLoyaltyDbContext context,
         IQueryable<LogEntry> query,
         CancellationToken cancellationToken)
     {
-        List<LogEntry> logs = await query
-            .AsNoTracking()
-            .OrderByDescending(log => SqliteDateFunctions.JulianDay(log.TimeStamp))
-            .ThenByDescending(log => log.Id)
-            .ToListAsync(cancellationToken);
+        // A left join keeps system events and reads only the role from the employee record.
+        var rows = await (
+            from log in query.AsNoTracking()
+            join employee in context.Employees on log.EmployeeId equals (int?)employee.Id into actors
+            from actor in actors.DefaultIfEmpty()
+            orderby SqliteDateFunctions.JulianDay(log.TimeStamp) descending, log.Id descending
+            select new { Entry = log, Role = actor == null ? (UserRole?)null : actor.EmployeeRole }
+        ).ToListAsync(cancellationToken);
+
+        var logs = new List<LogEntry>(rows.Count);
+        foreach (var row in rows)
+        {
+            row.Entry.CurrentEmployeeRole = row.Role;
+            logs.Add(row.Entry);
+        }
 
         return logs.AsReadOnly();
     }

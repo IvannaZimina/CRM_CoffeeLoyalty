@@ -17,6 +17,81 @@ namespace CoffeeLoyalty.WPF.Tests.ViewModels;
 public sealed class CustomersViewModelTests
 {
     [Fact]
+    public async Task TierNames_LoadOnceForAllRowsAndStayAvailableDuringFiltering()
+    {
+        var context = new TestContext();
+        var vm = context.ViewModel;
+        var first = new Customer(34, "First customer") { Id = 11 };
+        var second = new Customer(91, "Second customer") { Id = 12 };
+        var names = new Dictionary<int, string> { [34] = "Member", [91] = "Regular" };
+        context.Service.Setup(s => s.GetCategoryNamesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyDictionary<int, string>>.Success(names));
+        context.Service.Setup(s => s.GetAllCustomersAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<Customer>>.Success(new[] { first, second }));
+        context.Service.Setup(s => s.SearchCustomersAsync("Regular", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<Customer>>.Success(new[] { second }));
+
+        await vm.LoadAsync();
+        Assert.Equal("Member", vm.CategoryNames![first.CategoryId]);
+        Assert.Equal("Regular", vm.CategoryNames[second.CategoryId]);
+
+        vm.SearchQuery = "Regular";
+        await vm.PendingSearchTask.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Same(second, Assert.Single(vm.Customers));
+        Assert.Same(names, vm.CategoryNames);
+        context.Service.Verify(s => s.GetCategoryNamesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task TierNames_FailureClearsOldNamesButKeepsCustomersAndAllowsRetry()
+    {
+        var context = new TestContext();
+        var vm = context.ViewModel;
+        var row = CreateCustomer(5, "Customer");
+        context.Service.Setup(s => s.GetAllCustomersAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<Customer>>.Success(new[] { row }));
+        context.Service.SetupSequence(s => s.GetCategoryNamesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyDictionary<int, string>>.Success(
+                new Dictionary<int, string> { [1] = "Before" }))
+            .ReturnsAsync(OperationResult<IReadOnlyDictionary<int, string>>.Failure("private error"))
+            .ReturnsAsync(OperationResult<IReadOnlyDictionary<int, string>>.Success(
+                new Dictionary<int, string> { [1] = "After" }));
+
+        await vm.LoadAsync();
+        Assert.Equal("Before", vm.CategoryNames![1]);
+        await vm.LoadAsync();
+        Assert.Null(vm.CategoryNames);
+        Assert.Same(row, Assert.Single(vm.Customers));
+        Assert.False(vm.HasError);
+        await vm.LoadAsync();
+        Assert.Equal("After", vm.CategoryNames![1]);
+    }
+
+    [Fact]
+    public async Task TierNames_LogoutDuringLookupDiscardsRowsAndNames()
+    {
+        var context = new TestContext();
+        var vm = context.ViewModel;
+        var pending = new TaskCompletionSource<OperationResult<IReadOnlyDictionary<int, string>>>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        context.Service.Setup(s => s.GetAllCustomersAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyList<Customer>>.Success(new[] { CreateCustomer(5, "Customer") }));
+        context.Service.Setup(s => s.GetCategoryNamesAsync(It.IsAny<CancellationToken>())).Returns(pending.Task);
+
+        var load = vm.LoadAsync();
+        Assert.False(load.IsCompleted);
+        context.EndSession();
+        vm.RefreshPermissions();
+        pending.SetResult(OperationResult<IReadOnlyDictionary<int, string>>.Success(
+            new Dictionary<int, string> { [1] = "Old tier" }));
+        await load.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Empty(vm.Customers);
+        Assert.Null(vm.CategoryNames);
+    }
+
+    [Fact]
     public async Task ResumeLiveSearch_FirstOpenLoadsAllCustomers()
     {
         var context = new TestContext();
@@ -844,6 +919,10 @@ public sealed class CustomersViewModelTests
                 .Returns((UserRole role) =>
                     _employee is not null &&
                     (role == UserRole.Cashier || userRole == UserRole.Manager));
+
+            Service.Setup(service => service.GetCategoryNamesAsync(It.IsAny<CancellationToken>()))
+                .ReturnsAsync(OperationResult<IReadOnlyDictionary<int, string>>.Success(
+                    new Dictionary<int, string> { [1] = "Basic" }));
 
             ViewModel = new CustomersViewModel(
                 Service.Object, Auth.Object, Dialogs.Object);

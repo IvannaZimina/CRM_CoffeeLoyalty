@@ -1158,7 +1158,7 @@ public sealed class MainViewModelTests
                 Assert.Equal(new[]
                 {
                     CoreResources.LblAuditLocalDateTime, CoreResources.LblActionType,
-                    CoreResources.LblEmployeeId, CoreResources.LblObjectType,
+                    CoreResources.LblEmployee, CoreResources.LblObjectType,
                     CoreResources.LblObjectId, CoreResources.LblDescription
                 }, grid.Columns.Select(column => Assert.IsType<string>(column.Header)).ToArray());
                 Assert.Equal(vm.FromDate, from.SelectedDate);
@@ -1209,7 +1209,7 @@ public sealed class MainViewModelTests
                     Assert.Equal(TextWrapping.NoWrap, label.TextWrapping);
                     Assert.Equal(TextTrimming.CharacterEllipsis, label.TextTrimming);
                     Assert.True(label.ActualWidth > 0);
-                    Assert.Equal(column.Header, header.ToolTip);
+                    Assert.Equal(i == 2 ? "Employee ID and current role" : column.Header, header.ToolTip);
                     var icon = Assert.IsAssignableFrom<FrameworkElement>(
                         FindVisualChild<FrameworkElement>(header, item => item.Name == "HeaderIcon"));
                     Assert.Same(window.FindResource("CoffeeTableHeaderIconStyle"), icon.Style);
@@ -1913,6 +1913,16 @@ public sealed class MainViewModelTests
         }
     }
 
+    private static void VerifyTierBadge(FrameworkElement host, string expectedName)
+    {
+        var badge = Assert.IsType<Border>(FindVisualChild<Border>(host, b => b.Name == "TierBadge"));
+        var label = Assert.IsType<TextBlock>(FindVisualChild<TextBlock>(badge, t => t.Name == "TierText"));
+        Assert.Same(host.FindResource("LoyaltyTierBadgeStyle"), badge.Style);
+        Assert.Equal(expectedName, label.Text);
+        Assert.Equal(expectedName, badge.ToolTip);
+        Assert.Equal(TextTrimming.CharacterEllipsis, label.TextTrimming);
+    }
+
     private static void VerifyCustomersViewTemplate(TestContext context, Window window)
     {
         var vm = context.CustomersViewModel;
@@ -2004,6 +2014,21 @@ public sealed class MainViewModelTests
         }
 
         VerifyHeaders(customers, active, new[] { "UserRound", "Layers", "Gift", "CircleCheck" });
+        var tierColumn = Assert.IsType<DataGridTemplateColumn>(customers.Columns[1]);
+        Assert.Equal("Loyalty tier", tierColumn.Header);
+        customers.ScrollIntoView(active, tierColumn);
+        window.UpdateLayout();
+        var tierCell = Assert.IsAssignableFrom<FrameworkElement>(tierColumn.GetCellContent(active));
+        var detailsTier = Assert.IsType<ContentControl>(view.FindName("CustomerTierBadge"));
+        VerifyTierBadge(tierCell, "Gold");
+        VerifyTierBadge(detailsTier, "Gold");
+        var medal = Assert.IsType<System.Windows.Shapes.Path>(
+            FindVisualChild<System.Windows.Shapes.Path>(detailsTier, item => item.Name == "TierMedal"));
+        Assert.Equal(Visibility.Visible, medal.Visibility);
+        Assert.Equal(2, Grid.GetColumn(detailsTier));
+        Assert.Equal(Visibility.Visible, Assert.IsType<System.Windows.Shapes.Ellipse>(
+            FindVisualChild<System.Windows.Shapes.Ellipse>(tierCell, item => item.Name == "TierDot")).Visibility);
+
         VerifyHeaders(cards, card, new[] { "Hash", "CircleCheck" });
         Assert.InRange(cards.MinHeight, 144.0, 200.0);
         Assert.InRange(cards.MaxHeight, cards.MinHeight, 340.0);
@@ -2063,6 +2088,11 @@ public sealed class MainViewModelTests
         Assert.True(vm.PendingCardsTask.IsCompletedSuccessfully);
         window.UpdateLayout();
         Assert.Same(inactive, vm.SelectedCustomer);
+        Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+        window.UpdateLayout();
+        VerifyTierBadge(detailsTier, CoreResources.StatusUnavailable);
+        Assert.Equal(Visibility.Collapsed, Assert.IsType<System.Windows.Shapes.Path>(
+            FindVisualChild<System.Windows.Shapes.Path>(detailsTier, item => item.Name == "TierMedal")).Visibility);
         Assert.Empty(vm.SelectedCustomerCards);
         Assert.Null(vm.SelectedCard);
         Assert.Same(vm.ActivateCustomerCommand, customerStatus.Command);
@@ -2499,6 +2529,16 @@ public sealed class MainViewModelTests
             vm.ClearCartCommand.Execute(null);
             RefreshView();
             Assert.Equal(Visibility.Collapsed, range.Visibility);
+
+            var panel = new CustomerPanel { DataContext = vm };
+            host.Content = panel;
+            RefreshView();
+            var posTier = Assert.IsType<ContentControl>(panel.FindName("PosTierBadge"));
+            VerifyTierBadge(posTier, "Gold");
+            vm.ClearCustomerCommand.Execute(null);
+            RefreshView();
+            Assert.Null(posTier.Content);
+            Assert.False(posTier.IsVisible);
         }
         finally
         {
@@ -2769,6 +2809,10 @@ public sealed class MainViewModelTests
 
         var customerService =
             new Mock<ICustomerService>(MockBehavior.Strict);
+
+        customerService.Setup(s => s.GetCategoryNamesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyDictionary<int, string>>.Success(
+                new Dictionary<int, string> { [1] = "Gold" }));
 
         var customerDialogService =
             new Mock<ICustomerDialogService>(MockBehavior.Strict);

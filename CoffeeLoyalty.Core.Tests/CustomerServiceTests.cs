@@ -259,6 +259,71 @@ public class CustomerServiceTests(ITestOutputHelper output)
     // READ OPERATIONS (Customer lookup and resource-based search)
     // ==========================================
 
+    [Theory]
+    [InlineData(UserRole.Cashier)]
+    [InlineData(UserRole.Manager)]
+    public async Task CategoryNames_UseStoredIdsAndReflectRenamesWithoutReassignment(UserRole role)
+    {
+        await using TestDatabase db = new(role);
+        var customer = await db.AddCustomerAsync("Test customer", balance: 37);
+        var before = await db.Service.GetCategoryNamesAsync();
+
+        await db.RenameInitialCategoryAsync();
+        var after = await db.Service.GetCategoryNamesAsync();
+
+        Assert.True(before.IsSuccess);
+        Assert.Equal("Basic", before.Value![db.BasicId]);
+        Assert.True(after.IsSuccess);
+        Assert.Equal("General", after.Value![db.BasicId]);
+        Assert.Equal("Silver", after.Value[db.SilverId]);
+        Assert.Equal(2, after.Value.Count);
+
+        var matches = await db.Service.SearchCustomersAsync("gENerAl");
+        var match = Assert.Single(matches.Value!);
+        Assert.Equal(customer.Id, match.Id);
+        Assert.Equal(db.BasicId, match.CategoryId);
+        Assert.Equal(37, match.BonusBalance);
+    }
+
+    [Fact]
+    public async Task CategoryNames_RequireAnAuthenticatedEmployee()
+    {
+        await using TestDatabase db = new(null);
+        var result = await db.Service.GetCategoryNamesAsync();
+
+        Assert.Equal("ACCESS_DENIED", result.ErrorCode);
+        Assert.Null(result.Value);
+    }
+
+    [Fact]
+    public async Task CategoryNames_RepositoryFailureKeepsNameAndCardSearchAvailable()
+    {
+        await using TestDatabase db = new(UserRole.Cashier, categories: new UnavailableCategories());
+        var customer = await db.AddCustomerAsync("Test customer");
+        await db.AddCardWithIdAsync(customer.Id, 56789);
+
+        var names = await db.Service.GetCategoryNamesAsync();
+        Assert.Equal("CUSTOMER_OPERATION_FAILED", names.ErrorCode);
+        Assert.Equal(CoreResources.ErrorCustomerOperationFailed, names.ErrorMessage);
+        Assert.Null(names.Value);
+
+        var byName = await db.Service.SearchCustomersAsync("Test customer");
+        var byCard = await db.Service.SearchCustomersAsync("56789");
+        Assert.Equal(customer.Id, Assert.Single(byName.Value!).Id);
+        Assert.Equal(customer.Id, Assert.Single(byCard.Value!).Id);
+    }
+
+    [Fact]
+    public async Task CategoryNames_PropagateCancellation()
+    {
+        await using TestDatabase db = new(UserRole.Cashier);
+        using var source = new CancellationTokenSource();
+        source.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => db.Service.GetCategoryNamesAsync(source.Token));
+    }
+
     // Cashier reads all customers, active customers, searches by name (different case), gets by ID, gets by card, and gets customer cards.
     // Each query returns expected items and search is case-insensitive.
     [Fact]
@@ -676,7 +741,8 @@ public class CustomerServiceTests(ITestOutputHelper output)
         public int SilverId { get; } = 20;
         public int EmployeeId { get; } = 7;
 
-        public TestDatabase(UserRole? role, CancellationTokenSource? cancelAfterCardInsert = null)
+        public TestDatabase(UserRole? role, CancellationTokenSource? cancelAfterCardInsert = null,
+            ICategoryRepository? categories = null)
         {
             // Use the real migration rather than the old embedded SQL schema.
             using (var context = _database.Factory.CreateDbContext())
@@ -707,7 +773,8 @@ public class CustomerServiceTests(ITestOutputHelper output)
                 : new CancellingCardRepository(Cards, cancelAfterCardInsert);
 
             Service = new CustomerService(Customers, serviceCards,
-                new CategoryRepository(_database.Factory), auth, logService, new EfTransactionFactory(_database.Factory));
+                categories ?? new CategoryRepository(_database.Factory), auth, logService,
+                new EfTransactionFactory(_database.Factory));
         }
 
         // Executes SQL only to inject controlled database failures in tests.
@@ -715,6 +782,14 @@ public class CustomerServiceTests(ITestOutputHelper output)
         {
             using var context = _database.Factory.CreateDbContext();
             context.Database.ExecuteSqlRaw(sql);
+        }
+
+        // A distinct card number avoids accidental matches on customer IDs and dates.
+        public async Task AddCardWithIdAsync(int customerId, int cardId)
+        {
+            await using var context = _database.Factory.CreateDbContext();
+            context.Cards.Add(new LoyaltyCard(customerId) { Id = cardId });
+            await context.SaveChangesAsync();
         }
 
         public async Task RenameInitialCategoryAsync()
@@ -746,6 +821,21 @@ public class CustomerServiceTests(ITestOutputHelper output)
             _database.Dispose();
             return ValueTask.CompletedTask;
         }
+    }
+
+    private sealed class UnavailableCategories : ICategoryRepository
+    {
+        public Task<IReadOnlyList<CustomerCategory>> GetAllAsync(CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("Private storage error");
+
+        public Task<CustomerCategory?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<int> AddAsync(CustomerCategory category, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<bool> UpdateAsync(CustomerCategory category, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
     }
 
     // ==========================================

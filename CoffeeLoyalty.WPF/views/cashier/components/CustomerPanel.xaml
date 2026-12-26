@@ -472,28 +472,27 @@
                                     Background="{DynamicResource LatteBrush}"
                                     Margin="0,10,0,10" />
 
-                            <!-- Loyalty category -->
+                            <!-- Loyalty tier -->
 
                             <Grid Margin="0,0,0,10">
 
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
 
                                 <TextBlock Grid.Column="0"
-                                           Text="{x:Static res:CoreResources.LblCategoryId}"
+                                           Text="{x:Static res:CoreResources.LblTier}"
                                            FontSize="13"
                                            Foreground="{DynamicResource MutedTextBrush}"
                                            VerticalAlignment="Center"
                                            TextWrapping="Wrap"
                                            Margin="0,0,8,0" />
 
-                                <TextBlock Grid.Column="1"
-                                           Text="{Binding FoundCustomer.CategoryId}"
-                                           FontSize="14"
-                                           FontWeight="SemiBold"
-                                           VerticalAlignment="Center" />
+                                <ContentControl x:Name="PosTierBadge" Grid.Column="1"
+                                                HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                Focusable="False" Content="{Binding FoundCustomer}"
+                                                ContentTemplate="{StaticResource LoyaltyTierBadgeTemplate}" />
 
                             </Grid>
 
