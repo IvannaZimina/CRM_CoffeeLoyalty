@@ -5,45 +5,74 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:res="clr-namespace:CoffeeLoyalty.Core.resources;assembly=CoffeeLoyalty.Core"
              xmlns:views="clr-namespace:CoffeeLoyalty.WPF.Views"
-             xmlns:lucide="http://lucide.net/wpf"
              xmlns:vm="clr-namespace:CoffeeLoyalty.WPF.ViewModels"
              mc:Ignorable="d"
-             d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel, IsDesignTimeCreatable=False}"
-             d:DesignWidth="1000" d:DesignHeight="620"
+             d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel,
+                                             IsDesignTimeCreatable=False}"
+             d:DesignWidth="1000"
+             d:DesignHeight="620"
              Background="{DynamicResource CoffeeBeanBackgroundBrush}"
              Foreground="{DynamicResource EspressoBrush}"
-             FontFamily="Segoe UI" FontSize="14" Language="en-GB"
-             UseLayoutRounding="True" SnapsToDevicePixels="True">
+             FontFamily="{DynamicResource CoffeeFontFamily}"
+             FontSize="{DynamicResource CoffeeBodyFontSize}"
+             Language="en-GB"
+             UseLayoutRounding="True"
+             SnapsToDevicePixels="True">
 
     <UserControl.Resources>
+
         <BooleanToVisibilityConverter x:Key="BooleanToVisibility" />
+
     </UserControl.Resources>
 
-    <Grid Margin="{StaticResource CoffeePageMargin}" Visibility="{Binding CanViewSettings, Converter={StaticResource BooleanToVisibility}}">
+    <!-- Main layout -->
+    <Grid Margin="{StaticResource CoffeePageMargin}"
+          Visibility="{Binding CanViewSettings,
+                               Converter={StaticResource BooleanToVisibility}}">
+
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <views:SectionHeader Grid.Row="0" Margin="0,0,0,14"
+        <!-- Page header -->
+        <views:SectionHeader Grid.Row="0"
+                             Margin="0,0,0,14"
                              SectionTitle="{x:Static res:CoreResources.TitleSettings}" />
 
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
+        <!-- Scrollable settings content -->
+        <ScrollViewer Grid.Row="1"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled"
+                      CanContentScroll="False">
+
             <StackPanel>
+
+                <!-- Session and application information -->
                 <Grid>
+
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="12" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
-                    <views:SessionInfoPanel />
+                    <views:SessionInfoPanel Grid.Column="0" />
+
                     <views:ApplicationInfoPanel Grid.Column="2" />
+
                 </Grid>
+
+                <!-- Current loyalty rules -->
                 <views:LoyaltyRulesPanel />
+
+                <!-- Planned loyalty tiers -->
                 <views:PlannedTiersPanel />
+
             </StackPanel>
+
         </ScrollViewer>
+
     </Grid>
+
 </UserControl>

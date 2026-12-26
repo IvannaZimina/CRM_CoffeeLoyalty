@@ -2,9 +2,13 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:converters="clr-namespace:CoffeeLoyalty.WPF.Converters"
                     xmlns:res="clr-namespace:CoffeeLoyalty.Core.resources;assembly=CoffeeLoyalty.Core">
+
     <converters:LoyaltyTierNameConverter x:Key="LoyaltyTierNameConverter" />
 
+    <!-- Shared loyalty tier badge appearance. -->
+
     <Style x:Key="LoyaltyTierBadgeStyle" TargetType="Border">
+
         <Setter Property="Background" Value="{DynamicResource CreamBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource LatteBrush}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -12,70 +16,185 @@
         <Setter Property="Padding" Value="8,2" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="VerticalAlignment" Value="Center" />
+
     </Style>
 
+    <!-- Loyalty tier name badge. -->
+
     <DataTemplate x:Key="LoyaltyTierNameBadgeTemplate">
-        <Border x:Name="TierBadge" Style="{StaticResource LoyaltyTierBadgeStyle}"
+
+        <Border x:Name="TierBadge"
+                Style="{StaticResource LoyaltyTierBadgeStyle}"
                 ToolTip="{Binding Text, ElementName=TierText}"
                 AutomationProperties.Name="{Binding Text, ElementName=TierText}"
                 AutomationProperties.HelpText="{x:Static res:CoreResources.LblTier}">
+
             <Grid>
+
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Ellipse x:Name="TierDot" Width="7" Height="7" Margin="0,0,6,0"
-                         VerticalAlignment="Center" Fill="{DynamicResource CaramelBrush}" />
-                <Path x:Name="TierMedal" Visibility="Collapsed" Width="15" Height="19"
-                      Stretch="Uniform" Margin="0,0,5,0" VerticalAlignment="Center"
-                      Stroke="{Binding Foreground, ElementName=TierText}" StrokeThickness="1.5"
-                      StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+
+                <Ellipse x:Name="TierDot"
+                         Width="7"
+                         Height="7"
+                         Margin="0,0,6,0"
+                         VerticalAlignment="Center"
+                         Fill="{DynamicResource CaramelBrush}" />
+
+                <Path x:Name="TierMedal"
+                      Visibility="Collapsed"
+                      Width="15"
+                      Height="19"
+                      Stretch="Uniform"
+                      Margin="0,0,5,0"
+                      VerticalAlignment="Center"
+                      Stroke="{Binding Foreground, ElementName=TierText}"
+                      StrokeThickness="1.5"
+                      StrokeLineJoin="Round"
+                      StrokeStartLineCap="Round"
+                      StrokeEndLineCap="Round"
                       Data="M 12,2 A 7,7 0 1 1 11.99,2 Z M 7.5,14.4 L 6,22 12,19 18,22 16.5,14.4" />
-                <TextBlock x:Name="TierText" Grid.Column="1" VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
-                           Foreground="{DynamicResource EspressoBrush}" FontSize="12" FontWeight="SemiBold"
+
+                <TextBlock x:Name="TierText"
+                           Grid.Column="1"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           TextWrapping="NoWrap"
+                           Foreground="{DynamicResource EspressoBrush}"
+                           FontFamily="{DynamicResource CoffeeFontFamily}"
+                           FontSize="{DynamicResource CoffeeBodyFontSize}"
+                           FontWeight="SemiBold"
                            Text="{Binding}" />
+
             </Grid>
+
         </Border>
+
         <DataTemplate.Triggers>
-            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType={x:Type ContentControl}}}" Value="Profile">
-                <Setter TargetName="TierDot" Property="Visibility" Value="Collapsed" />
-                <Setter TargetName="TierMedal" Property="Visibility" Value="Visible" />
-                <Setter TargetName="TierBadge" Property="CornerRadius" Value="8" />
-                <Setter TargetName="TierBadge" Property="Padding" Value="9,7" />
-                <Setter TargetName="TierText" Property="FontSize" Value="14" />
+
+            <!-- Profile presentation. -->
+
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType={x:Type ContentControl}}}"
+                         Value="Profile">
+
+                <Setter TargetName="TierDot"
+                        Property="Visibility"
+                        Value="Collapsed" />
+
+                <Setter TargetName="TierMedal"
+                        Property="Visibility"
+                        Value="Visible" />
+
+                <Setter TargetName="TierBadge"
+                        Property="CornerRadius"
+                        Value="8" />
+
+                <Setter TargetName="TierBadge"
+                        Property="Padding"
+                        Value="9,7" />
+
             </DataTrigger>
-            <DataTrigger Binding="{Binding Text, ElementName=TierText}" Value="Silver">
-                <Setter TargetName="TierBadge" Property="Background" Value="{DynamicResource SilverFillBrush}" />
-                <Setter TargetName="TierBadge" Property="BorderBrush" Value="{DynamicResource SilverBorderBrush}" />
-                <Setter TargetName="TierText" Property="Foreground" Value="{DynamicResource SilverTextBrush}" />
-                <Setter TargetName="TierDot" Property="Fill" Value="{DynamicResource SilverDotBrush}" />
+
+            <!-- Silver tier. -->
+
+            <DataTrigger Binding="{Binding Text, ElementName=TierText}"
+                         Value="Silver">
+
+                <Setter TargetName="TierBadge"
+                        Property="Background"
+                        Value="{DynamicResource SilverFillBrush}" />
+
+                <Setter TargetName="TierBadge"
+                        Property="BorderBrush"
+                        Value="{DynamicResource SilverBorderBrush}" />
+
+                <Setter TargetName="TierText"
+                        Property="Foreground"
+                        Value="{DynamicResource SilverTextBrush}" />
+
+                <Setter TargetName="TierDot"
+                        Property="Fill"
+                        Value="{DynamicResource SilverDotBrush}" />
+
             </DataTrigger>
-            <DataTrigger Binding="{Binding Text, ElementName=TierText}" Value="Gold">
-                <Setter TargetName="TierBadge" Property="Background" Value="{DynamicResource GoldFillBrush}" />
-                <Setter TargetName="TierBadge" Property="BorderBrush" Value="{DynamicResource GoldBorderBrush}" />
-                <Setter TargetName="TierText" Property="Foreground" Value="{DynamicResource GoldTextBrush}" />
-                <Setter TargetName="TierDot" Property="Fill" Value="{DynamicResource GoldDotBrush}" />
+
+            <!-- Gold tier. -->
+
+            <DataTrigger Binding="{Binding Text, ElementName=TierText}"
+                         Value="Gold">
+
+                <Setter TargetName="TierBadge"
+                        Property="Background"
+                        Value="{DynamicResource GoldFillBrush}" />
+
+                <Setter TargetName="TierBadge"
+                        Property="BorderBrush"
+                        Value="{DynamicResource GoldBorderBrush}" />
+
+                <Setter TargetName="TierText"
+                        Property="Foreground"
+                        Value="{DynamicResource GoldTextBrush}" />
+
+                <Setter TargetName="TierDot"
+                        Property="Fill"
+                        Value="{DynamicResource GoldDotBrush}" />
+
             </DataTrigger>
-            <DataTrigger Binding="{Binding Text, ElementName=TierText}" Value="{x:Static res:CoreResources.StatusUnavailable}">
-                <Setter TargetName="TierMedal" Property="Visibility" Value="Collapsed" />
-                <Setter TargetName="TierBadge" Property="Background" Value="{DynamicResource MilkBrush}" />
-                <Setter TargetName="TierText" Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
-                <Setter TargetName="TierDot" Property="Visibility" Value="Collapsed" />
+
+            <!-- Unavailable tier. -->
+
+            <DataTrigger Binding="{Binding Text, ElementName=TierText}"
+                         Value="{x:Static res:CoreResources.StatusUnavailable}">
+
+                <Setter TargetName="TierMedal"
+                        Property="Visibility"
+                        Value="Collapsed" />
+
+                <Setter TargetName="TierBadge"
+                        Property="Background"
+                        Value="{DynamicResource MilkBrush}" />
+
+                <Setter TargetName="TierText"
+                        Property="Foreground"
+                        Value="{DynamicResource MutedTextBrush}" />
+
+                <Setter TargetName="TierDot"
+                        Property="Visibility"
+                        Value="Collapsed" />
+
             </DataTrigger>
+
         </DataTemplate.Triggers>
+
     </DataTemplate>
+
+    <!-- Customer loyalty tier binding. -->
+
     <DataTemplate x:Key="LoyaltyTierBadgeTemplate">
+
         <ContentControl ContentTemplate="{StaticResource LoyaltyTierNameBadgeTemplate}"
-                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Center"
                         Tag="{Binding Tag, RelativeSource={RelativeSource AncestorType={x:Type ContentControl}}}">
+
             <ContentControl.Content>
-                <MultiBinding Mode="OneWay" Converter="{StaticResource LoyaltyTierNameConverter}">
+
+                <MultiBinding Mode="OneWay"
+                              Converter="{StaticResource LoyaltyTierNameConverter}">
+
                     <Binding Path="CategoryId" />
+
                     <Binding Path="DataContext.CategoryNames"
                              RelativeSource="{RelativeSource AncestorType={x:Type UserControl}}" />
+
                 </MultiBinding>
+
             </ContentControl.Content>
+
         </ContentControl>
+
     </DataTemplate>
+
 </ResourceDictionary>

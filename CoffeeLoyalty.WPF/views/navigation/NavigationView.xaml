@@ -10,7 +10,8 @@
              d:DesignWidth="235"
              d:DesignHeight="750"
              Background="{DynamicResource EspressoBrush}"
-             FontFamily="Segoe UI"
+             FontFamily="{DynamicResource CoffeeFontFamily}"
+             FontSize="{DynamicResource CoffeeBodyFontSize}"
              UseLayoutRounding="True"
              SnapsToDevicePixels="True">
 
@@ -18,8 +19,7 @@
 
         <!-- Role-based navigation visibility. -->
 
-        <BooleanToVisibilityConverter
-            x:Key="BooleanToVisibilityConverter" />
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
 
         <!-- Keep the sidebar background when the ListBox is disabled. -->
 
@@ -66,14 +66,17 @@
         <Style x:Key="NavigationItemStyle"
                TargetType="ListBoxItem">
 
+            <Setter Property="FontFamily"
+                    Value="{DynamicResource CoffeeFontFamily}" />
+
+            <Setter Property="FontSize"
+                    Value="{DynamicResource CoffeeBodyFontSize}" />
+
             <Setter Property="Foreground"
                     Value="{DynamicResource MilkBrush}" />
 
             <Setter Property="Background"
                     Value="Transparent" />
-
-            <Setter Property="FontSize"
-                    Value="15" />
 
             <Setter Property="FontWeight"
                     Value="Medium" />
@@ -116,8 +119,13 @@
                             <MultiTrigger>
 
                                 <MultiTrigger.Conditions>
-                                    <Condition Property="IsMouseOver" Value="True" />
-                                    <Condition Property="IsEnabled" Value="True" />
+
+                                    <Condition Property="IsMouseOver"
+                                               Value="True" />
+
+                                    <Condition Property="IsEnabled"
+                                               Value="True" />
+
                                 </MultiTrigger.Conditions>
 
                                 <Setter TargetName="ItemBorder"
@@ -151,6 +159,7 @@
                             </Trigger>
 
                             <!-- Preserve selection and dim unavailable items. -->
+
                             <Trigger Property="IsEnabled"
                                      Value="False">
 
@@ -413,7 +422,7 @@
 
             <TextBlock Text="{Binding LogoutErrorMessage}"
                        Foreground="{DynamicResource LatteBrush}"
-                       FontSize="12"
+                       FontSize="{DynamicResource CoffeeBodyFontSize}"
                        TextWrapping="Wrap"
                        Margin="8,4,8,4">
 
@@ -454,25 +463,31 @@
                 <StackPanel Orientation="Horizontal">
 
                     <lucide:LucideIcon x:Name="CurrentRoleIcon"
-                        Kind="UserRound"
-                        Size="17"
-                        StrokeThickness="1.8"
-                        Stroke="{DynamicResource LatteBrush}"
-                        Margin="0,0,10,0"
-                        VerticalAlignment="Center" />
+                                       Kind="UserRound"
+                                       Size="17"
+                                       StrokeThickness="1.8"
+                                       Stroke="{DynamicResource LatteBrush}"
+                                       Margin="0,0,10,0"
+                                       VerticalAlignment="Center" />
 
                     <TextBlock x:Name="CurrentRoleText"
-                        Text="{Binding CurrentRoleDisplay}"
-                        Foreground="{DynamicResource MilkBrush}"
-                        FontSize="13"
-                        FontWeight="SemiBold"
-                        VerticalAlignment="Center">
+                               Text="{Binding CurrentRoleDisplay}"
+                               Foreground="{DynamicResource MilkBrush}"
+                               FontSize="{DynamicResource CoffeeBodyFontSize}"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center">
+
                         <AutomationProperties.Name>
+
                             <MultiBinding StringFormat="{}{0}: {1}">
+
                                 <Binding Source="{x:Static res:CoreResources.LblRole}" />
                                 <Binding Path="CurrentRoleDisplay" />
+
                             </MultiBinding>
+
                         </AutomationProperties.Name>
+
                     </TextBlock>
 
                 </StackPanel>

@@ -21,8 +21,8 @@
         ShowInTaskbar="False"
         Background="{DynamicResource CoffeeBeanBackgroundBrush}"
         Foreground="{DynamicResource EspressoBrush}"
-        FontFamily="Segoe UI"
-        FontSize="14"
+        FontFamily="{DynamicResource CoffeeFontFamily}"
+        FontSize="{DynamicResource CoffeeBodyFontSize}"
         Language="en-IE"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True">
@@ -30,24 +30,16 @@
     <Window.Resources>
 
         <!-- Shared converters -->
-
         <BooleanToVisibilityConverter
             x:Key="BooleanToVisibilityConverter" />
 
         <conv:DrinkImageConverter
             x:Key="DrinkImageConverter" />
 
-        <!-- Successful purchase background -->
-
-
-
         <!-- Summary labels -->
-
         <Style x:Key="ConfirmationSummaryLabelStyle"
-               TargetType="TextBlock">
-
-            <Setter Property="FontSize"
-                    Value="13" />
+               TargetType="TextBlock"
+               BasedOn="{StaticResource CoffeeBodyTextStyle}">
 
             <Setter Property="Foreground"
                     Value="{DynamicResource MutedTextBrush}" />
@@ -58,12 +50,9 @@
         </Style>
 
         <!-- Summary values -->
-
         <Style x:Key="ConfirmationSummaryValueStyle"
-               TargetType="TextBlock">
-
-            <Setter Property="FontSize"
-                    Value="14" />
+               TargetType="TextBlock"
+               BasedOn="{StaticResource CoffeeBodyTextStyle}">
 
             <Setter Property="FontWeight"
                     Value="SemiBold" />
@@ -83,7 +72,6 @@
 
     <!-- Header and footer remain outside the
          scrollable purchase items area. -->
-
     <Grid Margin="14">
 
         <Grid.RowDefinitions>
@@ -92,10 +80,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- ============================================== -->
-        <!-- PURCHASE SUCCESS HEADER                        -->
-        <!-- ============================================== -->
-
+        <!-- Purchase success header -->
         <Grid Grid.Row="0"
               Margin="0,0,0,12">
 
@@ -105,7 +90,6 @@
             </Grid.ColumnDefinitions>
 
             <!-- Success icon -->
-
             <Border Grid.Column="0"
                     Width="44"
                     Height="44"
@@ -124,16 +108,16 @@
             </Border>
 
             <!-- Confirmation title and purchase reference -->
-
             <StackPanel Grid.Column="1"
                         VerticalAlignment="Center">
 
                 <views:AccentTitle Title="{x:Static res:CoreResources.TitlePurchaseSuccess}"
-                                   Style="{StaticResource CoffeeHeadingStyle}" FontSize="26" />
+                                   Style="{StaticResource CoffeeHeadingStyle}"
+                                   FontSize="26" />
 
                 <TextBlock Text="{Binding PurchaseId,
                                           StringFormat={x:Static res:CoreResources.LblPurchaseReference}}"
-                           FontSize="13"
+                           Style="{StaticResource CoffeeBodyTextStyle}"
                            Foreground="{DynamicResource MutedTextBrush}"
                            Margin="0,2,0,0" />
 
@@ -141,10 +125,7 @@
 
         </Grid>
 
-        <!-- ============================================== -->
-        <!-- PURCHASE DETAILS CARD                          -->
-        <!-- ============================================== -->
-
+        <!-- Purchase details card -->
         <Border Grid.Row="1"
                 Background="{DynamicResource MilkBrush}"
                 BorderBrush="{DynamicResource LatteBrush}"
@@ -162,10 +143,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <!-- ====================================== -->
-                <!-- CUSTOMER INFORMATION                   -->
-                <!-- ====================================== -->
-
+                <!-- Customer information -->
                 <Grid Grid.Row="0"
                       Margin="0,0,0,7">
 
@@ -175,7 +153,6 @@
                     </Grid.ColumnDefinitions>
 
                     <!-- Customer icon -->
-
                     <Border Width="30"
                             Height="30"
                             CornerRadius="6"
@@ -192,11 +169,9 @@
                     </Border>
 
                     <!-- Selected loyalty customer -->
-
                     <TextBlock Grid.Column="1"
                                Text="{Binding CustomerName}"
-                               FontSize="15"
-                               FontWeight="SemiBold"
+                               Style="{StaticResource CoffeeSubheadingStyle}"
                                VerticalAlignment="Center"
                                TextTrimming="CharacterEllipsis"
                                ToolTip="{Binding CustomerName}"
@@ -204,40 +179,32 @@
                                                     Converter={StaticResource BooleanToVisibilityConverter}}" />
 
                     <!-- Customer without loyalty card -->
-
                     <TextBlock Grid.Column="1"
                                Text="{x:Static res:CoreResources.LblWalkInCustomer}"
-                               FontSize="14"
+                               Style="{StaticResource CoffeeSubheadingStyle}"
                                Foreground="{DynamicResource MutedTextBrush}"
                                VerticalAlignment="Center"
+                               TextWrapping="Wrap"
                                Visibility="{Binding IsWalkInPurchase,
                                                     Converter={StaticResource BooleanToVisibilityConverter}}" />
 
                 </Grid>
 
                 <!-- Customer separator -->
-
                 <Border Grid.Row="1"
                         Height="1"
                         Background="{DynamicResource LatteBrush}" />
 
-                <!-- ====================================== -->
-                <!-- PURCHASE ITEMS                         -->
-                <!-- ====================================== -->
-
+                <!-- Purchase items -->
                 <!-- Only the purchased items are scrollable.
                      The purchase summary and footer remain visible. -->
-
                 <ScrollViewer Grid.Row="2"
-                              MaxHeight="114"
+                              MaxHeight="150"
                               VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled"
                               CanContentScroll="False"
                               ClipToBounds="True"
                               Margin="0,3">
-
-                    <!-- Right margin prevents prices from
-                         touching the vertical scrollbar. -->
 
                     <ItemsControl ItemsSource="{Binding Items}"
                                   Margin="0,0,10,0"
@@ -247,32 +214,32 @@
 
                             <DataTemplate>
 
-                                <Grid Height="38"
+                                <Grid Height="50"
                                       ClipToBounds="True">
 
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="36" />
+                                        <ColumnDefinition Width="50" />
                                         <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="46" />
-                                        <ColumnDefinition Width="76" />
+                                        <ColumnDefinition Width="50" />
+                                        <ColumnDefinition Width="100" />
                                     </Grid.ColumnDefinitions>
 
                                     <!-- Drink image -->
-
+                                    <!-- Drink image -->
                                     <Image Grid.Column="0"
-                                           Source="{Binding DrinkImageLink,
-                                                            Converter={StaticResource DrinkImageConverter}}"
-                                           Width="30"
-                                           Height="30"
-                                           Stretch="Uniform"
-                                           HorizontalAlignment="Left"
-                                           VerticalAlignment="Center" />
+                                               Source="{Binding DrinkImageLink,
+                                                                Converter={StaticResource DrinkImageConverter}}"
+                                               Width="44"
+                                               Height="44"
+                                               Stretch="Uniform"
+                                               HorizontalAlignment="Left"
+                                               VerticalAlignment="Center"
+                                               RenderOptions.BitmapScalingMode="HighQuality" />
 
                                     <!-- Drink name -->
-
                                     <TextBlock Grid.Column="1"
                                                Text="{Binding DrinkName}"
-                                               FontSize="13"
+                                               Style="{StaticResource CoffeeBodyTextStyle}"
                                                FontWeight="Medium"
                                                VerticalAlignment="Center"
                                                TextTrimming="CharacterEllipsis"
@@ -280,21 +247,19 @@
                                                Margin="3,0,5,0" />
 
                                     <!-- Purchased quantity -->
-
                                     <TextBlock Grid.Column="2"
                                                Text="{Binding Quantity,
                                                               StringFormat='×{0}'}"
-                                               FontSize="13"
+                                               Style="{StaticResource CoffeeBodyTextStyle}"
                                                Foreground="{DynamicResource MutedTextBrush}"
                                                VerticalAlignment="Center"
                                                HorizontalAlignment="Center" />
 
                                     <!-- Line subtotal -->
-
                                     <TextBlock Grid.Column="3"
                                                Text="{Binding Subtotal,
                                                               StringFormat='€{0:0.00}'}"
-                                               FontSize="13"
+                                               Style="{StaticResource CoffeeBodyTextStyle}"
                                                FontWeight="SemiBold"
                                                VerticalAlignment="Center"
                                                TextAlignment="Right"
@@ -311,20 +276,15 @@
                 </ScrollViewer>
 
                 <!-- Items separator -->
-
                 <Border Grid.Row="3"
                         Height="1"
                         Background="{DynamicResource LatteBrush}"
                         Margin="0,2,0,7" />
 
-                <!-- ====================================== -->
-                <!-- PURCHASE SUMMARY                       -->
-                <!-- ====================================== -->
-
+                <!-- Purchase summary -->
                 <StackPanel Grid.Row="4">
 
                     <!-- Total paid -->
-
                     <Grid Margin="0,0,0,4">
 
                         <Grid.ColumnDefinitions>
@@ -333,29 +293,25 @@
                         </Grid.ColumnDefinitions>
 
                         <TextBlock Text="{x:Static res:CoreResources.LblTotalPaid}"
-                                   FontSize="15"
+                                   Style="{StaticResource CoffeeBodyTextStyle}"
                                    FontWeight="SemiBold"
                                    VerticalAlignment="Center" />
 
                         <TextBlock Grid.Column="1"
                                    Text="{Binding TotalAmount,
                                                   StringFormat='€{0:0.00}'}"
-                                   FontSize="21"
+                                   Style="{StaticResource CoffeeBodyTextStyle}"
                                    FontWeight="Bold"
                                    VerticalAlignment="Center" />
 
                     </Grid>
 
-                    <!-- ================================== -->
-                    <!-- LOYALTY SUMMARY                    -->
-                    <!-- Hidden for walk-in purchases      -->
-                    <!-- ================================== -->
-
+                    <!-- Loyalty summary -->
+                    <!-- Hidden for walk-in purchases -->
                     <StackPanel Visibility="{Binding ShowLoyaltySummary,
                                                      Converter={StaticResource BooleanToVisibilityConverter}}">
 
                         <!-- Points spent -->
-
                         <Grid Margin="0,0,0,4">
 
                             <Grid.ColumnDefinitions>
@@ -373,7 +329,6 @@
                         </Grid>
 
                         <!-- Points earned -->
-
                         <Grid Margin="0,0,0,7">
 
                             <Grid.ColumnDefinitions>
@@ -393,7 +348,6 @@
                         </Grid>
 
                         <!-- Updated loyalty balance -->
-
                         <Border Background="{DynamicResource PurchaseSuccessBrush}"
                                 CornerRadius="6"
                                 Padding="10,6">
@@ -412,10 +366,11 @@
                                                        Size="18"
                                                        StrokeThickness="1.8"
                                                        Stroke="{DynamicResource SuccessBrush}"
-                                                       Margin="0,0,7,0" />
+                                                       Margin="0,0,9,0"
+                                                       VerticalAlignment="Center" />
 
                                     <TextBlock Text="{x:Static res:CoreResources.LblNewBonusBalance}"
-                                               FontSize="14"
+                                               Style="{StaticResource CoffeeBodyTextStyle}"
                                                FontWeight="SemiBold"
                                                VerticalAlignment="Center" />
 
@@ -423,7 +378,7 @@
 
                                 <TextBlock Grid.Column="1"
                                            Text="{Binding UpdatedBonusBalance}"
-                                           FontSize="20"
+                                           Style="{StaticResource CoffeeBodyTextStyle}"
                                            FontWeight="Bold"
                                            Foreground="{DynamicResource SuccessBrush}"
                                            VerticalAlignment="Center" />
@@ -440,11 +395,8 @@
 
         </Border>
 
-        <!-- ============================================== -->
-        <!-- CONFIRMATION FOOTER                            -->
-        <!-- Always outside the scrollable receipt content  -->
-        <!-- ============================================== -->
-
+        <!-- Confirmation footer -->
+        <!-- Always outside the scrollable receipt content -->
         <Grid Grid.Row="2"
               Margin="0,10,0,0">
 

@@ -6,52 +6,98 @@
              xmlns:res="clr-namespace:CoffeeLoyalty.Core.resources;assembly=CoffeeLoyalty.Core"
              xmlns:views="clr-namespace:CoffeeLoyalty.WPF.Views"
              xmlns:vm="clr-namespace:CoffeeLoyalty.WPF.ViewModels"
-             xmlns:lucide="http://lucide.net/wpf"
              mc:Ignorable="d"
-             d:DataContext="{d:DesignInstance Type=vm:ImportExportViewModel, IsDesignTimeCreatable=False}"
-             d:DesignWidth="1000" d:DesignHeight="620"
+             d:DataContext="{d:DesignInstance Type=vm:ImportExportViewModel,
+                                             IsDesignTimeCreatable=False}"
+             d:DesignWidth="1000"
+             d:DesignHeight="620"
              Background="{DynamicResource CoffeeBeanBackgroundBrush}"
              Foreground="{DynamicResource EspressoBrush}"
-             FontFamily="Segoe UI" FontSize="14" Language="en-GB"
-             UseLayoutRounding="True" SnapsToDevicePixels="True">
+             FontFamily="{DynamicResource CoffeeFontFamily}"
+             FontSize="{DynamicResource CoffeeBodyFontSize}"
+             Language="en-GB"
+             UseLayoutRounding="True"
+             SnapsToDevicePixels="True">
 
     <UserControl.Resources>
+
         <BooleanToVisibilityConverter x:Key="BooleanToVisibility" />
 
+        <!-- Shared import and export feedback template -->
         <DataTemplate x:Key="CsvNoticeTemplate">
-            <Border Style="{StaticResource CoffeeCardStyle}" Padding="16,13">
+
+            <Border Style="{StaticResource CoffeeCardStyle}"
+                    Padding="16,13">
+
                 <StackPanel AutomationProperties.LiveSetting="Polite">
-                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap">
+
+                    <!-- Notice title -->
+                    <TextBlock Text="{Binding Title}"
+                               TextWrapping="Wrap">
+
                         <TextBlock.Style>
-                            <Style TargetType="TextBlock">
+
+                            <Style TargetType="TextBlock"
+                                   BasedOn="{StaticResource CoffeeSubheadingStyle}">
+
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsError}" Value="True">
-                                        <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+
+                                    <DataTrigger Binding="{Binding IsError}"
+                                                 Value="True">
+
+                                        <Setter Property="Foreground"
+                                                Value="{DynamicResource ErrorBrush}" />
+
                                     </DataTrigger>
+
                                 </Style.Triggers>
+
                             </Style>
+
                         </TextBlock.Style>
+
                     </TextBlock>
-                    <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource MutedTextBrush}"
-                               Margin="0,5,0,0" TextWrapping="Wrap" />
+
+                    <!-- Notice description -->
+                    <TextBlock Text="{Binding Detail}"
+                               Style="{StaticResource CoffeeBodyTextStyle}"
+                               Foreground="{DynamicResource MutedTextBrush}"
+                               Margin="0,5,0,0"
+                               TextWrapping="Wrap" />
+
                 </StackPanel>
+
             </Border>
+
         </DataTemplate>
+
     </UserControl.Resources>
 
-    <Grid Margin="{StaticResource CoffeePageMargin}" IsEnabled="{Binding CanImportExport}">
+    <!-- Main layout -->
+    <Grid Margin="{StaticResource CoffeePageMargin}"
+          IsEnabled="{Binding CanImportExport}">
+
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <views:SectionHeader Grid.Row="0" Margin="0,0,0,14"
+        <!-- Page header -->
+        <views:SectionHeader Grid.Row="0"
+                             Margin="0,0,0,14"
                              SectionTitle="{x:Static res:CoreResources.TitleImportExport}" />
 
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Disabled" CanContentScroll="False">
+        <!-- Scrollable content -->
+        <ScrollViewer Grid.Row="1"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled"
+                      CanContentScroll="False">
+
             <StackPanel>
+
+                <!-- Import and export panels -->
                 <Grid IsEnabled="{Binding CanSelectFiles}">
+
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="12" />
@@ -59,26 +105,52 @@
                     </Grid.ColumnDefinitions>
 
                     <views:CsvExportPanel Grid.Column="0" />
+
                     <views:CsvImportPanel Grid.Column="2" />
+
                 </Grid>
 
+                <!-- Import and export feedback -->
                 <Grid Margin="0,12,0,0">
+
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="12" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <ContentControl x:Name="ExportFeedback" Content="{Binding ExportNotice}"
-                                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
-                                    Focusable="False" ContentTemplate="{StaticResource CsvNoticeTemplate}" />
-                    <ContentControl x:Name="ImportFeedback" Grid.Column="2" Content="{Binding ImportNotice}"
-                                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
-                                    Focusable="False" ContentTemplate="{StaticResource CsvNoticeTemplate}" />
+
+                    <!-- Export feedback -->
+                    <ContentControl x:Name="ExportFeedback"
+                                    Grid.Column="0"
+                                    Content="{Binding ExportNotice}"
+                                    HorizontalContentAlignment="Stretch"
+                                    VerticalContentAlignment="Stretch"
+                                    Focusable="False"
+                                    ContentTemplate="{StaticResource CsvNoticeTemplate}" />
+
+                    <!-- Import feedback -->
+                    <ContentControl x:Name="ImportFeedback"
+                                    Grid.Column="2"
+                                    Content="{Binding ImportNotice}"
+                                    HorizontalContentAlignment="Stretch"
+                                    VerticalContentAlignment="Stretch"
+                                    Focusable="False"
+                                    ContentTemplate="{StaticResource CsvNoticeTemplate}" />
+
                 </Grid>
-                <ProgressBar Height="4" Margin="0,8,0,0" IsIndeterminate="{Binding IsBusy}"
-                             Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibility}}"
+
+                <!-- Busy indicator -->
+                <ProgressBar Height="4"
+                             Margin="0,8,0,0"
+                             IsIndeterminate="{Binding IsBusy}"
+                             Visibility="{Binding IsBusy,
+                                                  Converter={StaticResource BooleanToVisibility}}"
                              Foreground="{DynamicResource CoffeePrimaryBrush}" />
+
             </StackPanel>
+
         </ScrollViewer>
+
     </Grid>
+
 </UserControl>

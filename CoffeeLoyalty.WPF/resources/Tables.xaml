@@ -2,8 +2,11 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:helpers="clr-namespace:CoffeeLoyalty.WPF.Helpers"
                     xmlns:lucide="http://lucide.net/wpf">
+
     <!-- Shared outline icon appearance for icon-bearing table headers. -->
+
     <Style x:Key="CoffeeTableHeaderIconStyle" TargetType="lucide:LucideIcon">
+
         <Setter Property="Size" Value="15" />
         <Setter Property="StrokeThickness" Value="1.7" />
         <Setter Property="Stroke" Value="{DynamicResource CoffeePrimaryBrush}" />
@@ -11,10 +14,15 @@
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="IsHitTestVisible" Value="False" />
         <Setter Property="Focusable" Value="False" />
+
     </Style>
 
-    <!-- Share the header template and visual language; each screen only specifies the icon kind. -->
+    <!-- Shared table column header. -->
+
     <Style x:Key="CoffeeIconTableHeaderStyle" TargetType="DataGridColumnHeader">
+
+        <Setter Property="FontFamily" Value="{DynamicResource CoffeeFontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource CoffeeBodyFontSize}" />
         <Setter Property="Background" Value="{DynamicResource LatteBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource EspressoBrush}" />
         <Setter Property="FontWeight" Value="SemiBold" />
@@ -24,75 +32,137 @@
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="BorderBrush" Value="{DynamicResource LatteHoverBrush}" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
-        <Setter Property="ToolTip" Value="{Binding Content, RelativeSource={RelativeSource Self}}" />
+        <Setter Property="ToolTip"
+                Value="{Binding Content, RelativeSource={RelativeSource Self}}" />
+
         <Setter Property="ContentTemplate">
             <Setter.Value>
+
                 <DataTemplate>
+
                     <Grid>
+
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
+
                         <lucide:LucideIcon x:Name="HeaderIcon"
-                            Kind="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGridColumnHeader}, TargetNullValue=CalendarDays, FallbackValue=CalendarDays}"
-                            Style="{StaticResource CoffeeTableHeaderIconStyle}" />
-                        <TextBlock x:Name="HeaderLabel" Grid.Column="1"
-                                   Text="{Binding}" TextWrapping="NoWrap"
+                                          Kind="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGridColumnHeader}, TargetNullValue=CalendarDays, FallbackValue=CalendarDays}"
+                                          Style="{StaticResource CoffeeTableHeaderIconStyle}" />
+
+                        <TextBlock x:Name="HeaderLabel"
+                                   Grid.Column="1"
+                                   Text="{Binding}"
+                                   TextWrapping="NoWrap"
                                    TextTrimming="CharacterEllipsis"
                                    VerticalAlignment="Center" />
+
                     </Grid>
+
                     <DataTemplate.Triggers>
-                        <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGridColumnHeader}}" Value="{x:Null}">
-                            <Setter TargetName="HeaderIcon" Property="Visibility" Value="Collapsed" />
+
+                        <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=DataGridColumnHeader}}"
+                                     Value="{x:Null}">
+
+                            <Setter TargetName="HeaderIcon"
+                                    Property="Visibility"
+                                    Value="Collapsed" />
+
                         </DataTrigger>
+
                     </DataTemplate.Triggers>
+
                 </DataTemplate>
+
             </Setter.Value>
         </Setter>
+
     </Style>
 
-    <!-- The rounded frame clips native DataGrid content; no replacement of the grid template. -->
+    <!-- The rounded frame clips native DataGrid content. -->
+
     <Style x:Key="CoffeeTableFrameStyle" TargetType="helpers:RoundedClipBorder">
+
         <Setter Property="Background" Value="{DynamicResource MilkBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource LatteBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="9" />
         <Setter Property="Padding" Value="0" />
-    </Style>
-    <Style x:Key="CoffeeTableRowStyle" TargetType="DataGridRow">
-        <Setter Property="Background" Value="{DynamicResource MilkBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource EspressoBrush}" />
-        <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource CreamBrush}" />
-            </Trigger>
-            <Trigger Property="IsSelected" Value="True">
-                <Setter Property="Background" Value="{DynamicResource LatteHoverBrush}" />
-            </Trigger>
-        </Style.Triggers>
+
     </Style>
 
+    <!-- Shared table row. -->
+
+    <Style x:Key="CoffeeTableRowStyle" TargetType="DataGridRow">
+
+        <Setter Property="FontFamily" Value="{DynamicResource CoffeeFontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource CoffeeBodyFontSize}" />
+        <Setter Property="Background" Value="{DynamicResource MilkBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource EspressoBrush}" />
+
+        <Style.Triggers>
+
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background"
+                        Value="{DynamicResource CreamBrush}" />
+            </Trigger>
+
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background"
+                        Value="{DynamicResource LatteHoverBrush}" />
+            </Trigger>
+
+        </Style.Triggers>
+
+    </Style>
+
+    <!-- Shared table cell. -->
+
     <Style x:Key="CoffeeTableCellStyle" TargetType="DataGridCell">
+
+        <Setter Property="FontFamily" Value="{DynamicResource CoffeeFontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource CoffeeBodyFontSize}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource EspressoBrush}" />
         <Setter Property="BorderThickness" Value="0" />
+
         <Setter Property="Template">
             <Setter.Value>
+
                 <ControlTemplate TargetType="DataGridCell">
+
                     <Border x:Name="CellBorder"
                             Background="{TemplateBinding Background}"
                             BorderBrush="{DynamicResource FocusBrush}"
-                            BorderThickness="0" Padding="12,8">
+                            BorderThickness="0"
+                            Padding="12,8">
+
                         <ContentPresenter VerticalAlignment="Center" />
+
                     </Border>
+
                     <ControlTemplate.Triggers>
+
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                            <Setter TargetName="CellBorder" Property="BorderThickness" Value="1" />
-                            <Setter TargetName="CellBorder" Property="Padding" Value="11,7" />
+
+                            <Setter TargetName="CellBorder"
+                                    Property="BorderThickness"
+                                    Value="1" />
+
+                            <Setter TargetName="CellBorder"
+                                    Property="Padding"
+                                    Value="11,7" />
+
                         </Trigger>
+
                     </ControlTemplate.Triggers>
+
                 </ControlTemplate>
+
             </Setter.Value>
         </Setter>
+
     </Style>
+
 </ResourceDictionary>

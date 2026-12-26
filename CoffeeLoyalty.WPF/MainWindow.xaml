@@ -14,13 +14,12 @@
         MinWidth="1000"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource CoffeeBeanBackgroundBrush}"
-        FontFamily="Segoe UI"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True">
 
     <Window.Resources>
 
-        <!-- Temporary mapping for unfinished sections -->
+        <!-- Temporary mapping for unfinished sections. -->
 
         <DataTemplate DataType="{x:Type vm:SectionPlaceholderViewModel}">
 
@@ -28,7 +27,7 @@
 
         </DataTemplate>
 
-        <!-- POS section ViewModel mapping -->
+        <!-- POS section ViewModel mapping. -->
 
         <DataTemplate DataType="{x:Type vm:CashierViewModel}">
 
@@ -36,7 +35,7 @@
 
         </DataTemplate>
 
-        <!-- Customers section ViewModel mapping -->
+        <!-- Customers section ViewModel mapping. -->
 
         <DataTemplate DataType="{x:Type vm:CustomersViewModel}">
 
@@ -44,7 +43,7 @@
 
         </DataTemplate>
 
-        <!-- Drinks management section mapping -->
+        <!-- Drinks management section mapping. -->
 
         <DataTemplate DataType="{x:Type vm:DrinksViewModel}">
 
@@ -52,7 +51,7 @@
 
         </DataTemplate>
 
-        <!-- Audit log section mapping -->
+        <!-- Audit log section mapping. -->
 
         <DataTemplate DataType="{x:Type vm:LogsViewModel}">
 
@@ -60,11 +59,15 @@
 
         </DataTemplate>
 
+        <!-- Import and export section mapping. -->
+
         <DataTemplate DataType="{x:Type vm:ImportExportViewModel}">
 
             <views:ImportExportView />
 
         </DataTemplate>
+
+        <!-- Settings section mapping. -->
 
         <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
 
@@ -74,29 +77,29 @@
 
     </Window.Resources>
 
-    <!-- Main application shell -->
+    <!-- Main application shell. -->
 
     <Grid IsEnabled="{Binding IsShellEnabled}">
 
         <Grid.ColumnDefinitions>
 
-            <!-- Persistent sidebar navigation -->
+            <!-- Persistent sidebar navigation. -->
 
             <ColumnDefinition Width="235" />
 
-            <!-- Dynamic section content -->
+            <!-- Dynamic section content. -->
 
             <ColumnDefinition Width="*" />
 
         </Grid.ColumnDefinitions>
 
-        <!-- Navigation component -->
+        <!-- Navigation component. -->
 
         <views:NavigationView
             Grid.Column="0"
             IsEnabled="{Binding IsNavigationEnabled}" />
 
-        <!-- Active application section -->
+        <!-- Active application section. -->
 
         <ContentControl Grid.Column="1"
                         Content="{Binding CurrentViewModel}"

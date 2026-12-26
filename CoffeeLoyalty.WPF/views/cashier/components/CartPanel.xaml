@@ -12,8 +12,8 @@
              d:DataContext="{d:DesignInstance Type=vm:CashierViewModel, IsDesignTimeCreatable=False}"
              d:DesignWidth="350"
              d:DesignHeight="620"
-             FontFamily="Segoe UI"
-             FontSize="14"
+             FontFamily="{DynamicResource CoffeeFontFamily}"
+             FontSize="{DynamicResource CoffeeBodyFontSize}"
              Language="en-IE"
              Foreground="{DynamicResource EspressoBrush}"
              UseLayoutRounding="True"
@@ -41,7 +41,8 @@
             <Setter Property="Height" Value="25" />
             <Setter Property="MinHeight" Value="0" />
             <Setter Property="Padding" Value="0" />
-            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontSize"
+                    Value="{DynamicResource CoffeeBodyFontSize}" />
             <Setter Property="FontWeight" Value="Medium" />
 
         </Style>
@@ -57,18 +58,15 @@
             <Setter Property="Padding" Value="0" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="Transparent" />
-
             <Setter Property="Foreground"
                     Value="{DynamicResource MutedTextBrush}" />
 
             <Style.Triggers>
 
-                <Trigger Property="IsMouseOver"
-                         Value="True">
+                <Trigger Property="IsMouseOver" Value="True">
 
                     <Setter Property="Background"
                             Value="{DynamicResource LatteBrush}" />
-
                     <Setter Property="Foreground"
                             Value="{DynamicResource ErrorBrush}" />
 
@@ -84,9 +82,10 @@
                BasedOn="{StaticResource CoffeeTextBoxStyle}">
 
             <Setter Property="Width" Value="94" />
-            <Setter Property="Height" Value="34" />
+            <Setter Property="Height" Value="38" />
             <Setter Property="Padding" Value="8,4" />
-            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontSize"
+                    Value="{DynamicResource CoffeeBodyFontSize}" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="TextAlignment" Value="Right" />
             <Setter Property="IsEnabled" Value="False" />
@@ -100,7 +99,6 @@
 
                         <Condition Binding="{Binding UseBonuses}"
                                    Value="True" />
-
                         <Condition Binding="{Binding CanRedeemBonuses}"
                                    Value="True" />
 
@@ -111,12 +109,10 @@
                 </MultiDataTrigger>
 
                 <!-- Invalid numeric input -->
-                <Trigger Property="Validation.HasError"
-                         Value="True">
+                <Trigger Property="Validation.HasError" Value="True">
 
                     <Setter Property="BorderBrush"
                             Value="{DynamicResource ErrorBrush}" />
-
                     <Setter Property="ToolTip"
                             Value="{x:Static res:CoreResources.BonusRedemptionInvalid}" />
 
@@ -126,22 +122,34 @@
 
         </Style>
 
-        <Style x:Key="BonusMaxButtonStyle" TargetType="Button"
+        <!-- Maximum bonus redemption button -->
+        <Style x:Key="BonusMaxButtonStyle"
+               TargetType="Button"
                BasedOn="{StaticResource SecondaryButtonStyle}">
+
             <Setter Property="MinHeight" Value="0" />
-            <Setter Property="Height" Value="34" />
+            <Setter Property="Height" Value="38" />
             <Setter Property="MinWidth" Value="44" />
             <Setter Property="Padding" Value="8,3" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="Background" Value="{DynamicResource LatteBrush}" />
+            <Setter Property="FontSize"
+                    Value="{DynamicResource CoffeeBodyFontSize}" />
+            <Setter Property="Background"
+                    Value="{DynamicResource LatteBrush}" />
+
             <Style.Triggers>
+
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource LatteHoverBrush}" />
+                    <Setter Property="Background"
+                            Value="{DynamicResource LatteHoverBrush}" />
                 </Trigger>
+
                 <Trigger Property="IsPressed" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource CaramelBrush}" />
+                    <Setter Property="Background"
+                            Value="{DynamicResource CaramelBrush}" />
                 </Trigger>
+
             </Style.Triggers>
+
         </Style>
 
     </UserControl.Resources>
@@ -186,8 +194,7 @@
                                            Margin="0,0,9,0" />
 
                         <TextBlock Text="{x:Static res:CoreResources.LblCart}"
-                                   FontSize="16"
-                                   FontWeight="SemiBold"
+                                   Style="{StaticResource CoffeeSubheadingStyle}"
                                    VerticalAlignment="Center" />
 
                     </StackPanel>
@@ -221,7 +228,6 @@
                     <ItemsControl ItemsSource="{Binding CartItems}">
 
                         <ItemsControl.ItemTemplate>
-
                             <DataTemplate>
 
                                 <Border Padding="0,5"
@@ -231,7 +237,7 @@
 
                                     <Grid>
 
-                                        <!-- Equal side columns keep quantity centered. -->
+                                        <!-- Flexible drink name and automatic price width -->
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="76" />
@@ -258,7 +264,7 @@
                                             <!-- Drink name -->
                                             <TextBlock Grid.Column="1"
                                                        Text="{Binding Drink.DrinkName}"
-                                                       FontSize="12"
+                                                       Style="{StaticResource CoffeeBodyTextStyle}"
                                                        FontWeight="SemiBold"
                                                        TextWrapping="Wrap"
                                                        VerticalAlignment="Center"
@@ -296,7 +302,7 @@
                                                 <!-- Current quantity -->
                                                 <TextBlock Grid.Column="1"
                                                            Text="{Binding Quantity}"
-                                                           FontSize="12"
+                                                           Style="{StaticResource CoffeeBodyTextStyle}"
                                                            FontWeight="SemiBold"
                                                            TextTrimming="CharacterEllipsis"
                                                            TextAlignment="Center"
@@ -328,7 +334,7 @@
                                             <TextBlock Grid.Column="0"
                                                        Text="{Binding Subtotal,
                                                                       StringFormat='€{0:0.00}'}"
-                                                       FontSize="12"
+                                                       Style="{StaticResource CoffeeBodyTextStyle}"
                                                        FontWeight="SemiBold"
                                                        TextAlignment="Right"
                                                        VerticalAlignment="Center"
@@ -338,7 +344,7 @@
                                             <Button Grid.Column="1"
                                                     Style="{StaticResource CartIconButtonStyle}"
                                                     Width="22"
-                                                    FontSize="16"
+                                                    FontSize="{DynamicResource CoffeeBodyFontSize}"
                                                     Command="{Binding DataContext.RemoveFromCartCommand,
                                                                       RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
                                                     CommandParameter="{Binding}"
@@ -353,7 +359,6 @@
                                 </Border>
 
                             </DataTemplate>
-
                         </ItemsControl.ItemTemplate>
 
                     </ItemsControl>
@@ -366,7 +371,6 @@
                             Margin="12">
 
                     <StackPanel.Style>
-
                         <Style TargetType="StackPanel">
 
                             <Setter Property="Visibility"
@@ -376,16 +380,13 @@
 
                                 <DataTrigger Binding="{Binding HasCartItems}"
                                              Value="False">
-
                                     <Setter Property="Visibility"
                                             Value="Visible" />
-
                                 </DataTrigger>
 
                             </Style.Triggers>
 
                         </Style>
-
                     </StackPanel.Style>
 
                     <lucide:LucideIcon Kind="ShoppingCart"
@@ -396,7 +397,7 @@
                                        Margin="0,0,0,10" />
 
                     <TextBlock Text="{x:Static res:CoreResources.PurchaseEmptyCart}"
-                               FontSize="12"
+                               Style="{StaticResource CoffeeBodyTextStyle}"
                                Foreground="{DynamicResource MutedTextBrush}"
                                TextWrapping="Wrap"
                                TextAlignment="Center" />
@@ -411,56 +412,91 @@
                 <!-- Bonus redemption input -->
                 <Border Background="{DynamicResource CreamBrush}"
                         BorderBrush="{DynamicResource LatteBrush}"
-                        BorderThickness="1" CornerRadius="8"
-                        Padding="8,7" Margin="0,0,0,8">
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="8,7"
+                        Margin="0,0,0,8">
+
                     <StackPanel>
+
                         <Grid Margin="0,0,0,5">
+
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
+
                             <CheckBox x:Name="UseBonusesCheckBox"
-                                      IsChecked="{Binding UseBonuses, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                      IsChecked="{Binding UseBonuses,
+                                                          Mode=TwoWay,
+                                                          UpdateSourceTrigger=PropertyChanged}"
                                       IsEnabled="{Binding CanRedeemBonuses}"
-                                      VerticalAlignment="Center" FontSize="13"
+                                      VerticalAlignment="Center"
+                                      FontSize="{DynamicResource CoffeeBodyFontSize}"
                                       Margin="0,0,6,0">
+
                                 <TextBlock Text="{x:Static res:CoreResources.LblUseBonuses}"
+                                           Style="{StaticResource CoffeeBodyTextStyle}"
                                            TextWrapping="Wrap" />
+
                             </CheckBox>
-                            <TextBlock x:Name="BonusAvailableText" Grid.Column="1"
-                                       Text="{Binding AvailableBonuses, StringFormat={StaticResource BonusAvailableFormat}}"
-                                       FontSize="12" Foreground="{DynamicResource MutedTextBrush}"
-                                       TextAlignment="Right" TextWrapping="Wrap"
-                                       MaxWidth="132" VerticalAlignment="Center" />
+
+                            <TextBlock x:Name="BonusAvailableText"
+                                       Grid.Column="1"
+                                       Text="{Binding AvailableBonuses,
+                                                      StringFormat={StaticResource BonusAvailableFormat}}"
+                                       Style="{StaticResource CoffeeBodyTextStyle}"
+                                       Foreground="{DynamicResource MutedTextBrush}"
+                                       TextAlignment="Right"
+                                       TextWrapping="Wrap"
+                                       MaxWidth="132"
+                                       VerticalAlignment="Center" />
+
                         </Grid>
 
                         <Grid>
+
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center" Margin="0,0,7,0">
+
+                            <StackPanel VerticalAlignment="Center"
+                                        Margin="0,0,7,0">
+
                                 <TextBlock Text="{StaticResource BonusPointsToRedeemText}"
-                                           FontSize="12" Foreground="{DynamicResource MutedTextBrush}"
+                                           Style="{StaticResource CoffeeBodyTextStyle}"
+                                           Foreground="{DynamicResource MutedTextBrush}"
                                            TextWrapping="Wrap" />
+
                                 <!-- A separate limit is useful only when the order caps redemption. -->
                                 <TextBlock x:Name="BonusRangeText"
-                                           Text="{Binding MaxRedeemableBonuses, StringFormat='Limit: {0}'}"
-                                           Visibility="{Binding HasLowerRedemptionLimit, Converter={StaticResource BonusLimitVisibility}}"
-                                           FontSize="11" Foreground="{DynamicResource MutedTextBrush}"
+                                           Text="{Binding MaxRedeemableBonuses,
+                                                          StringFormat='Limit: {0}'}"
+                                           Visibility="{Binding HasLowerRedemptionLimit,
+                                               Converter={StaticResource BonusLimitVisibility}}"
+                                           Style="{StaticResource CoffeeBodyTextStyle}"
+                                           Foreground="{DynamicResource MutedTextBrush}"
                                            TextWrapping="Wrap"
                                            AutomationProperties.Name="{x:Static res:CoreResources.LblBonusRedemptionRange}" />
+
                             </StackPanel>
 
-                            <TextBox x:Name="BonusInput" Grid.Column="1"
+                            <TextBox x:Name="BonusInput"
+                                     Grid.Column="1"
                                      Style="{StaticResource BonusInputStyle}"
-                                     Text="{Binding PointsToRedeem, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged,
+                                     Text="{Binding PointsToRedeem,
+                                                    Mode=TwoWay,
+                                                    UpdateSourceTrigger=PropertyChanged,
                                                     ValidatesOnExceptions=True}"
                                      AutomationProperties.Name="{StaticResource BonusPointsToRedeemText}"
                                      LostKeyboardFocus="BonusInput_LostKeyboardFocus"
                                      IsEnabledChanged="BonusInput_IsEnabledChanged" />
-                            <Button x:Name="MaxBonusButton" Grid.Column="2" Margin="6,0,0,0"
+
+                            <Button x:Name="MaxBonusButton"
+                                    Grid.Column="2"
+                                    Margin="6,0,0,0"
                                     Style="{StaticResource BonusMaxButtonStyle}"
                                     Content="{StaticResource BonusMaxText}"
                                     AutomationProperties.Name="{StaticResource BonusMaxAccessibleText}"
@@ -469,7 +505,9 @@
                                     Click="MaxBonusButton_Click" />
 
                         </Grid>
+
                     </StackPanel>
+
                 </Border>
 
                 <!-- Separator -->
@@ -487,23 +525,24 @@
 
                     <TextBlock Grid.Column="0"
                                Text="{x:Static res:CoreResources.LblSubtotal}"
-                               FontSize="13"
+                               Style="{StaticResource CoffeeBodyTextStyle}"
+                               TextWrapping="Wrap"
                                VerticalAlignment="Center"
                                Margin="0,0,6,0" />
 
                     <TextBlock Grid.Column="1"
                                Text="{Binding Subtotal,
                                               StringFormat='€{0:0.00}'}"
-                               FontSize="14"
+                               Style="{StaticResource CoffeeBodyTextStyle}"
                                FontWeight="SemiBold" />
 
                 </Grid>
 
                 <!-- Bonus discount -->
-                <Grid Margin="0,0,0,8">
+                <Grid Margin="2,0,0,8">
 
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="20" />
+                        <ColumnDefinition Width="30" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
@@ -513,11 +552,12 @@
                                        Size="17"
                                        StrokeThickness="1.8"
                                        Stroke="{DynamicResource CaramelBrush}"
+                                       HorizontalAlignment="Left"
                                        VerticalAlignment="Center" />
 
                     <TextBlock Grid.Column="1"
                                Text="{x:Static res:CoreResources.LblBonusesUsed}"
-                               FontSize="12"
+                               Style="{StaticResource CoffeeBodyTextStyle}"
                                VerticalAlignment="Center"
                                TextWrapping="Wrap"
                                Margin="0,0,6,0" />
@@ -525,17 +565,17 @@
                     <TextBlock Grid.Column="2"
                                Text="{Binding BonusDiscount,
                                               StringFormat='−€{0:0.00}'}"
-                               FontSize="13"
+                               Style="{StaticResource CoffeeBodyTextStyle}"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource SuccessBrush}" />
 
                 </Grid>
 
                 <!-- Estimated earned bonuses -->
-                <Grid Margin="0,0,0,10">
+                <Grid Margin="2,0,0,10">
 
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="20" />
+                        <ColumnDefinition Width="30" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
@@ -545,11 +585,12 @@
                                        Size="17"
                                        StrokeThickness="1.8"
                                        Stroke="{DynamicResource CaramelBrush}"
+                                       HorizontalAlignment="Left"
                                        VerticalAlignment="Center" />
 
                     <TextBlock Grid.Column="1"
                                Text="{x:Static res:CoreResources.LblBonusesEarned}"
-                               FontSize="12"
+                               Style="{StaticResource CoffeeBodyTextStyle}"
                                VerticalAlignment="Center"
                                TextWrapping="Wrap"
                                Margin="0,0,6,0" />
@@ -557,7 +598,7 @@
                     <TextBlock Grid.Column="2"
                                Text="{Binding EstimatedBonusPoints,
                                               StringFormat='+{0}'}"
-                               FontSize="13"
+                               Style="{StaticResource CoffeeBodyTextStyle}"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource CoffeePrimaryBrush}" />
 
@@ -578,7 +619,7 @@
 
                         <TextBlock Grid.Column="0"
                                    Text="{x:Static res:CoreResources.LblTotalToPay}"
-                                   FontSize="14"
+                                   Style="{StaticResource CoffeeBodyTextStyle}"
                                    FontWeight="SemiBold"
                                    TextWrapping="Wrap"
                                    VerticalAlignment="Center"
@@ -587,7 +628,7 @@
                         <TextBlock Grid.Column="1"
                                    Text="{Binding FinalTotal,
                                                   StringFormat='€{0:0.00}'}"
-                                   FontSize="23"
+                                   Style="{StaticResource CoffeeBodyTextStyle}"
                                    FontWeight="Bold"
                                    VerticalAlignment="Center" />
 
@@ -598,23 +639,22 @@
             </StackPanel>
 
             <!-- Checkout action -->
-            <Button x:Name="CheckoutButton" Grid.Row="3"
+            <Button x:Name="CheckoutButton"
+                    Grid.Row="3"
                     Command="{Binding CheckoutCommand}"
                     MinHeight="44"
                     Padding="8">
 
                 <Button.Style>
-
                     <Style TargetType="Button"
                            BasedOn="{StaticResource PrimaryButtonStyle}">
 
                         <Style.Triggers>
 
                             <!-- Prevent checkout with invalid bonus input -->
-                            <DataTrigger
-                                Binding="{Binding Path=(Validation.HasError),
-                                                  ElementName=BonusInput}"
-                                Value="True">
+                            <DataTrigger Binding="{Binding Path=(Validation.HasError),
+                                                           ElementName=BonusInput}"
+                                         Value="True">
 
                                 <Setter Property="IsEnabled"
                                         Value="False" />
@@ -624,7 +664,6 @@
                         </Style.Triggers>
 
                     </Style>
-
                 </Button.Style>
 
                 <StackPanel Orientation="Horizontal"
@@ -637,7 +676,7 @@
                                        Margin="0,0,8,0" />
 
                     <TextBlock Text="{x:Static res:CoreResources.BtnCheckout}"
-                               FontSize="14"
+                               Style="{StaticResource CoffeeBodyTextStyle}"
                                FontWeight="SemiBold"
                                VerticalAlignment="Center" />
 
