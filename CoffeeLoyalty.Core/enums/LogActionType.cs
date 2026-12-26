@@ -51,4 +51,6 @@ public enum LogActionType
     ErrorImportCancelled = 46,
     ErrorImportJson = 47,
     ErrorAccessDenied = 48,
+    LogExportCsv = 49,
+    LogImportCsv = 50,
 }

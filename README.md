@@ -21,7 +21,7 @@ and a WPF presentation layer.
 **Current development status:** The Core business layer, EF Core persistence, and the main WPF
 operational screens are implemented. The application supports employee authentication,
 role-based navigation, customer management, drink catalog management, POS checkout, and
-purchase confirmation, the audit log viewer, JSON import/export, and a read-only settings
+purchase confirmation, the audit log viewer, CSV import/export, and a read-only settings
 section. The remaining work includes final end-to-end verification and UI refinement.
 
 ## Target Users and Problem Solved
@@ -31,7 +31,7 @@ The application supports two system roles:
 - **Cashier** — searches for a customer by loyalty card number, registers new customers,
   selects drinks, creates purchases, and applies available bonuses.
 - **Manager** — has access to cashier operations, customer editing and deactivation, and
-  drink catalog management, audit logs, JSON import/export, and read-only settings.
+  drink catalog management, audit logs, CSV import/export, and read-only settings.
 
 CoffeeLoyalty replaces paper records with a centralized customer and purchase database,
 applies consistent loyalty rules, maintains purchase history, and provides an audit trail
@@ -56,7 +56,7 @@ for important business operations.
 - **Catalog synchronization** — drink catalog changes are reflected in the POS catalog
   and unfinished cart, without repeating purchase processing.
 
-- **Administrative screens** — audit log filtering, JSON export, import validation and
+- **Administrative screens** — audit log filtering, CSV export, import validation and
   transactional import, and read-only settings showing the authenticated manager,
   current loyalty rules, application version and storage information.
 - **Loyalty card management** — Cashiers and managers can block or activate a selected card. Only managers issue additional cards or edit and deactivate customer accounts.
@@ -301,7 +301,40 @@ this is `CoffeeLoyalty.WPF/bin/Debug/net10.0-windows/coffeeloyalty-ef.db`.
 The former ADO.NET database file, `coffeeloyalty.db`, is not automatically converted or overwritten.
 The initializer rejects a legacy schema without EF migration history.
 
-### JSON Data Transfer
+### CSV transfer in the manager interface
+
+1. Choose a category and select **Export Data**. Pick a regular folder in the save dialog.
+2. Open the file in Excel. The export uses UTF-8 with BOM, semicolons and decimal commas.
+   If necessary, choose Data → From Text/CSV. Keep the header order and save as CSV UTF-8.
+   Import accepts semicolons or commas, quoted fields and decimal commas or points.
+3. Choose the matching import category, browse to the saved CSV, then select **Validate file**.
+   Review the counts and confirm **Import Data**. Validation stops at the first incorrect row.
+   A changed file or a stale record requires a new review. Export a fresh copy after committing.
+   Missing rows never delete records. Use 1 or 0 for IsActive.
+
+| Category | Editing rules |
+| --- | --- |
+| Drinks | Edit name, type, price or status. Leave Id and Version blank for a new drink. Images stay local. |
+| Customers | Edit name, birth date, existing category ID or status. Use yyyy-MM-dd or dd.MM.yyyy. For inserts leave Id and Version blank and BonusBalance blank or zero. |
+| Loyalty cards | Edit status only. Supply an unused positive card Id, an existing active CustomerId and a blank Version to issue a card. |
+| Purchases | Append complete receipts only. Keep the header identical across items. Count TotalAmount once per PurchaseId. No bonus or drink counter changes. |
+| Audit logs | Append new events only. Imported descriptions carry an [Imported CSV] marker. |
+
+The two panels below the controls show the export destination and the import review independently.
+For purchases and logs, use an unedited export from a compatible database with the same IDs.
+The importer checks that referenced employee, drink and loyalty card IDs exist. It cannot verify
+that two independent installations assigned those numbers to the same people or products.
+Keep the ISO timestamps and original IDs. A matching receipt (including its entire item set)
+or event is skipped. A conflicting ID rejects the batch. Each successful import adds a local
+audit entry. Importing past sales never runs checkout. The preview counts receipts, not items.
+
+For editable categories keep both Id and Version when updating. Version is a change detector for the exported fields.
+Duplicate IDs, new duplicate drink names and new customers matching a name and birth date
+are rejected. Export customers again to obtain generated IDs before issuing cards.
+The import and its audit entry commit together in an EF Core transaction. CSV is a selective
+exchange format, not a full database backup. Keep exported customer files private.
+
+### Legacy JSON service (Core only)
 
 DataTransferService provides Manager-only JSON export, import validation, and transactional
 import at the Core service level. Version 1.0 of the payload contains an exported timestamp,
@@ -392,7 +425,7 @@ may follow the system language.
 | Drinks | Manager drink catalog management, search, filtering, and editor dialog. | Implemented |
 | Purchase confirmation | Completed purchase details and loyalty summary. | Implemented |
 | Logs | Manager-facing audit log viewer. | Implemented |
-| Import / Export | Manager-facing JSON data transfer interface. | Implemented |
+| Import / Export | Manager CSV export, validation and confirmed import. | Implemented |
 | Settings | Manager-facing session, application and fixed loyalty rule information. | Implemented (read-only) |
 
 A reusable SectionHeader provides consistent branding and section titles. CoffeeTheme.xaml
@@ -456,7 +489,7 @@ Automated tests cover:
 - drink validation, Manager authorization, catalog management, and editor state;
 - cart validation, bonus accrual, redemption, and checkout;
 - purchase, purchase-item, and user-drink persistence;
-- audit logging, protected log data, and JSON import/export validation;
+- audit logging, protected log data, and CSV import/export validation;
 - EF Core migrations, seed data, constraints, legacy database protection, and transactions;
 - WPF converters, image fallback, search, filters, navigation, and command availability;
 - purchase confirmation data and immutable receipt state;

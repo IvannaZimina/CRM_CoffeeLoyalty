@@ -3912,5 +3912,143 @@ namespace CoffeeLoyalty.Core.resources {
         public static string LblAuditGroupOther => ResourceManager.GetString("LblAuditGroupOther", resourceCulture);
 
         public static string LblAuditGroupOtherAll => ResourceManager.GetString("LblAuditGroupOtherAll", resourceCulture);
+
+        public static string CsvExport => ResourceManager.GetString("CsvExport", resourceCulture);
+
+        public static string CsvImport => ResourceManager.GetString("CsvImport", resourceCulture);
+
+        public static string CsvFilter => ResourceManager.GetString("CsvFilter", resourceCulture);
+
+        public static string CsvSource => ResourceManager.GetString("CsvSource", resourceCulture);
+
+        public static string CsvBrowse => ResourceManager.GetString("CsvBrowse", resourceCulture);
+
+        public static string CsvValidate => ResourceManager.GetString("CsvValidate", resourceCulture);
+
+        public static string CsvExportHint => ResourceManager.GetString("CsvExportHint", resourceCulture);
+
+        public static string CsvImportHint => ResourceManager.GetString("CsvImportHint", resourceCulture);
+
+        public static string CsvExcelHint => ResourceManager.GetString("CsvExcelHint", resourceCulture);
+
+        public static string CsvWorking => ResourceManager.GetString("CsvWorking", resourceCulture);
+
+        public static string CsvExported => ResourceManager.GetString("CsvExported", resourceCulture);
+
+        public static string CsvSummary => ResourceManager.GetString("CsvSummary", resourceCulture);
+
+        public static string CsvConfirm => ResourceManager.GetString("CsvConfirm", resourceCulture);
+
+        public static string CsvReady => ResourceManager.GetString("CsvReady", resourceCulture);
+
+        public static string CsvNoChanges => ResourceManager.GetString("CsvNoChanges", resourceCulture);
+
+        public static string CsvAccess => ResourceManager.GetString("CsvAccess", resourceCulture);
+
+        public static string CsvExtension => ResourceManager.GetString("CsvExtension", resourceCulture);
+
+        public static string CsvHistory => ResourceManager.GetString("CsvHistory", resourceCulture);
+
+        public static string CsvEncoding => ResourceManager.GetString("CsvEncoding", resourceCulture);
+
+        public static string CsvRowError => ResourceManager.GetString("CsvRowError", resourceCulture);
+
+        public static string CsvColumns => ResourceManager.GetString("CsvColumns", resourceCulture);
+
+        public static string CsvInvalidHeader => ResourceManager.GetString("CsvInvalidHeader", resourceCulture);
+
+        public static string CsvEmpty => ResourceManager.GetString("CsvEmpty", resourceCulture);
+
+        public static string CsvMalformed => ResourceManager.GetString("CsvMalformed", resourceCulture);
+
+        public static string CsvMissing => ResourceManager.GetString("CsvMissing", resourceCulture);
+
+        public static string CsvPrice => ResourceManager.GetString("CsvPrice", resourceCulture);
+
+        public static string CsvId => ResourceManager.GetString("CsvId", resourceCulture);
+
+        public static string CsvFlag => ResourceManager.GetString("CsvFlag", resourceCulture);
+
+        public static string CsvDate => ResourceManager.GetString("CsvDate", resourceCulture);
+
+        public static string CsvBalance => ResourceManager.GetString("CsvBalance", resourceCulture);
+
+        public static string CsvCategoryMissing => ResourceManager.GetString("CsvCategoryMissing", resourceCulture);
+
+        public static string CsvOwner => ResourceManager.GetString("CsvOwner", resourceCulture);
+
+        public static string CsvMove => ResourceManager.GetString("CsvMove", resourceCulture);
+
+        public static string CsvDuplicate => ResourceManager.GetString("CsvDuplicate", resourceCulture);
+
+        public static string CsvUnknown => ResourceManager.GetString("CsvUnknown", resourceCulture);
+
+        public static string CsvStale => ResourceManager.GetString("CsvStale", resourceCulture);
+
+        public static string CsvChanged => ResourceManager.GetString("CsvChanged", resourceCulture);
+
+        public static string CsvFileError => ResourceManager.GetString("CsvFileError", resourceCulture);
+
+        public static string CsvFailure => ResourceManager.GetString("CsvFailure", resourceCulture);
+
+        public static string CsvAuditFailed => ResourceManager.GetString("CsvAuditFailed", resourceCulture);
+
+        public static string CsvAuditExportLabel => ResourceManager.GetString("CsvAuditExportLabel", resourceCulture);
+
+        public static string CsvAuditImportLabel => ResourceManager.GetString("CsvAuditImportLabel", resourceCulture);
+
+        public static string CsvExportAudit => ResourceManager.GetString("CsvExportAudit", resourceCulture);
+
+        public static string CsvImportAudit => ResourceManager.GetString("CsvImportAudit", resourceCulture);
+
+        public static string CsvExportHelp => ResourceManager.GetString("CsvExportHelp", resourceCulture);
+
+        public static string CsvSaveHelp => ResourceManager.GetString("CsvSaveHelp", resourceCulture);
+
+        public static string CsvImportHelp => ResourceManager.GetString("CsvImportHelp", resourceCulture);
+
+        public static string CsvReviewHelp => ResourceManager.GetString("CsvReviewHelp", resourceCulture);
+
+        public static string CsvReceiptHelp => ResourceManager.GetString("CsvReceiptHelp", resourceCulture);
+
+        public static string CsvLogHelp => ResourceManager.GetString("CsvLogHelp", resourceCulture);
+
+        public static string CsvCustomerHelp => ResourceManager.GetString("CsvCustomerHelp", resourceCulture);
+
+        public static string CsvDrinkHelp => ResourceManager.GetString("CsvDrinkHelp", resourceCulture);
+
+        public static string CsvCardHelp => ResourceManager.GetString("CsvCardHelp", resourceCulture);
+
+        public static string CsvImportProblem => ResourceManager.GetString("CsvImportProblem", resourceCulture);
+
+        public static string CsvExportProblem => ResourceManager.GetString("CsvExportProblem", resourceCulture);
+
+        public static string CsvReceiptSummary => ResourceManager.GetString("CsvReceiptSummary", resourceCulture);
+
+        public static string CsvLogSummary => ResourceManager.GetString("CsvLogSummary", resourceCulture);
+
+        public static string CsvHistoryNumber => ResourceManager.GetString("CsvHistoryNumber", resourceCulture);
+
+        public static string CsvHistoryMoney => ResourceManager.GetString("CsvHistoryMoney", resourceCulture);
+
+        public static string CsvHistoryDate => ResourceManager.GetString("CsvHistoryDate", resourceCulture);
+
+        public static string CsvHeaderConflict => ResourceManager.GetString("CsvHeaderConflict", resourceCulture);
+
+        public static string CsvHistoryReference => ResourceManager.GetString("CsvHistoryReference", resourceCulture);
+
+        public static string CsvReceiptTotal => ResourceManager.GetString("CsvReceiptTotal", resourceCulture);
+
+        public static string CsvReceiptLines => ResourceManager.GetString("CsvReceiptLines", resourceCulture);
+
+        public static string CsvItemConflict => ResourceManager.GetString("CsvItemConflict", resourceCulture);
+
+        public static string CsvReceiptConflict => ResourceManager.GetString("CsvReceiptConflict", resourceCulture);
+
+        public static string CsvLogConflict => ResourceManager.GetString("CsvLogConflict", resourceCulture);
+
+        public static string CsvLogDuplicate => ResourceManager.GetString("CsvLogDuplicate", resourceCulture);
+
+        public static string CsvLogMissing => ResourceManager.GetString("CsvLogMissing", resourceCulture);
     }
 }

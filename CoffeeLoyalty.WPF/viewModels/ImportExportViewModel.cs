@@ -1,3 +1,4 @@
+using R = CoffeeLoyalty.Core.resources.CoreResources;
 using System;
 using System.Diagnostics;
 using System.Globalization;
@@ -12,7 +13,7 @@ using CoffeeLoyalty.WPF.Commands;
 
 namespace CoffeeLoyalty.WPF.ViewModels;
 
-public sealed class ImportExportViewModel : ViewModelBase
+public sealed partial class ImportExportViewModel : ViewModelBase
 {
     private readonly IDataTransferService _dataTransferService;
     private readonly IAuthService _authService;
@@ -26,11 +27,20 @@ public sealed class ImportExportViewModel : ViewModelBase
     private string _errorMessage = string.Empty;
     private bool _isBusy;
 
-    public ImportExportViewModel(IDataTransferService dataTransferService, IAuthService authService)
+    public ImportExportViewModel(IDataTransferService dataTransferService, IAuthService authService,
+        ICsvTransferService? csv = null, CoffeeLoyalty.WPF.Helpers.ICsvDialogs? dialogs = null)
     {
         _dataTransferService = dataTransferService ?? throw new ArgumentNullException(nameof(dataTransferService));
         _authService = authService ?? throw new ArgumentNullException(nameof(authService));
         _sessionEmployee = GetAuthorizedEmployee();
+
+        _csv = csv;
+        _dialogs = dialogs;
+        ImportChoices = ExportChoices.ToArray();
+        CsvExportCommand = new AsyncRelayCommand(_ => RunCsvAsync(TransferOperation.Export), _ => Ready && ExportChoice != null);
+        CsvBrowseCommand = new RelayCommand(_ => BrowseCsv(), _ => CanBrowseCsv);
+        CsvValidateCommand = new AsyncRelayCommand(_ => RunCsvAsync(TransferOperation.ValidateImport), _ => CanBrowseCsv && CanImport);
+        CsvImportCommand = new AsyncRelayCommand(_ => RunCsvAsync(TransferOperation.Import), _ => CanBrowseCsv && CanImport && _preview is { Changes: > 0 });
 
         ExportCommand = new AsyncRelayCommand(_ => ExportAsync(), _ => CanExport);
         ValidateImportCommand = new AsyncRelayCommand(_ => ValidateImportAsync(), _ => CanImport);
@@ -341,6 +351,10 @@ public sealed class ImportExportViewModel : ViewModelBase
         {
             _sessionEmployee = employee;
             _sessionRevision++;
+            ExportNotice = new(R.CsvExportHelp, R.CsvSaveHelp);
+            ImportNotice = new(R.CsvImportHelp, R.CsvReviewHelp);
+            SetProperty(ref _exportChoice, null, nameof(ExportChoice));
+            SetProperty(ref _importChoice, null, nameof(ImportChoice));
             SetProperty(ref _exportFilePath, null, nameof(ExportFilePath));
             SetProperty(ref _importFilePath, null, nameof(ImportFilePath));
             ClearFeedback();
@@ -356,6 +370,7 @@ public sealed class ImportExportViewModel : ViewModelBase
 
     private void ClearFeedback()
     {
+        _preview = null;
         StatusMessage = string.Empty;
         ResultSummary = string.Empty;
         WarningMessage = string.Empty;
@@ -367,6 +382,10 @@ public sealed class ImportExportViewModel : ViewModelBase
         OnPropertyChanged(nameof(CanSelectFiles));
         OnPropertyChanged(nameof(CanExport));
         OnPropertyChanged(nameof(CanImport));
+        CsvExportCommand.RaiseCanExecuteChanged();
+        CsvBrowseCommand.RaiseCanExecuteChanged();
+        CsvValidateCommand.RaiseCanExecuteChanged();
+        CsvImportCommand.RaiseCanExecuteChanged();
         ExportCommand.RaiseCanExecuteChanged();
         ValidateImportCommand.RaiseCanExecuteChanged();
         ImportCommand.RaiseCanExecuteChanged();

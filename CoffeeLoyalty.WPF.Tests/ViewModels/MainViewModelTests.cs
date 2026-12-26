@@ -1626,7 +1626,6 @@ public sealed class MainViewModelTests
 
     private static void VerifyImportExportViewTemplate(TestContext context, MainWindow window)
     {
-        using var files = new TemporaryTransferFiles();
         var vm = context.ImportExportViewModel;
         context.ViewModel.SelectedSection = NavigationSection.ImportExport;
         window.Width = window.MinWidth;
@@ -1638,93 +1637,30 @@ public sealed class MainViewModelTests
         var view = Assert.IsType<ImportExportView>(FindVisualChild<ImportExportView>(window));
         Assert.Same(vm, view.DataContext);
 
-        var exportPath = Assert.IsType<TextBox>(view.FindName("ExportPathBox"));
-        var importPath = Assert.IsType<TextBox>(view.FindName("ImportPathBox"));
-        var export = Assert.IsType<Button>(view.FindName("ExportButton"));
-        var validate = Assert.IsType<Button>(view.FindName("ValidateImportButton"));
-        var import = Assert.IsType<Button>(view.FindName("ImportButton"));
-        var browseExport = Assert.IsType<Button>(view.FindName("BrowseExportButton"));
-        var browseImport = Assert.IsType<Button>(view.FindName("BrowseImportButton"));
-        var feedback = Assert.IsType<Border>(view.FindName("TransferFeedbackPanel"));
-        var progress = Assert.IsType<ProgressBar>(view.FindName("TransferProgress"));
-        var status = Assert.IsType<TextBlock>(view.FindName("TransferStatusText"));
-        var summary = Assert.IsType<TextBlock>(view.FindName("TransferSummaryText"));
-        var warning = Assert.IsType<TextBlock>(view.FindName("TransferWarningText"));
-        var error = Assert.IsType<TextBlock>(view.FindName("TransferErrorText"));
-
-        foreach (var button in new[] { export, validate, import })
-            button.GetBindingExpression(Button.CommandProperty)!.UpdateTarget();
-
-        Assert.Same(vm.ExportCommand, export.Command);
-        Assert.Same(vm.ValidateImportCommand, validate.Command);
-        Assert.Same(vm.ImportCommand, import.Command);
-        Assert.True(exportPath.IsReadOnly);
-        Assert.True(importPath.IsReadOnly);
-        Assert.True(exportPath.ActualWidth > 0);
-        Assert.True(importPath.ActualWidth > 0);
-        Assert.True(browseExport.IsEnabled);
-        Assert.True(browseImport.IsEnabled);
-        Assert.False(export.IsEnabled);
-        Assert.False(validate.IsEnabled);
-        Assert.False(import.IsEnabled);
-        Assert.Equal(Visibility.Collapsed, feedback.Visibility);
-
-        // The standard file dialogs assign these same path properties on successful selection.
-        vm.ExportFilePath = files.ExportPath;
-        vm.ImportFilePath = files.ImportPath;
-        exportPath.GetBindingExpression(TextBox.TextProperty)!.UpdateTarget();
-        importPath.GetBindingExpression(TextBox.TextProperty)!.UpdateTarget();
-        Assert.Equal(files.ExportPath, exportPath.Text);
-        Assert.Equal(files.ImportPath, importPath.Text);
-        Assert.True(export.IsEnabled);
-        Assert.True(validate.IsEnabled);
-        Assert.True(import.IsEnabled);
-
-        context.TransferService.Setup(s => s.ValidateImportAsync(files.ImportPath, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(OperationResult<IReadOnlyList<string>>.Success(new[] { CoreResources.WarningJsonImportIgnoredHistory }));
-        Assert.True(vm.ValidateImportCommand.ExecuteAsync().IsCompletedSuccessfully);
-        warning.GetBindingExpression(TextBlock.TextProperty)!.UpdateTarget();
-        status.GetBindingExpression(TextBlock.TextProperty)!.UpdateTarget();
-        Assert.Equal(CoreResources.WarningJsonImportIgnoredHistory, warning.Text);
-        Assert.Equal(CoreResources.MsgJsonValidationSucceeded, status.Text);
-        Assert.Equal(Visibility.Visible, feedback.Visibility);
-        Assert.Equal(Visibility.Visible, warning.Visibility);
-
-        var completion = new TaskCompletionSource<OperationResult<int>>();
-        context.TransferService.Setup(s => s.ExportToJsonAsync(files.ExportPath, It.IsAny<CancellationToken>()))
-            .Returns(completion.Task);
-        var running = vm.ExportCommand.ExecuteAsync();
-        try
-        {
-            progress.GetBindingExpression(ProgressBar.IsIndeterminateProperty)!.UpdateTarget();
-            progress.GetBindingExpression(UIElement.VisibilityProperty)!.UpdateTarget();
-            window.UpdateLayout();
-            Assert.Equal(Visibility.Visible, progress.Visibility);
-            Assert.True(progress.IsIndeterminate);
-            Assert.False(browseExport.IsEnabled);
-            Assert.False(browseImport.IsEnabled);
-            Assert.False(import.IsEnabled);
-            Assert.False(context.ViewModel.CanCloseWindow);
-        }
-        finally
-        {
-            completion.TrySetResult(OperationResult<int>.Success(3));
-            Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
-        }
-        Assert.True(running.IsCompletedSuccessfully);
-        Assert.True(browseExport.IsEnabled);
-        status.GetBindingExpression(TextBlock.TextProperty)!.UpdateTarget();
-        summary.GetBindingExpression(TextBlock.TextProperty)!.UpdateTarget();
-        Assert.Equal(CoreResources.MsgDataExported, status.Text);
-        Assert.Equal(string.Format(CoreResources.MsgJsonRecordsExported, 3), summary.Text);
-        Assert.False(vm.HasWarning);
-
-        vm.ImportFilePath = Path.Combine(files.DirectoryPath, "missing.json");
-        Assert.True(vm.ImportCommand.ExecuteAsync().IsCompletedSuccessfully);
-        error.GetBindingExpression(TextBlock.TextProperty)!.UpdateTarget();
-        Assert.Equal(CoreResources.ErrorJsonFileNotFound, error.Text);
-        Assert.True(vm.HasError);
-        Assert.Equal(Visibility.Collapsed, progress.Visibility);
+        var export = Assert.IsType<CsvExportPanel>(FindVisualChild<CsvExportPanel>(view));
+        var import = Assert.IsType<CsvImportPanel>(FindVisualChild<CsvImportPanel>(view));
+        var categories = Assert.IsType<ComboBox>(export.FindName("ExportCategoryBox"));
+        var sources = Assert.IsType<ComboBox>(import.FindName("ImportCategoryBox"));
+        Assert.Equal(5, categories.Items.Count);
+        Assert.Equal(5, sources.Items.Count);
+        Assert.Null(export.FindName("ExportPathBox"));
+        Assert.Null(export.FindName("BrowseExportButton"));
+        var save = Assert.IsType<Button>(export.FindName("ExportButton"));
+        Assert.Same(vm.CsvExportCommand, save.Command);
+        Assert.False(save.IsEnabled);
+        categories.SelectedIndex = 0;
+        sources.SelectedIndex = 1;
+        window.UpdateLayout();
+        Assert.Equal(CsvCategory.Drinks, vm.ExportChoice!.Category);
+        Assert.Equal(CsvCategory.Customers, vm.ImportChoice!.Category);
+        Assert.True(save.IsEnabled);
+        Assert.True(Assert.IsType<TextBox>(import.FindName("ImportPathBox")).IsReadOnly);
+        Assert.Same(vm.CsvBrowseCommand, Assert.IsType<Button>(import.FindName("BrowseImportButton")).Command);
+        Assert.Same(vm.CsvValidateCommand, Assert.IsType<Button>(import.FindName("ValidateImportButton")).Command);
+        Assert.Same(vm.CsvImportCommand, Assert.IsType<Button>(import.FindName("ImportButton")).Command);
+        Assert.False(vm.CsvImportCommand.CanExecute(null));
+        Assert.Same(vm.ExportNotice, Assert.IsType<ContentControl>(view.FindName("ExportFeedback")).Content);
+        Assert.Same(vm.ImportNotice, Assert.IsType<ContentControl>(view.FindName("ImportFeedback")).Content);
     }
 
     // ==========================================
@@ -2859,7 +2795,8 @@ public sealed class MainViewModelTests
 
         var logsViewModel = new LogsViewModel(logService.Object, authService);
         var transferService = new Mock<IDataTransferService>(MockBehavior.Strict);
-        var importExportViewModel = new ImportExportViewModel(transferService.Object, authService);
+        var importExportViewModel = new ImportExportViewModel(transferService.Object, authService,
+            Mock.Of<ICsvTransferService>(), Mock.Of<CoffeeLoyalty.WPF.Helpers.ICsvDialogs>());
         var settingsViewModel = new SettingsViewModel(authService);
 
         // Use the real MainViewModel.

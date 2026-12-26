@@ -1,0 +1,68 @@
+<UserControl x:Class="CoffeeLoyalty.WPF.Views.CsvImportPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:res="clr-namespace:CoffeeLoyalty.Core.resources;assembly=CoffeeLoyalty.Core"
+             xmlns:lucide="http://lucide.net/wpf">
+    <UserControl.Resources>
+        <ResourceDictionary Source="/CoffeeLoyalty.WPF;component/resources/CsvPanels.xaml" />
+    </UserControl.Resources>
+    <Border Style="{StaticResource CoffeeCardStyle}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <lucide:LucideIcon Kind="Upload" Style="{StaticResource TransferIcon}" />
+                    <TextBlock Text="{x:Static res:CoreResources.CsvImport}" Style="{StaticResource TransferTitle}" />
+                </StackPanel>
+                <TextBlock Text="{x:Static res:CoreResources.CsvImportHint}" Style="{StaticResource TransferDescription}" MinHeight="42" />
+            </StackPanel>
+            <StackPanel Grid.Row="1">
+                <TextBlock Text="{x:Static res:CoreResources.LblCategory}" FontWeight="SemiBold" />
+                <ComboBox x:Name="ImportCategoryBox" ItemsSource="{Binding ImportChoices}"
+                          SelectedItem="{Binding ImportChoice, Mode=TwoWay}" IsSynchronizedWithCurrentItem="False"
+                          AutomationProperties.Name="{x:Static res:CoreResources.LblCategory}"
+                          Style="{StaticResource CsvSelector}" />
+            </StackPanel>
+            <StackPanel Grid.Row="2" Margin="0,0,0,14">
+                <TextBlock Text="{x:Static res:CoreResources.CsvSource}"
+                           FontWeight="SemiBold" Margin="0,0,0,5" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="ImportPathBox" Style="{StaticResource TransferPath}"
+                             Text="{Binding ImportFilePath, Mode=OneWay}"
+                             ToolTip="{Binding ImportFilePath}"
+                             AutomationProperties.Name="{x:Static res:CoreResources.CsvSource}" />
+                    <Button x:Name="BrowseImportButton" Grid.Column="1" Margin="8,0,0,0"
+                            Style="{DynamicResource SecondaryButtonStyle}"
+                            Content="{x:Static res:CoreResources.CsvBrowse}"
+                            AutomationProperties.Name="{x:Static res:CoreResources.CsvImport}"
+                            Command="{Binding CsvBrowseCommand}" />
+                </Grid>
+            </StackPanel>
+
+            <Grid Grid.Row="3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Button x:Name="ValidateImportButton"
+                        Style="{DynamicResource SecondaryButtonStyle}"
+                        Content="{x:Static res:CoreResources.CsvValidate}"
+                        Command="{Binding CsvValidateCommand}" />
+                <Button x:Name="ImportButton" Grid.Column="2"
+                        Style="{DynamicResource PrimaryButtonStyle}"
+                        Content="{x:Static res:CoreResources.BtnImportData}"
+                        Command="{Binding CsvImportCommand}" />
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

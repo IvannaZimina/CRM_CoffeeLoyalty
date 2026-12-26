@@ -337,7 +337,9 @@ public partial class App : Application
         // Each authenticated shell has its own audit log state.
         services.AddTransient<LogsViewModel>();
 
-        // Each authenticated shell has its own JSON transfer state.
+        services.AddSingleton<ICsvTransferService, CoffeeLoyalty.Infrastructure.Csv.CsvTransferService>();
+        services.AddSingleton<ICsvDialogs, CsvDialogs>();
+        // Transfer state belongs to one authenticated shell.
         services.AddTransient<ImportExportViewModel>();
 
         services.AddTransient<SettingsViewModel>();

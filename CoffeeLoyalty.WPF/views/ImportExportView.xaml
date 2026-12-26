@@ -18,47 +18,25 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibility" />
 
-        <!-- Shared presentation for the two transfer panels. -->
-        <Style x:Key="TransferTitle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="20" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
-
-        <Style x:Key="TransferIcon" TargetType="lucide:LucideIcon">
-            <Setter Property="Size" Value="24" />
-            <Setter Property="StrokeThickness" Value="1.8" />
-            <Setter Property="Margin" Value="0,0,10,0" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Stroke" Value="{DynamicResource CoffeePrimaryBrush}" />
-        </Style>
-
-        <Style x:Key="TransferDescription" TargetType="TextBlock">
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
-            <Setter Property="Margin" Value="0,12,0,18" />
-        </Style>
-
-        <Style x:Key="TransferPath" TargetType="TextBox"
-               BasedOn="{StaticResource CoffeeTextBoxStyle}">
-            <Setter Property="IsReadOnly" Value="True" />
-            <Setter Property="MinHeight" Value="40" />
-            <Setter Property="Padding" Value="9,7" />
-            <Setter Property="TextWrapping" Value="NoWrap" />
-            <Setter Property="HorizontalScrollBarVisibility" Value="Hidden" />
-            <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
-        </Style>
-
-        <Style x:Key="TransferFeedbackText" TargetType="TextBlock">
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
-            <Style.Triggers>
-                <Trigger Property="Text" Value="">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                </Trigger>
-            </Style.Triggers>
-        </Style>
+        <DataTemplate x:Key="CsvNoticeTemplate">
+            <Border Style="{StaticResource CoffeeCardStyle}" Padding="16,13">
+                <StackPanel AutomationProperties.LiveSetting="Polite">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsError}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource MutedTextBrush}"
+                               Margin="0,5,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
     </UserControl.Resources>
 
     <Grid Margin="{StaticResource CoffeePageMargin}" IsEnabled="{Binding CanImportExport}">
@@ -80,152 +58,26 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
-                    <!-- Export panel. -->
-                    <Border Grid.Column="0" Style="{StaticResource CoffeeCardStyle}">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-
-                            <StackPanel Orientation="Horizontal">
-                                <lucide:LucideIcon Kind="Download" Style="{StaticResource TransferIcon}" />
-                                <TextBlock Text="{x:Static res:CoreResources.TitleExportJson}"
-                                           Style="{StaticResource TransferTitle}" />
-                            </StackPanel>
-                            <TextBlock Grid.Row="1" Text="{x:Static res:CoreResources.HintJsonExportContents}"
-                                       Style="{StaticResource TransferDescription}" />
-
-                            <StackPanel Grid.Row="2" Margin="0,0,0,14">
-                                <TextBlock Text="{x:Static res:CoreResources.LblJsonExportDestination}"
-                                           FontWeight="SemiBold" Margin="0,0,0,5" />
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBox x:Name="ExportPathBox" Style="{StaticResource TransferPath}"
-                                             Text="{Binding ExportFilePath, Mode=OneWay}"
-                                             ToolTip="{Binding ExportFilePath}"
-                                             AutomationProperties.Name="{x:Static res:CoreResources.LblJsonExportDestination}" />
-                                    <Button x:Name="BrowseExportButton" Grid.Column="1" Margin="8,0,0,0"
-                                            Style="{DynamicResource SecondaryButtonStyle}"
-                                            Content="{x:Static res:CoreResources.BtnBrowseJson}"
-                                            AutomationProperties.Name="{x:Static res:CoreResources.TitleJsonExportDialog}"
-                                            Click="BrowseExport_Click" />
-                                </Grid>
-                            </StackPanel>
-
-                            <Button x:Name="ExportButton" Grid.Row="3"
-                                    Style="{DynamicResource PrimaryButtonStyle}"
-                                    Content="{x:Static res:CoreResources.BtnExportData}"
-                                    Command="{Binding ExportCommand}" />
-                        </Grid>
-                    </Border>
-
-                    <!-- Import panel. -->
-                    <Border Grid.Column="2" Style="{StaticResource CoffeeCardStyle}">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-
-                            <StackPanel Orientation="Horizontal">
-                                <lucide:LucideIcon Kind="Upload" Style="{StaticResource TransferIcon}" />
-                                <TextBlock Text="{x:Static res:CoreResources.TitleImportJson}"
-                                           Style="{StaticResource TransferTitle}" />
-                            </StackPanel>
-                            <TextBlock Grid.Row="1" Text="{x:Static res:CoreResources.HintJsonImportContents}"
-                                       Style="{StaticResource TransferDescription}" />
-
-                            <StackPanel Grid.Row="2" Margin="0,0,0,14">
-                                <TextBlock Text="{x:Static res:CoreResources.LblJsonImportSource}"
-                                           FontWeight="SemiBold" Margin="0,0,0,5" />
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBox x:Name="ImportPathBox" Style="{StaticResource TransferPath}"
-                                             Text="{Binding ImportFilePath, Mode=OneWay}"
-                                             ToolTip="{Binding ImportFilePath}"
-                                             AutomationProperties.Name="{x:Static res:CoreResources.LblJsonImportSource}" />
-                                    <Button x:Name="BrowseImportButton" Grid.Column="1" Margin="8,0,0,0"
-                                            Style="{DynamicResource SecondaryButtonStyle}"
-                                            Content="{x:Static res:CoreResources.BtnBrowseJson}"
-                                            AutomationProperties.Name="{x:Static res:CoreResources.TitleJsonImportDialog}"
-                                            Click="BrowseImport_Click" />
-                                </Grid>
-                            </StackPanel>
-
-                            <Grid Grid.Row="3">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="8" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Button x:Name="ValidateImportButton"
-                                        Style="{DynamicResource SecondaryButtonStyle}"
-                                        Content="{x:Static res:CoreResources.BtnValidateJson}"
-                                        Command="{Binding ValidateImportCommand}" />
-                                <Button x:Name="ImportButton" Grid.Column="2"
-                                        Style="{DynamicResource PrimaryButtonStyle}"
-                                        Content="{x:Static res:CoreResources.BtnImportData}"
-                                        Command="{Binding ImportCommand}" />
-                            </Grid>
-                        </Grid>
-                    </Border>
+                    <views:CsvExportPanel Grid.Column="0" />
+                    <views:CsvImportPanel Grid.Column="2" />
                 </Grid>
 
-                <!-- Feedback remains readable while transfer controls are disabled. -->
-                <Border x:Name="TransferFeedbackPanel" Margin="0,12,0,0">
-                    <Border.Style>
-                        <Style TargetType="Border" BasedOn="{StaticResource CoffeeCardStyle}">
-                            <Style.Triggers>
-                                <MultiDataTrigger>
-                                    <MultiDataTrigger.Conditions>
-                                        <Condition Binding="{Binding IsBusy}" Value="False" />
-                                        <Condition Binding="{Binding HasError}" Value="False" />
-                                        <Condition Binding="{Binding HasWarning}" Value="False" />
-                                        <Condition Binding="{Binding StatusMessage}" Value="" />
-                                        <Condition Binding="{Binding ResultSummary}" Value="" />
-                                    </MultiDataTrigger.Conditions>
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                </MultiDataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Border.Style>
-                    <StackPanel>
-                        <ProgressBar x:Name="TransferProgress" Height="5" Margin="0,0,0,12"
-                                     IsIndeterminate="{Binding IsBusy}"
-                                     Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibility}}"
-                                     Foreground="{DynamicResource CoffeePrimaryBrush}"
-                                     Background="{DynamicResource LatteBrush}" />
-
-                        <TextBlock x:Name="TransferStatusText" Text="{Binding StatusMessage, Mode=OneWay}"
-                                   Style="{StaticResource TransferFeedbackText}" FontWeight="SemiBold" />
-                        <TextBlock x:Name="TransferSummaryText" Text="{Binding ResultSummary, Mode=OneWay}"
-                                   Style="{StaticResource TransferFeedbackText}"
-                                   Foreground="{DynamicResource MutedTextBrush}" Margin="0,5,0,0" />
-
-                        <Border Margin="0,10,0,0" Padding="10" CornerRadius="6"
-                                Background="{DynamicResource CreamBrush}"
-                                BorderBrush="{DynamicResource CaramelBrush}" BorderThickness="1"
-                                Visibility="{Binding HasWarning, Converter={StaticResource BooleanToVisibility}}">
-                            <TextBlock x:Name="TransferWarningText" Text="{Binding WarningMessage, Mode=OneWay}"
-                                       Style="{StaticResource TransferFeedbackText}" />
-                        </Border>
-
-                        <TextBlock x:Name="TransferErrorText" Text="{Binding ErrorMessage, Mode=OneWay}"
-                                   Style="{StaticResource TransferFeedbackText}"
-                                   Foreground="{DynamicResource ErrorBrush}" />
-                    </StackPanel>
-                </Border>
+                <Grid Margin="0,12,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <ContentControl x:Name="ExportFeedback" Content="{Binding ExportNotice}"
+                                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                    Focusable="False" ContentTemplate="{StaticResource CsvNoticeTemplate}" />
+                    <ContentControl x:Name="ImportFeedback" Grid.Column="2" Content="{Binding ImportNotice}"
+                                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                    Focusable="False" ContentTemplate="{StaticResource CsvNoticeTemplate}" />
+                </Grid>
+                <ProgressBar Height="4" Margin="0,8,0,0" IsIndeterminate="{Binding IsBusy}"
+                             Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibility}}"
+                             Foreground="{DynamicResource CoffeePrimaryBrush}" />
             </StackPanel>
         </ScrollViewer>
     </Grid>

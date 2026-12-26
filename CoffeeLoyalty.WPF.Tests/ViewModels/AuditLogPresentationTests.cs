@@ -95,7 +95,7 @@ public sealed class AuditLogPresentationTests
         Assert.Equal(3, groups[AuditActionCategory.LoyaltyCards]);
         Assert.Equal(21, groups[AuditActionCategory.Drinks]);
         Assert.Equal(4, groups[AuditActionCategory.Purchases]);
-        Assert.Equal(8, groups[AuditActionCategory.DataTransfer]);
+        Assert.Equal(10, groups[AuditActionCategory.DataTransfer]);
 
         Assert.All(Enum.GetValues<AuditActionCategory>(), category =>
         {
