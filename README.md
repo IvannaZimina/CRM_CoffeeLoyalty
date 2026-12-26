@@ -1,8 +1,15 @@
 # CoffeeLoyalty CRM
 
 Desktop CRM and loyalty program application for a coffee shop, built with C#, WPF, MVVM, Entity Framework Core, and SQLite.
-
 CoffeeLoyalty combines customer management, loyalty cards, bonus accounting, point-of-sale operations, drink catalog management, audit logging, and data exchange in a single desktop application.
+
+## Download
+
+[Download CoffeeLoyalty CRM v1.0.0 for Windows (64-bit)](https://github.com/IvannaZimina/CRM_CoffeeLoyalty/releases/latest)
+
+The application is distributed as a self-contained executable.
+No separate .NET installation is required.
+The SQLite database is initialized automatically on first launch.
 
 ## Table of Contents
 
