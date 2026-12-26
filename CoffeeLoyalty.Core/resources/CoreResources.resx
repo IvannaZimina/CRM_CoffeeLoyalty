@@ -1581,4 +1581,211 @@
   <data name="LblAuditGroupOtherAll" xml:space="preserve">
     <value>All other actions</value>
   </data>
+  <data name="CsvExport" xml:space="preserve">
+    <value>Export CSV</value>
+  </data>
+  <data name="CsvImport" xml:space="preserve">
+    <value>Import CSV</value>
+  </data>
+  <data name="CsvFilter" xml:space="preserve">
+    <value>CSV files (*.csv)|*.csv</value>
+  </data>
+  <data name="CsvSource" xml:space="preserve">
+    <value>Source file</value>
+  </data>
+  <data name="CsvBrowse" xml:space="preserve">
+    <value>Browse...</value>
+  </data>
+  <data name="CsvValidate" xml:space="preserve">
+    <value>Validate file</value>
+  </data>
+  <data name="CsvExportHint" xml:space="preserve">
+    <value>Choose what to export. Select Export Data to pick a folder and file name.</value>
+  </data>
+  <data name="CsvImportHint" xml:space="preserve">
+    <value>Choose the matching category and CSV file. Validate the file, then review the summary below.</value>
+  </data>
+  <data name="CsvExcelHint" xml:space="preserve">
+    <value>When editing in Excel, keep the headers, Id and Version. Save as CSV UTF-8. Export a fresh copy after each import.</value>
+  </data>
+  <data name="CsvWorking" xml:space="preserve">
+    <value>Processing CSV file…</value>
+  </data>
+  <data name="CsvExported" xml:space="preserve">
+    <value>Saved {0} data rows.</value>
+  </data>
+  <data name="CsvSummary" xml:space="preserve">
+    <value>{0} — New rows: {1}. Updates: {2}. Unchanged: {3}.</value>
+  </data>
+  <data name="CsvConfirm" xml:space="preserve">
+    <value>Apply these changes to the database?</value>
+  </data>
+  <data name="CsvReady" xml:space="preserve">
+    <value>File validated. Review the changes before importing.</value>
+  </data>
+  <data name="CsvNoChanges" xml:space="preserve">
+    <value>File validated. No changes to apply.</value>
+  </data>
+  <data name="CsvAccess" xml:space="preserve">
+    <value>Only a signed-in manager can transfer data.</value>
+  </data>
+  <data name="CsvExtension" xml:space="preserve">
+    <value>Choose a file with the .csv extension.</value>
+  </data>
+  <data name="CsvHistory" xml:space="preserve">
+    <value>Existing receipts and audit entries cannot be overwritten.</value>
+  </data>
+  <data name="CsvEncoding" xml:space="preserve">
+    <value>Save the file as CSV UTF-8 in Excel and try again.</value>
+  </data>
+  <data name="CsvRowError" xml:space="preserve">
+    <value>Row {0} — {1}</value>
+  </data>
+  <data name="CsvColumns" xml:space="preserve">
+    <value>Unexpected number of columns. Check the delimiter and quotation marks.</value>
+  </data>
+  <data name="CsvInvalidHeader" xml:space="preserve">
+    <value>Check the selected category. Expected columns in this order:</value>
+  </data>
+  <data name="CsvEmpty" xml:space="preserve">
+    <value>No data rows found.</value>
+  </data>
+  <data name="CsvMalformed" xml:space="preserve">
+    <value>Invalid CSV quoting or field structure.</value>
+  </data>
+  <data name="CsvMissing" xml:space="preserve">
+    <value>Enter the required name and, for drinks, the drink type.</value>
+  </data>
+  <data name="CsvPrice" xml:space="preserve">
+    <value>DrinkPrice must be positive. Use a comma or a point without thousands separators.</value>
+  </data>
+  <data name="CsvId" xml:space="preserve">
+    <value>Enter a positive whole number for the ID.</value>
+  </data>
+  <data name="CsvFlag" xml:space="preserve">
+    <value>IsActive must be 1, 0, true or false.</value>
+  </data>
+  <data name="CsvDate" xml:space="preserve">
+    <value>Enter a valid birth date (yyyy-MM-dd or dd.MM.yyyy) no later than today.</value>
+  </data>
+  <data name="CsvBalance" xml:space="preserve">
+    <value>BonusBalance is read-only. For a new customer, leave it blank or enter 0.</value>
+  </data>
+  <data name="CsvCategoryMissing" xml:space="preserve">
+    <value>CategoryId does not exist.</value>
+  </data>
+  <data name="CsvOwner" xml:space="preserve">
+    <value>CustomerId must exist. New cards require an active customer.</value>
+  </data>
+  <data name="CsvMove" xml:space="preserve">
+    <value>An existing card cannot be assigned to a different customer.</value>
+  </data>
+  <data name="CsvDuplicate" xml:space="preserve">
+    <value>Duplicate ID, drink name or customer name and date of birth. Check the file and existing records.</value>
+  </data>
+  <data name="CsvUnknown" xml:space="preserve">
+    <value>Unknown record. For new drinks and customers leave Id and Version blank. New cards need an unused Id and a blank Version.</value>
+  </data>
+  <data name="CsvStale" xml:space="preserve">
+    <value>The record changed or its Version is missing. Export a fresh copy before editing.</value>
+  </data>
+  <data name="CsvChanged" xml:space="preserve">
+    <value>The file or data changed after validation. Validate the file again.</value>
+  </data>
+  <data name="CsvFileError" xml:space="preserve">
+    <value>Cannot access the CSV file. Close it in Excel and check the folder and file permissions.</value>
+  </data>
+  <data name="CsvFailure" xml:space="preserve">
+    <value>CSV transfer could not be completed. Check the file and database, then try again.</value>
+  </data>
+  <data name="CsvAuditFailed" xml:space="preserve">
+    <value>The CSV was saved, but the audit entry could not be recorded.</value>
+  </data>
+  <data name="CsvAuditExportLabel" xml:space="preserve">
+    <value>CSV exported</value>
+  </data>
+  <data name="CsvAuditImportLabel" xml:space="preserve">
+    <value>CSV imported</value>
+  </data>
+  <data name="CsvExportAudit" xml:space="preserve">
+    <value>Exported {0} to CSV ({1} data rows).</value>
+  </data>
+  <data name="CsvImportAudit" xml:space="preserve">
+    <value>Imported {0} from CSV ({1} new, {2} updated).</value>
+  </data>
+  <data name="CsvExportHelp" xml:space="preserve">
+    <value>Saving a file</value>
+  </data>
+  <data name="CsvSaveHelp" xml:space="preserve">
+    <value>Select a regular folder such as Documents. The saved file path and row count will appear here.</value>
+  </data>
+  <data name="CsvImportHelp" xml:space="preserve">
+    <value>Before importing</value>
+  </data>
+  <data name="CsvReviewHelp" xml:space="preserve">
+    <value>Validation makes no changes. Review the counts, then select Import Data and confirm.</value>
+  </data>
+  <data name="CsvReceiptHelp" xml:space="preserve">
+    <value>Keep all items of each receipt together. Only new receipts are added. Existing receipts and bonus balances stay unchanged.</value>
+  </data>
+  <data name="CsvLogHelp" xml:space="preserve">
+    <value>Only new events are added. Imported descriptions are marked [Imported CSV]. Matching events are skipped.</value>
+  </data>
+  <data name="CsvCustomerHelp" xml:space="preserve">
+    <value>Keep Id and Version for edits. For new customers leave both blank. Bonus balances are read-only.</value>
+  </data>
+  <data name="CsvDrinkHelp" xml:space="preserve">
+    <value>Edit names, types, prices or status. For a new drink leave Id and Version blank.</value>
+  </data>
+  <data name="CsvCardHelp" xml:space="preserve">
+    <value>Existing cards can only change status. For a new card use an unused Id, an active CustomerId and a blank Version.</value>
+  </data>
+  <data name="CsvImportProblem" xml:space="preserve">
+    <value>Check the import</value>
+  </data>
+  <data name="CsvExportProblem" xml:space="preserve">
+    <value>Check the export</value>
+  </data>
+  <data name="CsvReceiptSummary" xml:space="preserve">
+    <value>Purchases — New receipts: {0}. Skipped: {1}. Bonus balances will not change.</value>
+  </data>
+  <data name="CsvLogSummary" xml:space="preserve">
+    <value>Audit logs — New events: {0}. Skipped: {1}. Imported events are marked in the description.</value>
+  </data>
+  <data name="CsvHistoryNumber" xml:space="preserve">
+    <value>Check the integer IDs, quantities and bonus points. IDs and quantities must be positive.</value>
+  </data>
+  <data name="CsvHistoryMoney" xml:space="preserve">
+    <value>Enter a valid nonnegative amount without thousands separators.</value>
+  </data>
+  <data name="CsvHistoryDate" xml:space="preserve">
+    <value>Keep the original ISO 8601 timestamp, including the time.</value>
+  </data>
+  <data name="CsvHeaderConflict" xml:space="preserve">
+    <value>The receipt header differs between items with the same PurchaseId.</value>
+  </data>
+  <data name="CsvHistoryReference" xml:space="preserve">
+    <value>An employee, card or drink ID does not exist in this database.</value>
+  </data>
+  <data name="CsvReceiptTotal" xml:space="preserve">
+    <value>Check the receipt total, line amounts and redeemed points. Walk-in receipts cannot use points.</value>
+  </data>
+  <data name="CsvReceiptLines" xml:space="preserve">
+    <value>Each new receipt must include its items.</value>
+  </data>
+  <data name="CsvItemConflict" xml:space="preserve">
+    <value>The item ID is duplicated or belongs to an existing receipt.</value>
+  </data>
+  <data name="CsvReceiptConflict" xml:space="preserve">
+    <value>This purchase ID already exists with different details or items. Existing receipts cannot be changed.</value>
+  </data>
+  <data name="CsvLogConflict" xml:space="preserve">
+    <value>This event ID already exists with different details. Audit entries cannot be edited.</value>
+  </data>
+  <data name="CsvLogDuplicate" xml:space="preserve">
+    <value>The same audit ID appears more than once in this file.</value>
+  </data>
+  <data name="CsvLogMissing" xml:space="preserve">
+    <value>ObjectType, ActionType and Description are required.</value>
+  </data>
 </root>

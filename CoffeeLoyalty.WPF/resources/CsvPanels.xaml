@@ -1,0 +1,40 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:lucide="http://lucide.net/wpf">
+    <!-- Shared presentation for the two transfer panels. -->
+    <Style x:Key="TransferTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style x:Key="TransferIcon" TargetType="lucide:LucideIcon">
+        <Setter Property="Size" Value="24" />
+        <Setter Property="StrokeThickness" Value="1.8" />
+        <Setter Property="Margin" Value="0,0,10,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Stroke" Value="{DynamicResource CoffeePrimaryBrush}" />
+    </Style>
+
+    <Style x:Key="TransferDescription" TargetType="TextBlock">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+        <Setter Property="Margin" Value="0,12,0,18" />
+    </Style>
+
+    <Style x:Key="TransferPath" TargetType="TextBox"
+           BasedOn="{StaticResource CoffeeTextBoxStyle}">
+        <Setter Property="IsReadOnly" Value="True" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Padding" Value="9,7" />
+        <Setter Property="TextWrapping" Value="NoWrap" />
+        <Setter Property="HorizontalScrollBarVisibility" Value="Hidden" />
+        <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
+    </Style>
+
+    <Style x:Key="CsvSelector" TargetType="ComboBox" BasedOn="{StaticResource CoffeeComboBoxStyle}">
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Margin" Value="0,5,0,14" />
+    </Style>
+</ResourceDictionary>

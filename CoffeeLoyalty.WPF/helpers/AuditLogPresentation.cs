@@ -112,6 +112,8 @@ public static class AuditLogPresentation
             nameof(LogActionType.UpdateDrinkForbidden) => (CoreResources.LblAuditActionUpdateDrinkForbidden, Blocked, true),
             nameof(LogActionType.SetDrinkActiveStatusUnauthorized) => (CoreResources.LblAuditActionSetDrinkActiveStatusUnauthorized, Blocked, true),
             nameof(LogActionType.SetDrinkActiveStatusForbidden) => (CoreResources.LblAuditActionSetDrinkActiveStatusForbidden, Blocked, true),
+            nameof(LogActionType.LogExportCsv) => (CoreResources.CsvAuditExportLabel, Export, false),
+            nameof(LogActionType.LogImportCsv) => (CoreResources.CsvAuditImportLabel, Import, false),
             nameof(LogActionType.LogExportJson) => (CoreResources.LblAuditActionLogExportJson, Export, false),
             nameof(LogActionType.ErrorExportInvalidPath) => (CoreResources.LblAuditActionErrorExportInvalidPath, Warning, true),
             nameof(LogActionType.ErrorExportJson) => (CoreResources.LblAuditActionErrorExportJson, Warning, true),
@@ -170,6 +172,8 @@ public static class AuditLogPresentation
         nameof(LogActionType.ErrorPurchaseUnauthorized) or
         nameof(LogActionType.ErrorPurchaseForbidden) or
         nameof(LogActionType.ErrorPurchaseFailed) => AuditActionCategory.Purchases,
+        nameof(LogActionType.LogExportCsv) or
+        nameof(LogActionType.LogImportCsv) or
         nameof(LogActionType.LogExportJson) or
         nameof(LogActionType.ErrorExportInvalidPath) or
         nameof(LogActionType.ErrorExportJson) or
