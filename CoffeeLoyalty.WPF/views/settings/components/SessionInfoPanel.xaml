@@ -1,0 +1,22 @@
+<UserControl x:Class="CoffeeLoyalty.WPF.Views.SessionInfoPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:res="clr-namespace:CoffeeLoyalty.Core.resources;assembly=CoffeeLoyalty.Core"
+             xmlns:views="clr-namespace:CoffeeLoyalty.WPF.Views"
+             xmlns:lucide="http://lucide.net/wpf"
+             xmlns:vm="clr-namespace:CoffeeLoyalty.WPF.ViewModels">
+    <UserControl.Resources>
+        <ResourceDictionary Source="/CoffeeLoyalty.WPF;component/resources/SettingsPresentation.xaml" />
+    </UserControl.Resources>
+    <Border Style="{StaticResource CoffeeCardStyle}">
+        <StackPanel>
+            <TextBlock Style="{StaticResource SettingsTitle}"
+                       Text="{x:Static res:CoreResources.TitleSettingsSession}" />
+            <ItemsControl x:Name="SessionInfoList"
+                          ItemsSource="{Binding SessionDetails, Mode=OneWay}"
+                          ItemTemplate="{StaticResource SettingsRowTemplate}" />
+        </StackPanel>
+    </Border>
+</UserControl>

@@ -17,4 +17,22 @@
     <SolidColorBrush x:Key="FocusBrush" Color="{StaticResource FocusColor}" />
     <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}" />
     <SolidColorBrush x:Key="ErrorBrush" Color="{StaticResource ErrorColor}" />
+    <SolidColorBrush x:Key="LookupErrorBrush" Color="{StaticResource LookupErrorColor}" />
+    <SolidColorBrush x:Key="RejectedCardBrush" Color="{StaticResource RejectedCardColor}" />
+    <SolidColorBrush x:Key="BlockedBadgeBrush" Color="{StaticResource BlockedBadgeColor}" />
+    <SolidColorBrush x:Key="ActiveBadgeBrush" Color="{StaticResource ActiveBadgeColor}" />
+    <SolidColorBrush x:Key="DrinkAlternateBrush" Color="{StaticResource DrinkAlternateColor}" />
+    <SolidColorBrush x:Key="BusyOverlayBrush" Color="{StaticResource BusyOverlayColor}" />
+    <SolidColorBrush x:Key="DialogErrorBrush" Color="{StaticResource DialogErrorColor}" />
+    <SolidColorBrush x:Key="PurchaseSuccessBrush" Color="{StaticResource PurchaseSuccessColor}" />
+    <SolidColorBrush x:Key="SilverFillBrush" Color="{StaticResource SilverFillColor}" />
+    <SolidColorBrush x:Key="SilverBorderBrush" Color="{StaticResource SilverBorderColor}" />
+    <SolidColorBrush x:Key="SilverTextBrush" Color="{StaticResource SilverTextColor}" />
+    <SolidColorBrush x:Key="SilverDotBrush" Color="{StaticResource SilverDotColor}" />
+    <SolidColorBrush x:Key="GoldFillBrush" Color="{StaticResource GoldFillColor}" />
+    <SolidColorBrush x:Key="GoldBorderBrush" Color="{StaticResource GoldBorderColor}" />
+    <SolidColorBrush x:Key="GoldTextBrush" Color="{StaticResource GoldTextColor}" />
+    <SolidColorBrush x:Key="GoldDotBrush" Color="{StaticResource GoldDotColor}" />
+    <SolidColorBrush x:Key="HeadingAccentBrush" Color="{StaticResource HeadingAccentColor}" />
+    <SolidColorBrush x:Key="CardWatermarkBrush" Color="{StaticResource CardWatermarkColor}" />
 </ResourceDictionary>

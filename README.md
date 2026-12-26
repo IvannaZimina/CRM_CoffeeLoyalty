@@ -59,7 +59,7 @@ for important business operations.
 - **Administrative screens** — audit log filtering, JSON export, import validation and
   transactional import, and read-only settings showing the authenticated manager,
   current loyalty rules, application version and storage information.
-- **Loyalty card management** — Manager-only card issuance, blocking and activation.
+- **Loyalty card management** — Cashiers and managers can block or activate a selected card. Only managers issue additional cards or edit and deactivate customer accounts.
 
 ### Business Data
 

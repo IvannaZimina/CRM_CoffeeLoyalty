@@ -15,4 +15,22 @@
     <Color x:Key="FocusColor">#A16C3A</Color>
     <Color x:Key="SuccessColor">#347454</Color>
     <Color x:Key="ErrorColor">#A63D38</Color>
+    <Color x:Key="LookupErrorColor">#FCEDEA</Color>
+    <Color x:Key="RejectedCardColor">#FCF1EE</Color>
+    <Color x:Key="BlockedBadgeColor">#F8DDDA</Color>
+    <Color x:Key="ActiveBadgeColor">#E0EDE2</Color>
+    <Color x:Key="DrinkAlternateColor">#FCF8F3</Color>
+    <Color x:Key="BusyOverlayColor">#DFFFFFFF</Color>
+    <Color x:Key="DialogErrorColor">#F8E5E3</Color>
+    <Color x:Key="PurchaseSuccessColor">#E5EFDD</Color>
+    <Color x:Key="SilverFillColor">#EEF2F6</Color>
+    <Color x:Key="SilverBorderColor">#CBD4DF</Color>
+    <Color x:Key="SilverTextColor">#394C60</Color>
+    <Color x:Key="SilverDotColor">#8196AD</Color>
+    <Color x:Key="GoldFillColor">#FFF2CD</Color>
+    <Color x:Key="GoldBorderColor">#EAC981</Color>
+    <Color x:Key="GoldTextColor">#714B0E</Color>
+    <Color x:Key="GoldDotColor">#C28C23</Color>
+    <Color x:Key="HeadingAccentColor">#AA592F</Color>
+    <Color x:Key="CardWatermarkColor">#1E64442D</Color>
 </ResourceDictionary>

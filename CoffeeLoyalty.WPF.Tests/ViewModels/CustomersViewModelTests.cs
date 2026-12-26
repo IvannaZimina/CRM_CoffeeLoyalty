@@ -475,11 +475,13 @@ public sealed class CustomersViewModelTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task CardStatusChange_AffectsOnlySelectedCard(bool originalStatus)
+    [InlineData(true, UserRole.Manager)]
+    [InlineData(false, UserRole.Manager)]
+    [InlineData(true, UserRole.Cashier)]
+    [InlineData(false, UserRole.Cashier)]
+    public async Task CardStatusChange_AffectsOnlySelectedCard(bool originalStatus, UserRole role)
     {
-        var context = new TestContext(UserRole.Manager);
+        var context = new TestContext(role);
         // Card state can be managed independently even if the owner is inactive.
         var customer = new Customer(1, "Anna", 20, isActive: false) { Id = 1 };
         var original = new LoyaltyCard(1, originalStatus) { Id = 101 };
@@ -559,7 +561,7 @@ public sealed class CustomersViewModelTests
     }
 
     [Fact]
-    public async Task Cashier_CannotManageAccountOrCardStatuses()
+    public async Task Cashier_CanManageCardStatusButCannotManageAccount()
     {
         var context = new TestContext();
         var customer = CreateCustomer(1, "Anna");
@@ -569,13 +571,14 @@ public sealed class CustomersViewModelTests
         vm.SelectedCard = card;
 
         foreach (var command in new[] { vm.EditCustomerCommand, vm.DeactivateCustomerCommand,
-            vm.ActivateCustomerCommand, vm.IssueCardCommand, vm.BlockCardCommand, vm.ActivateCardCommand })
+            vm.ActivateCustomerCommand, vm.IssueCardCommand, vm.ActivateCardCommand })
         {
             Assert.False(command.CanExecute(null));
             await command.ExecuteAsync();
         }
 
         Assert.True(vm.AddCustomerCommand.CanExecute(null));
+        Assert.True(vm.BlockCardCommand.CanExecute(null));
         context.Dialogs.VerifyNoOtherCalls();
         context.Service.Verify(s => s.SetCardActiveStatusAsync(It.IsAny<int>(), It.IsAny<bool>(),
             It.IsAny<CancellationToken>()), Times.Never);

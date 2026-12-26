@@ -39,8 +39,7 @@
 
         <!-- Successful purchase background -->
 
-        <SolidColorBrush x:Key="ConfirmationSuccessBackgroundBrush"
-                         Color="#E5EFDD" />
+
 
         <!-- Summary labels -->
 
@@ -111,7 +110,7 @@
                     Width="44"
                     Height="44"
                     CornerRadius="22"
-                    Background="{StaticResource ConfirmationSuccessBackgroundBrush}"
+                    Background="{DynamicResource PurchaseSuccessBrush}"
                     VerticalAlignment="Center"
                     Margin="0,0,12,0">
 
@@ -395,7 +394,7 @@
 
                         <!-- Updated loyalty balance -->
 
-                        <Border Background="{StaticResource ConfirmationSuccessBackgroundBrush}"
+                        <Border Background="{DynamicResource PurchaseSuccessBrush}"
                                 CornerRadius="6"
                                 Padding="10,6">
 

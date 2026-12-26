@@ -101,20 +101,91 @@ public sealed class LogsViewModel : ViewModelBase
         }
     }
 
-    // One selection is authoritative: all actions, a category, or an exact stored key.
+    // Programmatic single filters still support the exact-action repository query.
+    // The sidebar combines action keys against the current authorized date result.
+    private readonly HashSet<string> _checkedActions = new(StringComparer.Ordinal);
+    private IReadOnlyList<LogEntry> _dateRows = Array.Empty<LogEntry>();
+    public long SelectionVersion { get; private set; }
+
+    private void PublishFilterState()
+    {
+        SelectionVersion++;
+        OnPropertyChanged(nameof(SelectionVersion));
+    }
+
+    private IEnumerable<LogActionFilterOption> Members(AuditActionCategory category) =>
+        _logTypes.Where(item => item.ActionType.Length != 0 &&
+            AuditLogPresentation.CategoryForAction(item.ActionType) == category);
+
+    public bool? CheckState(LogActionFilterOption option)
+    {
+        if (option.Category is { } category)
+        {
+            var members = Members(category).ToArray();
+            int chosen = members.Count(item => CheckState(item) == true);
+            return chosen == 0 ? false : chosen == members.Length ? true : null;
+        }
+        if (option.ActionType.Length == 0)
+            return _checkedActions.Count == 0 && SelectedFilter == AllActionsOption;
+        if (_checkedActions.Count != 0)
+            return _checkedActions.Contains(option.ActionType);
+        return SelectedCategory is { } group
+            ? AuditLogPresentation.CategoryForAction(option.ActionType) == group
+            : SelectedLogType == option.ActionType;
+    }
+
+    public async Task ToggleActionAsync(LogActionFilterOption option)
+    {
+        RefreshPermissions();
+        if (!CanLoadLogs) return;
+
+        bool reload = SelectedFilter != AllActionsOption;
+        var chosen = new HashSet<string>(_logTypes
+            .Where(item => item.ActionType.Length > 0 && CheckState(item) == true)
+            .Select(item => item.ActionType), StringComparer.Ordinal);
+        if (option.Category is { } group)
+        {
+            var keys = Members(group).Select(item => item.ActionType).ToArray();
+            if (keys.All(chosen.Contains)) chosen.ExceptWith(keys);
+            else chosen.UnionWith(keys);
+        }
+        else if (option.ActionType.Length == 0) chosen.Clear();
+        else if (!chosen.Add(option.ActionType)) chosen.Remove(option.ActionType);
+
+        SelectedFilter = AllActionsOption;
+        _checkedActions.Clear();
+        _checkedActions.UnionWith(chosen);
+        PublishFilterState();
+        if (reload) await LoadAsync();
+        else if (!HasError) ShowCheckedRows();
+    }
+
+    private void ShowCheckedRows()
+    {
+        Logs.Clear();
+        foreach (var row in _dateRows)
+            if (_checkedActions.Count == 0 || _checkedActions.Contains(row.ActionType))
+                Logs.Add(row);
+        StatusMessage = Logs.Count == 0
+            ? CoreResources.MsgNoResults
+            : string.Format(CultureInfo.CurrentCulture, CoreResources.MsgAuditEntriesLoaded, Logs.Count);
+    }
+
     public LogActionFilterOption SelectedFilter
     {
         get => _selectedFilter;
         set
         {
             var next = value ?? AllActionsOption;
-            if (_selectedFilter == next)
+            if (_selectedFilter == next && _checkedActions.Count == 0)
             {
                 return;
             }
 
             _filterRevision++;
+            _checkedActions.Clear();
             SetProperty(ref _selectedFilter, next);
+            PublishFilterState();
             OnPropertyChanged(nameof(SelectedLogType));
             OnPropertyChanged(nameof(SelectedCategory));
         }
@@ -178,6 +249,7 @@ public sealed class LogsViewModel : ViewModelBase
         {
             _sessionEmployee = employee;
             _sessionRevision++;
+            _dateRows = Array.Empty<LogEntry>();
             Logs.Clear();
             ResetFilters();
             ResetLogTypes();
@@ -202,6 +274,7 @@ public sealed class LogsViewModel : ViewModelBase
         var revision = _sessionRevision;
         var from = FromDate;
         var to = ToDate;
+        _dateRows = Array.Empty<LogEntry>();
         var selection = SelectedFilter;
         var filterRevision = _filterRevision;
         ErrorMessage = string.Empty;
@@ -245,16 +318,8 @@ public sealed class LogsViewModel : ViewModelBase
 
             // Preserve legacy/custom action names as well as the current enum values.
             AddLogTypes(result.Value.Select(entry => entry.ActionType));
-            var matches = result.Value.Where(entry => Matches(entry, from, to, selection)).ToArray();
-            Logs.Clear();
-            foreach (var entry in matches)
-            {
-                Logs.Add(entry);
-            }
-
-            StatusMessage = Logs.Count == 0
-                ? CoreResources.MsgNoResults
-                : string.Format(CultureInfo.CurrentCulture, CoreResources.MsgAuditEntriesLoaded, Logs.Count);
+            _dateRows = result.Value.Where(entry => Matches(entry, from, to, selection)).ToArray();
+            ShowCheckedRows();
         }
         catch (Exception)
         {

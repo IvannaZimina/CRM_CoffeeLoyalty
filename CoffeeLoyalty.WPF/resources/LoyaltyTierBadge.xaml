@@ -46,16 +46,16 @@
                 <Setter TargetName="TierText" Property="FontSize" Value="14" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Text, ElementName=TierText}" Value="Silver">
-                <Setter TargetName="TierBadge" Property="Background" Value="#EEF2F6" />
-                <Setter TargetName="TierBadge" Property="BorderBrush" Value="#CBD4DF" />
-                <Setter TargetName="TierText" Property="Foreground" Value="#394C60" />
-                <Setter TargetName="TierDot" Property="Fill" Value="#8196AD" />
+                <Setter TargetName="TierBadge" Property="Background" Value="{DynamicResource SilverFillBrush}" />
+                <Setter TargetName="TierBadge" Property="BorderBrush" Value="{DynamicResource SilverBorderBrush}" />
+                <Setter TargetName="TierText" Property="Foreground" Value="{DynamicResource SilverTextBrush}" />
+                <Setter TargetName="TierDot" Property="Fill" Value="{DynamicResource SilverDotBrush}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Text, ElementName=TierText}" Value="Gold">
-                <Setter TargetName="TierBadge" Property="Background" Value="#FFF2CD" />
-                <Setter TargetName="TierBadge" Property="BorderBrush" Value="#EAC981" />
-                <Setter TargetName="TierText" Property="Foreground" Value="#714B0E" />
-                <Setter TargetName="TierDot" Property="Fill" Value="#C28C23" />
+                <Setter TargetName="TierBadge" Property="Background" Value="{DynamicResource GoldFillBrush}" />
+                <Setter TargetName="TierBadge" Property="BorderBrush" Value="{DynamicResource GoldBorderBrush}" />
+                <Setter TargetName="TierText" Property="Foreground" Value="{DynamicResource GoldTextBrush}" />
+                <Setter TargetName="TierDot" Property="Fill" Value="{DynamicResource GoldDotBrush}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding Text, ElementName=TierText}" Value="{x:Static res:CoreResources.StatusUnavailable}">
                 <Setter TargetName="TierMedal" Property="Visibility" Value="Collapsed" />

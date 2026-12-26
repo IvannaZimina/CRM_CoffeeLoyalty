@@ -1,0 +1,271 @@
+<UserControl x:Class="CoffeeLoyalty.WPF.Views.DrinkToolbar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:helpers="clr-namespace:CoffeeLoyalty.WPF.Helpers"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:res="clr-namespace:CoffeeLoyalty.Core.resources;assembly=CoffeeLoyalty.Core"
+             xmlns:views="clr-namespace:CoffeeLoyalty.WPF.Views"
+             xmlns:vm="clr-namespace:CoffeeLoyalty.WPF.ViewModels"
+             xmlns:conv="clr-namespace:CoffeeLoyalty.WPF.Converters"
+             xmlns:lucide="http://lucide.net/wpf">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter
+            x:Key="BooleanToVisibility" />
+
+        <!-- ========================================== -->
+        <!-- TOOLBAR BUTTON STYLES                      -->
+        <!-- ========================================== -->
+
+        <Style x:Key="DrinkPrimaryButtonStyle"
+               TargetType="Button"
+               BasedOn="{StaticResource PrimaryButtonStyle}">
+
+            <Setter Property="Height"
+                    Value="38" />
+
+            <Setter Property="MinHeight"
+                    Value="0" />
+
+            <Setter Property="Padding"
+                    Value="12,5" />
+
+            <Setter Property="FontSize"
+                    Value="13" />
+
+        </Style>
+
+        <Style x:Key="DrinkSecondaryButtonStyle"
+               TargetType="Button"
+               BasedOn="{StaticResource SecondaryButtonStyle}">
+
+            <Setter Property="Height"
+                    Value="38" />
+
+            <Setter Property="MinHeight"
+                    Value="0" />
+
+            <Setter Property="Padding"
+                    Value="11,5" />
+
+            <Setter Property="FontSize"
+                    Value="13" />
+
+        </Style>
+    </UserControl.Resources>
+    <WrapPanel
+               Orientation="Horizontal"
+               Margin="0,0,0,8"
+               Visibility="{Binding IsManager,
+                                    Converter={StaticResource BooleanToVisibility}}">
+
+        <!-- Add drink -->
+
+        <Button Style="{StaticResource DrinkPrimaryButtonStyle}"
+                Command="{Binding AddDrinkCommand}"
+                Margin="0,0,7,6">
+
+            <StackPanel Orientation="Horizontal">
+
+                <lucide:LucideIcon Kind="Plus"
+                                   Size="17"
+                                   StrokeThickness="1.8"
+                                   Stroke="{DynamicResource MilkBrush}"
+                                   Margin="0,0,6,0" />
+
+                <TextBlock Text="{x:Static res:CoreResources.BtnAddDrink}"
+                           VerticalAlignment="Center" />
+
+            </StackPanel>
+
+        </Button>
+
+        <!-- Edit drink -->
+
+        <Button Style="{StaticResource DrinkSecondaryButtonStyle}"
+                Command="{Binding EditDrinkCommand}"
+                Margin="0,0,7,6">
+
+            <StackPanel Orientation="Horizontal">
+
+                <lucide:LucideIcon Kind="Pencil"
+                                   Size="16"
+                                   StrokeThickness="1.8"
+                                   Stroke="{DynamicResource CoffeePrimaryBrush}"
+                                   Margin="0,0,6,0" />
+
+                <TextBlock Text="{x:Static res:CoreResources.BtnEdit}"
+                           VerticalAlignment="Center" />
+
+            </StackPanel>
+
+        </Button>
+
+        <!-- Activate drink -->
+
+        <Button Style="{StaticResource DrinkSecondaryButtonStyle}"
+                Command="{Binding ActivateDrinkCommand}"
+                Margin="0,0,7,6">
+
+            <StackPanel Orientation="Horizontal">
+
+                <lucide:LucideIcon Kind="Check"
+                                   Size="17"
+                                   StrokeThickness="2"
+                                   Stroke="{DynamicResource SuccessBrush}"
+                                   Margin="0,0,6,0" />
+
+                <TextBlock Text="{x:Static res:CoreResources.BtnSetDrinkActive}"
+                           VerticalAlignment="Center" />
+
+            </StackPanel>
+
+        </Button>
+
+        <!-- Deactivate drink -->
+
+        <Button Style="{StaticResource DrinkSecondaryButtonStyle}"
+                Command="{Binding DeactivateDrinkCommand}"
+                Margin="0,0,14,6">
+
+            <StackPanel Orientation="Horizontal">
+
+                <lucide:LucideIcon Kind="Ban"
+                                   Size="16"
+                                   StrokeThickness="1.8"
+                                   Stroke="{DynamicResource ErrorBrush}"
+                                   Margin="0,0,6,0" />
+
+                <TextBlock Text="{x:Static res:CoreResources.BtnSetDrinkInactive}"
+                           VerticalAlignment="Center" />
+
+            </StackPanel>
+
+        </Button>
+
+        <!-- ========================================== -->
+        <!-- SEARCH                                     -->
+        <!-- ========================================== -->
+
+        <Border Width="210"
+                Height="38"
+                Style="{StaticResource CoffeeInputFrameStyle}"
+                Margin="0,0,12,6"
+                IsEnabled="{Binding CanManageDrinks}">
+
+            <Grid>
+
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="36" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Search input -->
+
+                <TextBox x:Name="SearchBox"
+                         Style="{StaticResource CoffeeEmbeddedTextBoxStyle}"
+                         Grid.Column="0"
+                         Text="{Binding SearchQuery,
+                                        Mode=TwoWay,
+                                        UpdateSourceTrigger=PropertyChanged}"
+                         Padding="10,5"
+                         FontSize="13"
+                         VerticalContentAlignment="Center"
+                         AutomationProperties.Name="{x:Static res:CoreResources.HintSearchDrinks}">
+
+                    <TextBox.InputBindings>
+
+                        <KeyBinding Key="Enter"
+                                    Command="{Binding SearchCommand}" />
+
+                    </TextBox.InputBindings>
+
+                </TextBox>
+
+                <!-- Search placeholder -->
+
+                <TextBlock Grid.Column="0"
+                           Text="{x:Static res:CoreResources.HintSearchDrinks}"
+                           Foreground="{DynamicResource MutedTextBrush}"
+                           FontSize="12"
+                           VerticalAlignment="Center"
+                           IsHitTestVisible="False"
+                           Margin="10,0">
+
+                    <TextBlock.Style>
+
+                        <Style TargetType="TextBlock">
+
+                            <Setter Property="Visibility"
+                                    Value="Collapsed" />
+
+                            <Style.Triggers>
+
+                                <DataTrigger Binding="{Binding Text,
+                                                               ElementName=SearchBox}"
+                                             Value="">
+
+                                    <Setter Property="Visibility"
+                                            Value="Visible" />
+
+                                </DataTrigger>
+
+                            </Style.Triggers>
+
+                        </Style>
+
+                    </TextBlock.Style>
+
+                </TextBlock>
+
+                <!-- Search action -->
+
+                <Button Grid.Column="1"
+                        Style="{StaticResource DrinkPrimaryButtonStyle}"
+                        Command="{Binding SearchCommand}"
+                        AutomationProperties.Name="{x:Static res:CoreResources.BtnSearch}"
+                        ToolTip="{x:Static res:CoreResources.BtnSearch}"
+                        Width="34"
+                        Height="34"
+                        Padding="0"
+                        Margin="0,1,1,1">
+
+                    <lucide:LucideIcon Kind="Search"
+                                       Size="18"
+                                       StrokeThickness="1.9"
+                                       Stroke="{DynamicResource MilkBrush}" />
+
+                </Button>
+
+            </Grid>
+
+        </Border>
+
+        <!-- ========================================== -->
+        <!-- DRINK TYPE FILTER                          -->
+        <!-- ========================================== -->
+
+        <StackPanel Orientation="Horizontal"
+                    Height="38"
+                    Margin="0,0,0,6"
+                    VerticalAlignment="Center">
+
+            <TextBlock Text="{x:Static res:CoreResources.LblType}"
+                       FontSize="13"
+                       VerticalAlignment="Center"
+                       Margin="0,0,6,0" />
+
+            <ComboBox Style="{StaticResource CoffeeComboBoxStyle}"
+                      ItemsSource="{Binding DrinkTypes}"
+                      SelectedItem="{Binding SelectedTypeFilter,
+                                             Mode=TwoWay}"
+                      DisplayMemberPath="DisplayName"
+                      IsEnabled="{Binding CanManageDrinks}"
+                      Width="132"
+                      Height="38"
+                      AutomationProperties.Name="{x:Static res:CoreResources.LblType}" />
+
+        </StackPanel>
+
+    </WrapPanel>
+</UserControl>

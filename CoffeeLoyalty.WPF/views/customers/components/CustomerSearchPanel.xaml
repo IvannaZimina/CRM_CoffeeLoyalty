@@ -1,0 +1,54 @@
+<UserControl x:Class="CoffeeLoyalty.WPF.Views.CustomerSearchPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:helpers="clr-namespace:CoffeeLoyalty.WPF.Helpers"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:res="clr-namespace:CoffeeLoyalty.Core.resources;assembly=CoffeeLoyalty.Core"
+             xmlns:views="clr-namespace:CoffeeLoyalty.WPF.Views"
+             xmlns:vm="clr-namespace:CoffeeLoyalty.WPF.ViewModels"
+             xmlns:lucide="http://lucide.net/wpf"
+             xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Border Style="{StaticResource CoffeeInputFrameStyle}" Padding="11,0">
+            <Grid>
+                <TextBox x:Name="SearchBox"
+                         Style="{StaticResource CoffeeEmbeddedTextBoxStyle}"
+                         Text="{Binding SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="{x:Static res:CoreResources.HintSearchCustomer}"
+                         Padding="0,8" MinHeight="38">
+                    <TextBox.InputBindings>
+                        <KeyBinding Key="Enter" Command="{Binding SearchCommand}" />
+                    </TextBox.InputBindings>
+                </TextBox>
+                <TextBlock Text="{x:Static res:CoreResources.HintSearchCustomer}"
+                           Foreground="{DynamicResource MutedTextBrush}" VerticalAlignment="Center"
+                           IsHitTestVisible="False">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+        </Border>
+        <Button x:Name="SearchButton" Grid.Column="1" Margin="8,0,0,0"
+                Command="{Binding SearchCommand}" Style="{DynamicResource PrimaryButtonStyle}"
+                AutomationProperties.Name="{x:Static res:CoreResources.BtnSearch}">
+            <StackPanel Orientation="Horizontal">
+                <lucide:LucideIcon Kind="UserSearch" Size="17" Stroke="{DynamicResource MilkBrush}"
+                                   Margin="0,0,8,0" VerticalAlignment="Center" />
+                <TextBlock Text="{x:Static res:CoreResources.BtnSearch}" VerticalAlignment="Center" />
+            </StackPanel>
+        </Button>
+    </Grid>
+</UserControl>

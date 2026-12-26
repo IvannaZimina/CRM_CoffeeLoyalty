@@ -1129,24 +1129,17 @@ public sealed class MainViewModelTests
 
                 Assert.Same(vm, view.DataContext);
 
-                var grid = Assert.IsType<DataGrid>(view.FindName("AuditLogsGrid"));
-                var from = Assert.IsType<DatePicker>(view.FindName("FromDatePicker"));
-                var to = Assert.IsType<DatePicker>(view.FindName("ToDatePicker"));
+                var grid = Assert.IsType<DataGrid>(FindVisualChild<AuditLogTable>(view)!.FindName("AuditLogsGrid"));
+                var from = Assert.IsType<DatePicker>(FindVisualChild<AuditDateFilters>(view)!.FindName("FromDatePicker"));
+                var to = Assert.IsType<DatePicker>(FindVisualChild<AuditDateFilters>(view)!.FindName("ToDatePicker"));
                 var action = Assert.IsType<AuditActionFilterPicker>(view.FindName("ActionTypePicker"));
-                var actionToggle = Assert.IsType<ToggleButton>(action.FindName("FilterToggle"));
-                var actionPopup = Assert.IsType<Popup>(action.FindName("FilterPopup"));
-                var apply = Assert.IsType<Button>(view.FindName("ApplyFilterButton"));
-                var refresh = Assert.IsType<Button>(view.FindName("RefreshLogsButton"));
-                var clear = Assert.IsType<Button>(view.FindName("ClearFiltersButton"));
+                var refresh = Assert.IsType<Button>(FindVisualChild<AuditDateFilters>(view)!.FindName("RefreshLogsButton"));
+                var clear = Assert.IsType<Button>(FindVisualChild<AuditDateFilters>(view)!.FindName("ClearFiltersButton"));
 
                 // Resolve bindings in the same STA dispatcher that created the controls.
                 grid.GetBindingExpression(ItemsControl.ItemsSourceProperty)!.UpdateTarget();
                 from.GetBindingExpression(DatePicker.SelectedDateProperty)!.UpdateTarget();
                 to.GetBindingExpression(DatePicker.SelectedDateProperty)!.UpdateTarget();
-                action.GetBindingExpression(AuditActionFilterPicker.ActionGroupsProperty)!.UpdateTarget();
-                action.GetBindingExpression(AuditActionFilterPicker.SelectedFilterProperty)!.UpdateTarget();
-                action.GetBindingExpression(AuditActionFilterPicker.AllActionsOptionProperty)!.UpdateTarget();
-                apply.GetBindingExpression(Button.CommandProperty)!.UpdateTarget();
                 refresh.GetBindingExpression(Button.CommandProperty)!.UpdateTarget();
                 clear.GetBindingExpression(Button.CommandProperty)!.UpdateTarget();
 
@@ -1163,24 +1156,8 @@ public sealed class MainViewModelTests
                 }, grid.Columns.Select(column => Assert.IsType<string>(column.Header)).ToArray());
                 Assert.Equal(vm.FromDate, from.SelectedDate);
                 Assert.Null(to.SelectedDate);
-                Assert.Same(vm.LogActionGroups, action.ActionGroups);
-                Assert.Same(vm.AllActionsOption, action.AllActionsOption);
-                var selectedAction = Assert.IsType<LogActionFilterOption>(action.SelectedFilter);
-                Assert.Equal("LogLogin", selectedAction.ActionType);
-                Assert.Equal("Signed in", selectedAction.DisplayName);
-                Assert.Equal(CoreResources.LblActionType,
-                    System.Windows.Automation.AutomationProperties.GetName(actionToggle));
-                actionToggle.ApplyTemplate();
-                window.UpdateLayout();
-                var selectionPresenter = Assert.IsType<ContentPresenter>(
-                    actionToggle.Template.FindName("SelectionPresenter", actionToggle));
-                selectionPresenter.ApplyTemplate();
-                Assert.Equal("Signed in", Assert.IsType<TextBlock>(
-                    FindVisualChild<TextBlock>(selectionPresenter)).Text);
-                Assert.Same(selectedAction.Presentation.Icon, Assert.IsType<System.Windows.Shapes.Path>(
-                    FindVisualChild<System.Windows.Shapes.Path>(selectionPresenter)).Data);
-
-                VerifyGroupedAuditPicker(vm, action, actionToggle, actionPopup, window);
+                Assert.Same(vm, action.DataContext);
+                VerifyGroupedAuditPicker(vm, action, window);
                 vm.SelectedLogType = "LogLogin";
                 window.UpdateLayout();
 
@@ -1231,7 +1208,7 @@ public sealed class MainViewModelTests
                 Assert.Equal($"{CoreResources.LblRole}: {context.ViewModel.CurrentRoleDisplay}",
                     System.Windows.Automation.AutomationProperties.GetName(roleText));
 
-                VerifyToolTipTheme(window, apply);
+                VerifyToolTipTheme(window, refresh);
 
                 grid.ScrollIntoView(entry, grid.Columns[1]);
                 window.UpdateLayout();
@@ -1240,7 +1217,7 @@ public sealed class MainViewModelTests
                 window.UpdateLayout();
                 var actionCell = Assert.IsAssignableFrom<FrameworkElement>(grid.Columns[1].GetCellContent(entry));
                 Assert.Equal("Signed in", Assert.IsType<TextBlock>(FindVisualChild<TextBlock>(actionCell)).Text);
-                Assert.Same(selectedAction.Presentation.Icon, Assert.IsType<System.Windows.Shapes.Path>(
+                Assert.Same(vm.SelectedFilter.Presentation.Icon, Assert.IsType<System.Windows.Shapes.Path>(
                     FindVisualChild<System.Windows.Shapes.Path>(actionCell)).Data);
                 grid.ScrollIntoView(entry, grid.Columns[3]);
                 window.UpdateLayout();
@@ -1249,7 +1226,6 @@ public sealed class MainViewModelTests
                 Assert.Equal("LogLogin", entry.ActionType);
                 Assert.Equal("EMPLOYEES", entry.ObjectType);
 
-                Assert.Same(vm.ApplyFilterCommand, apply.Command);
                 Assert.Same(vm.LoadLogsCommand, refresh.Command);
                 Assert.Same(vm.ClearFiltersCommand, clear.Command);
 
@@ -1841,17 +1817,17 @@ public sealed class MainViewModelTests
             ("ApplicationInfoList", vm.ApplicationDetails)
         })
         {
-            var list = Assert.IsType<ItemsControl>(view.FindName(name));
+            var list = Assert.IsType<ItemsControl>(FindVisualChild<ItemsControl>(view, child => child.Name == name));
             list.GetBindingExpression(ItemsControl.ItemsSourceProperty)!.UpdateTarget();
             Assert.Equal<SettingsInfoRow>(expected, list.Items.Cast<SettingsInfoRow>());
             Assert.True(list.IsVisible);
             Assert.True(list.ActualWidth > 0);
         }
 
-        var rules = Assert.IsType<ItemsControl>(view.FindName("LoyaltyInfoList"));
+        var rules = Assert.IsType<ItemsControl>(FindVisualChild<LoyaltyRulesPanel>(view)!.FindName("LoyaltyInfoList"));
         rules.GetBindingExpression(ItemsControl.ItemsSourceProperty)!.UpdateTarget();
         Assert.Equal<SettingsBonusRule>(vm.LoyaltyDetails, rules.Items.Cast<SettingsBonusRule>());
-        var tiers = Assert.IsType<ItemsControl>(view.FindName("PlannedTiersList"));
+        var tiers = Assert.IsType<ItemsControl>(FindVisualChild<PlannedTiersPanel>(view)!.FindName("PlannedTiersList"));
         tiers.GetBindingExpression(ItemsControl.ItemsSourceProperty)!.UpdateTarget();
         Assert.Equal<SettingsPlannedTier>(vm.PlannedTiers, tiers.Items.Cast<SettingsPlannedTier>());
 
@@ -1869,82 +1845,33 @@ public sealed class MainViewModelTests
         Assert.Null(FindVisualChild<PasswordBox>(view));
     }
 
-    private static void VerifyGroupedAuditPicker(LogsViewModel vm, AuditActionFilterPicker picker,
-        ToggleButton toggle, Popup popup, Window window)
+    private static void VerifyGroupedAuditPicker(LogsViewModel vm, AuditActionFilterPicker picker, Window window)
     {
-        Assert.False(popup.StaysOpen);
-        // Keep the popup open deterministically in the invisible STA test host;
-        // the production control dismisses it on outside clicks.
-        popup.SetCurrentValue(Popup.StaysOpenProperty, true);
-        void LayoutPopup()
-        {
-            window.UpdateLayout();
-            Dispatcher.CurrentDispatcher.Invoke(
-                DispatcherPriority.ApplicationIdle, new Action(() => { }));
-            Assert.IsAssignableFrom<FrameworkElement>(popup.Child).UpdateLayout();
-        }
-        void Open()
-        {
-            toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
-            LayoutPopup();
-            Assert.True(popup.IsOpen);
-        }
-        Expander DrinksGroup() => Assert.IsType<Expander>(
-            FindVisualChild<Expander>(popup.Child, value =>
-                value.DataContext is LogActionFilterGroup group &&
-                group.Display.Category == AuditActionCategory.Drinks));
-        Button Option(DependencyObject root, Func<LogActionFilterOption, bool> predicate) =>
-            Assert.IsType<Button>(FindVisualChild<Button>(root,
-                button => button.Tag is LogActionFilterOption option && predicate(option)));
-
-        try
-        {
-            Open();
-            var groupList = Assert.IsType<ItemsControl>(picker.FindName("GroupList"));
-            Assert.Same(vm.LogActionGroups, groupList.ItemsSource);
-            var drinks = DrinksGroup();
-            Assert.False(drinks.IsExpanded);
-            drinks.ApplyTemplate();
-            var headerToggle = Assert.IsType<ToggleButton>(drinks.Template.FindName("HeaderSite", drinks));
-            headerToggle.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
-            LayoutPopup();
-            Assert.True(drinks.IsExpanded);
-            // Expanding a group is not selecting a filter.
-            Assert.Equal("LogLogin", vm.SelectedLogType);
-            var errorsLabel = Assert.IsType<TextBlock>(FindVisualChild<TextBlock>(drinks,
-                label => label.Name == "GroupErrorsLabel"));
-            Assert.Equal("Errors", errorsLabel.Text);
-            Assert.Equal(Visibility.Visible, errorsLabel.Visibility);
-            Option(drinks, option => option.Category == AuditActionCategory.Drinks)
-                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Assert.False(popup.IsOpen);
-            Assert.Equal(AuditActionCategory.Drinks, vm.SelectedCategory);
-            Assert.Empty(vm.SelectedLogType);
-            Assert.Equal("All drink actions", picker.SelectedFilter?.DisplayName);
-
-            Open();
-            drinks = DrinksGroup();
-            drinks.IsExpanded = true;
-            LayoutPopup();
-            Option(drinks, option => option.ActionType == "AddDrinkFailed")
-                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Assert.False(popup.IsOpen);
-            Assert.Equal("AddDrinkFailed", vm.SelectedLogType);
-            Assert.Null(vm.SelectedCategory);
-            Assert.True(picker.SelectedFilter!.Presentation.IsError);
-
-            Open();
-            var all = Assert.IsType<Button>(picker.FindName("AllActionsButton"));
-            all.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Assert.False(popup.IsOpen);
-            Assert.Same(vm.AllActionsOption, vm.SelectedFilter);
-        }
-        finally
-        {
-            toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, false);
-            popup.SetCurrentValue(Popup.IsOpenProperty, false);
-            popup.SetCurrentValue(Popup.StaysOpenProperty, false);
-        }
+        var groupList = Assert.IsType<ItemsControl>(picker.FindName("GroupList"));
+        Assert.Same(vm.LogActionGroups, groupList.ItemsSource);
+        var drinks = Assert.IsType<Expander>(FindVisualChild<Expander>(picker, e =>
+            e.DataContext is LogActionFilterGroup g && g.Display.Category == AuditActionCategory.Drinks));
+        drinks.IsExpanded = true;
+        window.UpdateLayout();
+        Assert.Equal("LogLogin", vm.SelectedLogType);
+        var label = Assert.IsType<TextBlock>(FindVisualChild<TextBlock>(drinks, t => t.Name == "GroupErrorsLabel"));
+        Assert.Equal(CoreResources.LblAuditFilterErrors, label.Text);
+        var group = Assert.IsType<LogActionFilterGroup>(drinks.DataContext);
+        var all = Assert.IsType<CheckBox>(FindVisualChild<CheckBox>(drinks,
+            box => ReferenceEquals(box.Tag, group.AllActions)));
+        all.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        window.UpdateLayout();
+        Assert.True(vm.CheckState(group.AllActions));
+        var error = Assert.IsType<CheckBox>(FindVisualChild<CheckBox>(drinks,
+            box => box.Tag is LogActionFilterOption item && item.ActionType == "AddDrinkFailed"));
+        Assert.True(error.IsChecked);
+        error.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        window.UpdateLayout();
+        Assert.False(error.IsChecked);
+        Assert.Null(all.IsChecked);
+        Assert.True(drinks.IsExpanded);
+        Assert.True(vm.ToggleActionAsync(vm.AllActionsOption).IsCompletedSuccessfully);
+        Assert.True(vm.CheckState(vm.AllActionsOption));
     }
 
     private static void VerifyTierBadge(FrameworkElement host, string expectedName)
@@ -1984,22 +1911,24 @@ public sealed class MainViewModelTests
 
         // Synchronous mock results make the real selection and command bindings deterministic.
         Assert.True(vm.LoadAsync().IsCompletedSuccessfully);
-        var customers = Assert.IsType<DataGrid>(view.FindName("CustomersGrid"));
-        var cards = Assert.IsType<DataGrid>(view.FindName("CardsGrid"));
-        var host = Assert.IsType<Grid>(view.FindName("CustomerDetailsHost"));
-        var detailsScroll = Assert.IsType<ScrollViewer>(view.FindName("CustomerDetailsScroll"));
-        var cardsFrame = Assert.IsType<RoundedClipBorder>(view.FindName("CardsTableFrame"));
-        var cardActions = Assert.IsType<StackPanel>(view.FindName("CustomerCardActions"));
-        var bonus = Assert.IsType<TextBlock>(view.FindName("CustomerBonusValue"));
-        var edit = Assert.IsType<Button>(view.FindName("EditCustomerButton"));
-        var customerStatus = Assert.IsType<Button>(view.FindName("CustomerStatusButton"));
-        var issue = Assert.IsType<Button>(view.FindName("IssueCardButton"));
-        var cardStatus = Assert.IsType<Button>(view.FindName("CardStatusButton"));
-        var retry = Assert.IsType<Button>(view.FindName("RetryCardsButton"));
-        var loading = Assert.IsType<TextBlock>(view.FindName("CardsLoadingMessage"));
-        var empty = Assert.IsType<TextBlock>(view.FindName("EmptyCardsMessage"));
-        var error = Assert.IsType<TextBlock>(view.FindName("CardsErrorText"));
-        Assert.Null(view.FindName("LoadCardsButton"));
+        var customers = Assert.IsType<DataGrid>(FindVisualChild<CustomerListPanel>(view)!.FindName("CustomersGrid"));
+        var details = Assert.IsType<CustomerDetailsPanel>(FindVisualChild<CustomerDetailsPanel>(view));
+        var cardList = Assert.IsType<LoyaltyCardsPanel>(details.FindName("CardList"));
+        var cards = Assert.IsType<DataGrid>(cardList.FindName("CardsGrid"));
+        var host = Assert.IsType<Grid>(details.FindName("CustomerDetailsHost"));
+        var detailsScroll = Assert.IsType<ScrollViewer>(details.FindName("CustomerDetailsScroll"));
+        var cardsFrame = Assert.IsType<RoundedClipBorder>(cardList.FindName("CardsTableFrame"));
+        var cardActions = Assert.IsType<StackPanel>(details.FindName("CustomerCardActions"));
+        var bonus = Assert.IsType<TextBlock>(details.FindName("CustomerBonusValue"));
+        var edit = Assert.IsType<Button>(details.FindName("EditCustomerButton"));
+        var customerStatus = Assert.IsType<Button>(details.FindName("CustomerStatusButton"));
+        var issue = Assert.IsType<Button>(details.FindName("IssueCardButton"));
+        var cardStatus = Assert.IsType<Button>(details.FindName("CardStatusButton"));
+        var retry = Assert.IsType<Button>(details.FindName("RetryCardsButton"));
+        var loading = Assert.IsType<TextBlock>(cardList.FindName("CardsLoadingMessage"));
+        var empty = Assert.IsType<TextBlock>(cardList.FindName("EmptyCardsMessage"));
+        var error = Assert.IsType<TextBlock>(cardList.FindName("CardsErrorText"));
+        Assert.Null(details.FindName("LoadCardsButton"));
 
         customers.GetBindingExpression(ItemsControl.ItemsSourceProperty)!.UpdateTarget();
         customers.SelectedItem = active;
@@ -2053,7 +1982,7 @@ public sealed class MainViewModelTests
         customers.ScrollIntoView(active, tierColumn);
         window.UpdateLayout();
         var tierCell = Assert.IsAssignableFrom<FrameworkElement>(tierColumn.GetCellContent(active));
-        var detailsTier = Assert.IsType<ContentControl>(view.FindName("CustomerTierBadge"));
+        var detailsTier = Assert.IsType<ContentControl>(details.FindName("CustomerTierBadge"));
         VerifyTierBadge(tierCell, "Gold");
         VerifyTierBadge(detailsTier, "Gold");
         var medal = Assert.IsType<System.Windows.Shapes.Path>(

@@ -424,11 +424,8 @@ public class CustomerServiceTests(ITestOutputHelper output)
     // AUTHORIZATION (Cashier, Manager and logged-out access restrictions)
     // ==========================================
 
-    // Cashier tries to edit profile, change category, issue card, block customer, and block card.
-    // All 5 fail with ACCESS_DENIED, customer and card stay unchanged,
-    // and 5 ErrorCustomerAccessDenied logs are saved with cashier ID.
     [Fact]
-    public async Task Cashier_CannotPerformAnyManagerOperation()
+    public async Task Cashier_CanChangeCardStatusButCannotModifyAccountsOrIssueExtraCards()
     {
         await using TestDatabase db = new(UserRole.Cashier);
 
@@ -443,11 +440,10 @@ public class CustomerServiceTests(ITestOutputHelper output)
             await db.Service.UpdateCustomerAsync(customer),
             await db.Service.ChangeCategoryAsync(customer.Id, db.SilverId),
             await db.Service.IssueCardAsync(customer.Id),
-            await db.Service.SetCustomerActiveStatusAsync(customer.Id, false),
-            await db.Service.SetCardActiveStatusAsync(card.Id, false)
+            await db.Service.SetCustomerActiveStatusAsync(customer.Id, false)
         ];
 
-        // Check all 5 denied, original state preserved, and 5 access-denied logs saved.
+        // Manager-only operations remain denied.
         Assert.All(results, r => Assert.Equal("ACCESS_DENIED", r.ErrorCode));
         Customer saved = Assert.Single(await db.Customers.GetAllAsync());
         Assert.Equal("Original", saved.CustomerName);
@@ -457,14 +453,21 @@ public class CustomerServiceTests(ITestOutputHelper output)
 
         IReadOnlyList<LogEntry> logs = await db.Logs.GetAllAsync();
         int deniedLogs = logs.Count(l => l.ActionType == "ErrorCustomerAccessDenied" && l.EmployeeId == db.EmployeeId);
-        Assert.Equal(5, deniedLogs);
+        Assert.Equal(4, deniedLogs);
+        Assert.True((await db.Service.SetCardActiveStatusAsync(card.Id, false)).IsSuccess);
+        Assert.False(Assert.Single(await db.Cards.GetAllAsync()).IsActive);
+        Assert.True((await db.Service.SetCardActiveStatusAsync(card.Id, true)).IsSuccess);
+        Assert.True(Assert.Single(await db.Cards.GetAllAsync()).IsActive);
+        var events = await db.Logs.GetAllAsync();
+        Assert.Contains(events, e => e.ActionType == "LogCardBlocked" && e.EmployeeId == db.EmployeeId);
+        Assert.Contains(events, e => e.ActionType == "LogCardActivated" && e.EmployeeId == db.EmployeeId);
 
         // Print summary table for this test.
         _output.WriteLine(TestReportTableBuilder.Build("Cashier Cannot Use Manager Operations Check",
         [
             ("Denied operations", results.Length.ToString(), "ACCESS_DENIED OK"),
             ("Customer / Card active", $"{saved.IsActive} / {Assert.Single(await db.Cards.GetAllAsync()).IsActive}", "UNCHANGED OK"),
-            ("Access denied logs", deniedLogs.ToString(), "COUNT 5 OK")
+            ("Access denied logs", deniedLogs.ToString(), "COUNT 4 OK")
         ]));
     }
 
