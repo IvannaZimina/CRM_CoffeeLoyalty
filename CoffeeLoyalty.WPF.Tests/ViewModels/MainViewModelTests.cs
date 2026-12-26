@@ -2569,10 +2569,39 @@ public sealed class MainViewModelTests
             RefreshView();
             var posTier = Assert.IsType<ContentControl>(panel.FindName("PosTierBadge"));
             VerifyTierBadge(posTier, "Gold");
+            var pattern = Assert.IsType<Grid>(panel.FindName("PosCardPattern"));
+            var status = Assert.IsType<TextBlock>(panel.FindName("PosCardStatusText"));
+            var brush = Assert.IsType<System.Windows.Media.DrawingBrush>(pattern.Background);
+            Assert.Equal(System.Windows.Media.TileMode.Tile, brush.TileMode);
+            Assert.Equal(-28.0, Assert.IsType<System.Windows.Media.RotateTransform>(brush.Transform).Angle);
+            Assert.Equal(CoreResources.StatusActive, status.Text);
+            Assert.Equal("1000", Assert.IsType<TextBlock>(panel.FindName("PosCardBalance")).Text);
+
+            // Rejected cards remain visible, with a different personalized pattern.
+            var rejected = new Customer(1, "Another customer", 42, isActive: true) { Id = 12 };
+            var blocked = new LoyaltyCard(rejected.Id, false) { Id = 102 };
+            context.CustomerService.Setup(service => service.GetCustomerByCardAsync(
+                blocked.Id, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(OperationResult<Customer>.Success(rejected));
+            context.CustomerService.Setup(service => service.GetCustomerCardsAsync(
+                rejected.Id, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(OperationResult<IReadOnlyList<LoyaltyCard>>.Success(new[] { blocked }));
+            vm.CardNumberQuery = "102";
+            var lookup = vm.FindCustomerCommand.ExecuteAsync();
+            Assert.True(lookup.IsCompletedSuccessfully);
+            RefreshView();
+            Assert.True(vm.HasRejectedCustomer);
+            Assert.Equal(CoreResources.StatusBlocked, status.Text);
+            Assert.Null(vm.SelectedCard);
+            var other = Assert.IsType<System.Windows.Media.DrawingBrush>(pattern.Background);
+            Assert.NotSame(brush, other);
+            Assert.NotEqual(brush.Viewport.Width, other.Viewport.Width);
+
             vm.ClearCustomerCommand.Execute(null);
             RefreshView();
             Assert.Null(posTier.Content);
             Assert.False(posTier.IsVisible);
+            Assert.Same(System.Windows.Media.Brushes.Transparent, pattern.Background);
         }
         finally
         {
