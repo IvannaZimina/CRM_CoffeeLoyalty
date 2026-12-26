@@ -2068,7 +2068,7 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Tier.
+        ///   Looks up a localized string similar to Loyalty tier.
         /// </summary>
         public static string LblTier {
             get {
@@ -2950,6 +2950,24 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Per euro paid, rounded down to whole points..
+        /// </summary>
+        public static string SettingsAccrualDescription {
+            get {
+                return ResourceManager.GetString("SettingsAccrualDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0:0.##} points / €1.
+        /// </summary>
+        public static string SettingsAccrualHighlight {
+            get {
+                return ResourceManager.GetString("SettingsAccrualHighlight", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to {0:0.##} points per €1 paid, rounded down to whole points..
         /// </summary>
         public static string SettingsAccrualValue {
@@ -2959,7 +2977,25 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to All categories use the same rate. Automatic upgrades are not enabled..
+        ///   Looks up a localized string similar to Basic (General).
+        /// </summary>
+        public static string SettingsBasicTierName {
+            get {
+                return ResourceManager.GetString("SettingsBasicTierName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Below €50.
+        /// </summary>
+        public static string SettingsBasicTierThreshold {
+            get {
+                return ResourceManager.GetString("SettingsBasicTierThreshold", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All tiers earn points at the same rate. Automatic upgrades are off..
         /// </summary>
         public static string SettingsCategoriesValue {
             get {
@@ -2977,6 +3013,51 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Gold.
+        /// </summary>
+        public static string SettingsGoldTierName {
+            get {
+                return ResourceManager.GetString("SettingsGoldTierName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Above €100.
+        /// </summary>
+        public static string SettingsGoldTierThreshold {
+            get {
+                return ResourceManager.GetString("SettingsGoldTierThreshold", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Based on total spending across purchases..
+        /// </summary>
+        public static string SettingsPlannedTiersHint {
+            get {
+                return ResourceManager.GetString("SettingsPlannedTiersHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Limited by the available balance and purchase amount..
+        /// </summary>
+        public static string SettingsRedemptionDescription {
+            get {
+                return ResourceManager.GetString("SettingsRedemptionDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to €{0:0.00} / point.
+        /// </summary>
+        public static string SettingsRedemptionHighlight {
+            get {
+                return ResourceManager.GetString("SettingsRedemptionHighlight", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to €{0:0.00} discount per point, limited by the available balance and purchase amount..
         /// </summary>
         public static string SettingsRedemptionValue {
@@ -2986,11 +3067,47 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Silver.
+        /// </summary>
+        public static string SettingsSilverTierName {
+            get {
+                return ResourceManager.GetString("SettingsSilverTierName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to €50 – €100 inclusive.
+        /// </summary>
+        public static string SettingsSilverTierThreshold {
+            get {
+                return ResourceManager.GetString("SettingsSilverTierThreshold", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Local SQLite / EF Core.
         /// </summary>
         public static string SettingsStorageValue {
             get {
                 return ResourceManager.GetString("SettingsStorageValue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All tiers currently earn points at the same rate..
+        /// </summary>
+        public static string SettingsTierRateNote {
+            get {
+                return ResourceManager.GetString("SettingsTierRateNote", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Automatic upgrades disabled.
+        /// </summary>
+        public static string SettingsTierUpgradeStatus {
+            get {
+                return ResourceManager.GetString("SettingsTierUpgradeStatus", resourceCulture);
             }
         }
         
@@ -3063,6 +3180,15 @@ namespace CoffeeLoyalty.Core.resources {
         public static string TitleApplication {
             get {
                 return ResourceManager.GetString("TitleApplication", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audit logs.
+        /// </summary>
+        public static string TitleAuditLogs {
+            get {
+                return ResourceManager.GetString("TitleAuditLogs", resourceCulture);
             }
         }
         
@@ -3301,6 +3427,15 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Planned loyalty tiers.
+        /// </summary>
+        public static string TitleSettingsPlannedTiers {
+            get {
+                return ResourceManager.GetString("TitleSettingsPlannedTiers", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Current session.
         /// </summary>
         public static string TitleSettingsSession {
@@ -3324,6 +3459,15 @@ namespace CoffeeLoyalty.Core.resources {
         public static string TitleWelcome {
             get {
                 return ResourceManager.GetString("TitleWelcome", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Welcome back.
+        /// </summary>
+        public static string TitleWelcomeBack {
+            get {
+                return ResourceManager.GetString("TitleWelcomeBack", resourceCulture);
             }
         }
         
@@ -3614,294 +3758,5 @@ namespace CoffeeLoyalty.Core.resources {
                 return ResourceManager.GetString("WarningJsonImportIgnoredHistory", resourceCulture);
             }
         }
-
-        public static string MsgJsonImportInProgress {
-            get {
-                return ResourceManager.GetString("MsgJsonImportInProgress", resourceCulture);
-            }
-        }
-
-        public static string MsgJsonValidationSucceeded {
-            get {
-                return ResourceManager.GetString("MsgJsonValidationSucceeded", resourceCulture);
-            }
-        }
-
-        public static string MsgJsonRecordsExported {
-            get {
-                return ResourceManager.GetString("MsgJsonRecordsExported", resourceCulture);
-            }
-        }
-
-        public static string MsgJsonRecordsImported {
-            get {
-                return ResourceManager.GetString("MsgJsonRecordsImported", resourceCulture);
-            }
-        }
-
-        public static string ErrorJsonExportDirectoryNotFound {
-            get {
-                return ResourceManager.GetString("ErrorJsonExportDirectoryNotFound", resourceCulture);
-            }
-        }
-
-        public static string TitleExportJson {
-            get {
-                return ResourceManager.GetString("TitleExportJson", resourceCulture);
-            }
-        }
-
-        public static string TitleImportJson {
-            get {
-                return ResourceManager.GetString("TitleImportJson", resourceCulture);
-            }
-        }
-
-        public static string HintJsonExportContents {
-            get {
-                return ResourceManager.GetString("HintJsonExportContents", resourceCulture);
-            }
-        }
-
-        public static string HintJsonImportContents {
-            get {
-                return ResourceManager.GetString("HintJsonImportContents", resourceCulture);
-            }
-        }
-
-        public static string LblJsonExportDestination {
-            get {
-                return ResourceManager.GetString("LblJsonExportDestination", resourceCulture);
-            }
-        }
-
-        public static string LblJsonImportSource {
-            get {
-                return ResourceManager.GetString("LblJsonImportSource", resourceCulture);
-            }
-        }
-
-        public static string BtnBrowseJson {
-            get {
-                return ResourceManager.GetString("BtnBrowseJson", resourceCulture);
-            }
-        }
-
-        public static string BtnValidateJson {
-            get {
-                return ResourceManager.GetString("BtnValidateJson", resourceCulture);
-            }
-        }
-
-        public static string TitleJsonExportDialog {
-            get {
-                return ResourceManager.GetString("TitleJsonExportDialog", resourceCulture);
-            }
-        }
-
-        public static string TitleJsonImportDialog {
-            get {
-                return ResourceManager.GetString("TitleJsonImportDialog", resourceCulture);
-            }
-        }
-
-        public static string FilterJsonFiles {
-            get {
-                return ResourceManager.GetString("FilterJsonFiles", resourceCulture);
-            }
-        }
-
-        public static string TitleSettingsSession {
-            get {
-                return ResourceManager.GetString("TitleSettingsSession", resourceCulture);
-            }
-        }
-
-        public static string TitleSettingsApplication {
-            get {
-                return ResourceManager.GetString("TitleSettingsApplication", resourceCulture);
-            }
-        }
-
-        public static string TitleSettingsLoyalty {
-            get {
-                return ResourceManager.GetString("TitleSettingsLoyalty", resourceCulture);
-            }
-        }
-
-        public static string LblSettingsApplication {
-            get {
-                return ResourceManager.GetString("LblSettingsApplication", resourceCulture);
-            }
-        }
-
-        public static string LblSettingsStorage {
-            get {
-                return ResourceManager.GetString("LblSettingsStorage", resourceCulture);
-            }
-        }
-
-        public static string LblSettingsVersion {
-            get {
-                return ResourceManager.GetString("LblSettingsVersion", resourceCulture);
-            }
-        }
-
-        public static string LblSettingsAccrual {
-            get {
-                return ResourceManager.GetString("LblSettingsAccrual", resourceCulture);
-            }
-        }
-
-        public static string LblSettingsRedemption {
-            get {
-                return ResourceManager.GetString("LblSettingsRedemption", resourceCulture);
-            }
-        }
-
-        public static string LblSettingsEligibility {
-            get {
-                return ResourceManager.GetString("LblSettingsEligibility", resourceCulture);
-            }
-        }
-
-        public static string LblSettingsCategories {
-            get {
-                return ResourceManager.GetString("LblSettingsCategories", resourceCulture);
-            }
-        }
-
-        public static string SettingsStorageValue {
-            get {
-                return ResourceManager.GetString("SettingsStorageValue", resourceCulture);
-            }
-        }
-
-        public static string SettingsAccrualValue {
-            get {
-                return ResourceManager.GetString("SettingsAccrualValue", resourceCulture);
-            }
-        }
-
-        public static string SettingsRedemptionValue {
-            get {
-                return ResourceManager.GetString("SettingsRedemptionValue", resourceCulture);
-            }
-        }
-
-        public static string SettingsEligibilityValue {
-            get {
-                return ResourceManager.GetString("SettingsEligibilityValue", resourceCulture);
-            }
-        }
-
-        public static string SettingsCategoriesValue {
-            get {
-                return ResourceManager.GetString("SettingsCategoriesValue", resourceCulture);
-            }
-        }
-
-        public static string SettingsAccrualHighlight {
-            get {
-                return ResourceManager.GetString("SettingsAccrualHighlight", resourceCulture);
-            }
-        }
-
-        public static string SettingsRedemptionHighlight {
-            get {
-                return ResourceManager.GetString("SettingsRedemptionHighlight", resourceCulture);
-            }
-        }
-
-        public static string SettingsAccrualDescription {
-            get {
-                return ResourceManager.GetString("SettingsAccrualDescription", resourceCulture);
-            }
-        }
-
-        public static string SettingsRedemptionDescription {
-            get {
-                return ResourceManager.GetString("SettingsRedemptionDescription", resourceCulture);
-            }
-        }
-
-        public static string TitleSettingsPlannedTiers {
-            get {
-                return ResourceManager.GetString("TitleSettingsPlannedTiers", resourceCulture);
-            }
-        }
-
-        public static string SettingsPlannedTiersHint {
-            get {
-                return ResourceManager.GetString("SettingsPlannedTiersHint", resourceCulture);
-            }
-        }
-
-        public static string SettingsBasicTierName {
-            get {
-                return ResourceManager.GetString("SettingsBasicTierName", resourceCulture);
-            }
-        }
-
-        public static string SettingsBasicTierThreshold {
-            get {
-                return ResourceManager.GetString("SettingsBasicTierThreshold", resourceCulture);
-            }
-        }
-
-        public static string SettingsSilverTierName {
-            get {
-                return ResourceManager.GetString("SettingsSilverTierName", resourceCulture);
-            }
-        }
-
-        public static string SettingsSilverTierThreshold {
-            get {
-                return ResourceManager.GetString("SettingsSilverTierThreshold", resourceCulture);
-            }
-        }
-
-        public static string SettingsGoldTierName {
-            get {
-                return ResourceManager.GetString("SettingsGoldTierName", resourceCulture);
-            }
-        }
-
-        public static string SettingsGoldTierThreshold {
-            get {
-                return ResourceManager.GetString("SettingsGoldTierThreshold", resourceCulture);
-            }
-        }
-
-        public static string SettingsTierUpgradeStatus {
-            get {
-                return ResourceManager.GetString("SettingsTierUpgradeStatus", resourceCulture);
-            }
-        }
-
-        public static string SettingsTierRateNote {
-            get {
-                return ResourceManager.GetString("SettingsTierRateNote", resourceCulture);
-            }
-        }
-
-        public static string TitleWelcomeBack {
-            get {
-                return ResourceManager.GetString("TitleWelcomeBack", resourceCulture);
-            }
-        }
-
-        public static string TitleAuditLogs {
-            get {
-                return ResourceManager.GetString("TitleAuditLogs", resourceCulture);
-            }
-        }
-
-        public static string HintSettingsReadOnly {
-            get {
-                return ResourceManager.GetString("HintSettingsReadOnly", resourceCulture);
-            }
-        }
-
     }
 }
