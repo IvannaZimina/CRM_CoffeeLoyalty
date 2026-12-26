@@ -47,21 +47,22 @@ public sealed class SeedDataFactory
         }
 
         // Defines the original drink menu.
+        // Defines the original drink menu.
         Drink[] drinks =
         [
-            new("Cappuccino", 3.80m, "Kohv",
+            new("Cappuccino", 3.80m, "Coffee",
                 drinkImageLink: "assets/images/drinks/cappuccino.png"),
 
-            new("Latte", 4.20m, "Kohv",
+            new("Latte", 4.20m, "Coffee",
                 drinkImageLink: "assets/images/drinks/latte.png"),
 
-            new("Americano", 3.00m, "Kohv",
+            new("Americano", 3.00m, "Coffee",
                 drinkImageLink: "assets/images/drinks/americano.png"),
 
-            new("Tee", 2.80m, "Tee",
+            new("Tea", 2.80m, "Tea",
                 drinkImageLink: "assets/images/drinks/tea.png"),
 
-            new("Mocha", 4.50m, "Kohv",
+            new("Mocha", 4.50m, "Coffee",
                 drinkImageLink: "assets/images/drinks/mocha.png")
         ];
 
