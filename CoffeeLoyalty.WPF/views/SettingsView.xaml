@@ -5,6 +5,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:res="clr-namespace:CoffeeLoyalty.Core.resources;assembly=CoffeeLoyalty.Core"
              xmlns:views="clr-namespace:CoffeeLoyalty.WPF.Views"
+             xmlns:lucide="http://lucide.net/wpf"
              xmlns:vm="clr-namespace:CoffeeLoyalty.WPF.ViewModels"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel, IsDesignTimeCreatable=False}"
@@ -46,6 +47,32 @@
                     <TextBlock Grid.Column="1" Text="{Binding Value}"
                                TextWrapping="Wrap" FontWeight="SemiBold" />
                 </Grid>
+            </Border>
+        </DataTemplate>
+        <DataTemplate x:Key="BonusRuleTemplate" DataType="{x:Type vm:SettingsBonusRule}">
+            <Border Background="{DynamicResource CreamBrush}" CornerRadius="8"
+                    Padding="14" Margin="0,0,10,10">
+                <StackPanel>
+                    <TextBlock Text="{Binding Label}" Foreground="{DynamicResource CoffeePrimaryBrush}"
+                               FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Highlight}" FontSize="24" FontWeight="SemiBold"
+                               TextWrapping="Wrap" Margin="0,5" />
+                    <TextBlock Text="{Binding Description}" TextWrapping="Wrap"
+                               Foreground="{DynamicResource MutedTextBrush}" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <DataTemplate x:Key="PlannedTierTemplate" DataType="{x:Type vm:SettingsPlannedTier}">
+            <Border BorderBrush="{DynamicResource LatteBrush}" BorderThickness="1"
+                    CornerRadius="8" Padding="12" Margin="0,0,10,8">
+                <StackPanel HorizontalAlignment="Center">
+                    <ContentControl Content="{Binding Name}"
+                                    ContentTemplate="{StaticResource LoyaltyTierNameBadgeTemplate}"
+                                    Tag="Profile" HorizontalAlignment="Center" />
+                    <TextBlock Text="{Binding Spending}" FontWeight="SemiBold" TextWrapping="Wrap"
+                               TextAlignment="Center" Margin="0,8,0,0" />
+                </StackPanel>
             </Border>
         </DataTemplate>
     </UserControl.Resources>
@@ -99,7 +126,55 @@
                                    TextWrapping="Wrap" Margin="0,0,0,12" />
                         <ItemsControl x:Name="LoyaltyInfoList"
                                       ItemsSource="{Binding LoyaltyDetails, Mode=OneWay}"
-                                      ItemTemplate="{StaticResource SettingsRowTemplate}" />
+                                      ItemTemplate="{StaticResource BonusRuleTemplate}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+
+                        <Grid Margin="0,4,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <lucide:LucideIcon Kind="CreditCard" Size="21" Margin="0,1,10,0"
+                                               VerticalAlignment="Top"
+                                               Stroke="{DynamicResource CoffeePrimaryBrush}" />
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="{x:Static res:CoreResources.LblSettingsEligibility}"
+                                           FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding LoyaltyEligibility}" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource MutedTextBrush}" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Border BorderBrush="{DynamicResource LatteBrush}" BorderThickness="0,1,0,0"
+                                Padding="0,14,0,0">
+                            <StackPanel>
+                                <WrapPanel Margin="0,0,0,8" VerticalAlignment="Center">
+                                    <TextBlock Text="{x:Static res:CoreResources.TitleSettingsPlannedTiers}"
+                                               FontSize="18" FontWeight="SemiBold" Margin="0,0,12,4" />
+                                    <Border Background="{DynamicResource CreamBrush}" CornerRadius="6"
+                                            Padding="8,4" Margin="0,0,0,4">
+                                        <TextBlock Text="{x:Static res:CoreResources.SettingsTierUpgradeStatus}"
+                                                   Foreground="{DynamicResource CoffeePrimaryBrush}"
+                                                   FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    </Border>
+                                </WrapPanel>
+                                <TextBlock Text="{x:Static res:CoreResources.SettingsPlannedTiersHint}"
+                                           Foreground="{DynamicResource MutedTextBrush}" Margin="0,0,0,10"
+                                           TextWrapping="Wrap" />
+                                <ItemsControl x:Name="PlannedTiersList"
+                                              ItemsSource="{Binding PlannedTiers, Mode=OneWay}"
+                                              ItemTemplate="{StaticResource PlannedTierTemplate}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                </ItemsControl>
+                                <TextBlock Text="{x:Static res:CoreResources.SettingsTierRateNote}"
+                                           Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </Border>
             </StackPanel>

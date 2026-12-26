@@ -1269,6 +1269,7 @@ public sealed class MainViewModelTests
                 VerifyCustomersViewTemplate(context, window);
                 VerifyImportExportViewTemplate(context, window);
                 VerifySettingsViewTemplate(context, window);
+                VerifyDrinksHeaderTemplate(context, window);
                 VerifySharedControlTemplates(window);
                 VerifyWindowChromeAndMessageDialogs(window);
                 VerifyVisualPolish(window);
@@ -1806,6 +1807,23 @@ public sealed class MainViewModelTests
         Assert.Empty(context.SettingsViewModel.LoyaltyDetails);
     }
 
+    private static void VerifyDrinksHeaderTemplate(TestContext context, MainWindow window)
+    {
+        context.ViewModel.SelectedSection = NavigationSection.Drinks;
+        window.UpdateLayout();
+        Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+        window.UpdateLayout();
+        var view = Assert.IsType<DrinksView>(FindVisualChild<DrinksView>(window));
+        var grid = Assert.IsType<DataGrid>(FindVisualChild<DataGrid>(view));
+        Assert.Equal(new[] { "Coffee", "Layers", "Euro", "CircleCheck" },
+            grid.Columns.Select(column => column.HeaderStyle.Setters.OfType<Setter>()
+                .Single(setter => setter.Property == FrameworkElement.TagProperty).Value.ToString()).ToArray());
+        var heading = Assert.IsType<AccentTitle>(FindVisualChild<AccentTitle>(view));
+        Assert.Equal(CoreResources.TitleDrinkMenu, heading.Title);
+        Assert.Equal("Drink ", Assert.IsType<System.Windows.Documents.Run>(heading.Inlines.FirstInline).Text);
+        Assert.Equal("menu", Assert.IsType<System.Windows.Documents.Run>(heading.Inlines.LastInline).Text);
+    }
+
     private static void VerifySettingsViewTemplate(TestContext context, MainWindow window)
     {
         var vm = context.SettingsViewModel;
@@ -1820,8 +1838,7 @@ public sealed class MainViewModelTests
         foreach (var (name, expected) in new (string Name, IReadOnlyList<SettingsInfoRow> Expected)[]
         {
             ("SessionInfoList", vm.SessionDetails),
-            ("ApplicationInfoList", vm.ApplicationDetails),
-            ("LoyaltyInfoList", vm.LoyaltyDetails)
+            ("ApplicationInfoList", vm.ApplicationDetails)
         })
         {
             var list = Assert.IsType<ItemsControl>(view.FindName(name));
@@ -1830,6 +1847,23 @@ public sealed class MainViewModelTests
             Assert.True(list.IsVisible);
             Assert.True(list.ActualWidth > 0);
         }
+
+        var rules = Assert.IsType<ItemsControl>(view.FindName("LoyaltyInfoList"));
+        rules.GetBindingExpression(ItemsControl.ItemsSourceProperty)!.UpdateTarget();
+        Assert.Equal<SettingsBonusRule>(vm.LoyaltyDetails, rules.Items.Cast<SettingsBonusRule>());
+        var tiers = Assert.IsType<ItemsControl>(view.FindName("PlannedTiersList"));
+        tiers.GetBindingExpression(ItemsControl.ItemsSourceProperty)!.UpdateTarget();
+        Assert.Equal<SettingsPlannedTier>(vm.PlannedTiers, tiers.Items.Cast<SettingsPlannedTier>());
+
+        var heading = Assert.IsType<AccentTitle>(FindVisualChild<AccentTitle>(view));
+        Assert.Equal(CoreResources.TitleSettings, heading.Title);
+        var accent = Assert.IsType<System.Windows.Documents.Run>(heading.Inlines.LastInline);
+        Assert.Equal(FontStyles.Italic, accent.FontStyle);
+        Assert.Equal(FontWeights.SemiBold, accent.FontWeight);
+        Assert.Same(window.FindResource("HeadingAccentBrush"), accent.Foreground);
+        Assert.True(new System.Windows.Media.Typeface(accent.FontFamily, accent.FontStyle,
+            accent.FontWeight, accent.FontStretch).TryGetGlyphTypeface(out var typeface));
+        Assert.Contains(typeface!.FamilyNames.Values, family => family.Contains("Cormorant", StringComparison.OrdinalIgnoreCase));
 
         Assert.Null(FindVisualChild<TextBox>(view));
         Assert.Null(FindVisualChild<PasswordBox>(view));

@@ -14,7 +14,7 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
-    <DataTemplate x:Key="LoyaltyTierBadgeTemplate">
+    <DataTemplate x:Key="LoyaltyTierNameBadgeTemplate">
         <Border x:Name="TierBadge" Style="{StaticResource LoyaltyTierBadgeStyle}"
                 ToolTip="{Binding Text, ElementName=TierText}"
                 AutomationProperties.Name="{Binding Text, ElementName=TierText}"
@@ -33,15 +33,8 @@
                       Data="M 12,2 A 7,7 0 1 1 11.99,2 Z M 7.5,14.4 L 6,22 12,19 18,22 16.5,14.4" />
                 <TextBlock x:Name="TierText" Grid.Column="1" VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
-                           Foreground="{DynamicResource EspressoBrush}" FontSize="12" FontWeight="SemiBold">
-                    <TextBlock.Text>
-                        <MultiBinding Mode="OneWay" Converter="{StaticResource LoyaltyTierNameConverter}">
-                            <Binding Path="CategoryId" />
-                            <Binding Path="DataContext.CategoryNames"
-                                     RelativeSource="{RelativeSource AncestorType={x:Type UserControl}}" />
-                        </MultiBinding>
-                    </TextBlock.Text>
-                </TextBlock>
+                           Foreground="{DynamicResource EspressoBrush}" FontSize="12" FontWeight="SemiBold"
+                           Text="{Binding}" />
             </Grid>
         </Border>
         <DataTemplate.Triggers>
@@ -71,5 +64,18 @@
                 <Setter TargetName="TierDot" Property="Visibility" Value="Collapsed" />
             </DataTrigger>
         </DataTemplate.Triggers>
+    </DataTemplate>
+    <DataTemplate x:Key="LoyaltyTierBadgeTemplate">
+        <ContentControl ContentTemplate="{StaticResource LoyaltyTierNameBadgeTemplate}"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"
+                        Tag="{Binding Tag, RelativeSource={RelativeSource AncestorType={x:Type ContentControl}}}">
+            <ContentControl.Content>
+                <MultiBinding Mode="OneWay" Converter="{StaticResource LoyaltyTierNameConverter}">
+                    <Binding Path="CategoryId" />
+                    <Binding Path="DataContext.CategoryNames"
+                             RelativeSource="{RelativeSource AncestorType={x:Type UserControl}}" />
+                </MultiBinding>
+            </ContentControl.Content>
+        </ContentControl>
     </DataTemplate>
 </ResourceDictionary>
