@@ -814,12 +814,15 @@ While developing this project, we used artificial intelligence (ChatGPT, GitHub 
 
 ## Application Screenshots
 
-![CoffeeLoyalty application](https://github.com/user-attachments/assets/2b5e39e8-aace-4744-9978-2a221a75cfb6)
-![CoffeeLoyalty application](https://github.com/user-attachments/assets/0387d1d7-2a46-42d5-845c-5c7c27c1b333)
-![CoffeeLoyalty application](https://github.com/user-attachments/assets/dd3d2600-1850-4c97-8f19-ad78c5db8348)
-![CoffeeLoyalty application](https://github.com/user-attachments/assets/79f49979-589f-45ab-a8b1-978bef4ea9cf)
-![CoffeeLoyalty application](https://github.com/user-attachments/assets/9733a39c-2a3b-4380-a1b8-9a5f377dc811)
-![CoffeeLoyalty application](https://github.com/user-attachments/assets/07cfc349-b3d6-4fb4-82ef-ec6fa3fb35ad)
+<img width="1339" height="879" alt="image" src="https://github.com/user-attachments/assets/a30996b2-5bcd-4e9c-9d65-3f1659ed9b54" />
+<img width="1586" height="925" alt="image" src="https://github.com/user-attachments/assets/8935e0c0-7818-4983-aa0a-cf447dcdd6d5" />
+<img width="1590" height="929" alt="image" src="https://github.com/user-attachments/assets/bc0257d8-58cc-4849-a6b9-561ca2b69b3a" />
+<img width="1587" height="924" alt="image" src="https://github.com/user-attachments/assets/46fd28ab-ee3f-4b48-a3e8-6bb79e573b50" />
+<img width="1590" height="928" alt="image" src="https://github.com/user-attachments/assets/71f4a13c-2f26-4710-b19d-3b1b51e6764e" />
+<img width="1589" height="928" alt="image" src="https://github.com/user-attachments/assets/acf77f14-8e72-43a0-a68c-5ab867defa8d" />
+<img width="1589" height="927" alt="image" src="https://github.com/user-attachments/assets/24fe4dcc-5274-462e-b913-d10ec7a786f5" />
+<img width="1590" height="926" alt="image" src="https://github.com/user-attachments/assets/6b960e81-9f8f-48a3-87cf-b90d6b0a2c3d" />
+<img width="1591" height="925" alt="image" src="https://github.com/user-attachments/assets/26b1b875-4b92-48df-9ab2-2f6d905a1821" />
 
 ## License
 
