@@ -295,6 +295,47 @@ public sealed class CashierViewModelTests
     // ==========================================
 
     [Fact]
+    public async Task TierNames_BlockedCardKeepsDisplayOnlyTierUntilCardNumberChanges()
+    {
+        var context = new TestContext();
+        var vm = context.ViewModel;
+        var customer = new Customer(76, "Customer") { Id = 11 };
+        context.Customers.Setup(s => s.GetCategoryNamesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyDictionary<int, string>>.Success(
+                new Dictionary<int, string> { [76] = "Club" }));
+
+        await context.SelectCustomerAsync(customer, CreateCard(customer, isActive: false));
+
+        Assert.True(vm.HasRejectedCustomer);
+        Assert.Null(vm.SelectedCustomer);
+        Assert.Equal("Club", vm.CategoryNames![vm.FoundCustomer!.CategoryId]);
+        Assert.False(vm.CanRedeemBonuses);
+        vm.CardNumberQuery = "202";
+        Assert.Null(vm.FoundCustomer);
+        Assert.Null(vm.CategoryNames);
+    }
+
+    [Fact]
+    public async Task TierNames_ReadFailureDoesNotRejectAnActiveCardOrChangeBonuses()
+    {
+        var context = new TestContext();
+        var vm = context.ViewModel;
+        var customer = CreateCustomer(bonusBalance: 75);
+        context.Customers.Setup(s => s.GetCategoryNamesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OperationResult<IReadOnlyDictionary<int, string>>.Failure("private error"));
+
+        await context.SelectCustomerAsync(customer, CreateCard(customer));
+        await context.AddDrinkAsync();
+
+        Assert.Same(customer, vm.SelectedCustomer);
+        Assert.True(vm.HasActiveCard);
+        Assert.Null(vm.CategoryNames);
+        Assert.Equal(75, vm.AvailableBonuses);
+        Assert.True(vm.CanCheckout);
+        Assert.False(vm.HasError);
+    }
+
+    [Fact]
     public async Task FindCustomer_SelectsMatchingActiveCardAndCustomer()
     {
         var context = new TestContext();
@@ -2108,6 +2149,10 @@ public sealed class CashierViewModelTests
                 employees.Object,
                 logs.Object,
                 Session);
+
+            Customers.Setup(service => service.GetCategoryNamesAsync(It.IsAny<CancellationToken>()))
+                .ReturnsAsync(OperationResult<IReadOnlyDictionary<int, string>>.Success(
+                    new Dictionary<int, string> { [1] = "Basic" }));
 
             ViewModel = new CashierViewModel(
                 Customers.Object,

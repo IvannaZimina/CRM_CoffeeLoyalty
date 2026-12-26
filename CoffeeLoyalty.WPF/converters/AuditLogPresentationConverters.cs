@@ -1,6 +1,9 @@
 using System;
 using System.Globalization;
 using System.Windows.Data;
+using CoffeeLoyalty.Core.Enums;
+using CoffeeLoyalty.Core.Models;
+using CoffeeLoyalty.Core.resources;
 using CoffeeLoyalty.WPF.Helpers;
 using CoffeeLoyalty.WPF.ViewModels;
 
@@ -35,4 +38,24 @@ public sealed class AuditFilterSelectionConverter : IMultiValueConverter
 
     public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
         new object[] { Binding.DoNothing, Binding.DoNothing };
+}
+
+public sealed class AuditEmployeeDisplayConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is not LogEntry entry || entry.EmployeeId is not int id)
+            return "—";
+
+        var role = entry.CurrentEmployeeRole switch
+        {
+            UserRole.Manager => CoreResources.EmployeeRoleManager,
+            UserRole.Cashier => CoreResources.EmployeeRoleCashier,
+            _ => null
+        };
+        return role is null ? id.ToString(CultureInfo.InvariantCulture) : $"{id} ({role})";
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        Binding.DoNothing;
 }

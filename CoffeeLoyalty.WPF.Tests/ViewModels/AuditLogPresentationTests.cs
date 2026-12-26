@@ -1,6 +1,8 @@
 using System;
 using System.Linq;
 using CoffeeLoyalty.Core.Enums;
+using CoffeeLoyalty.Core.Models;
+using CoffeeLoyalty.WPF.Converters;
 using CoffeeLoyalty.Core.resources;
 using CoffeeLoyalty.WPF.Helpers;
 using Xunit;
@@ -9,6 +11,22 @@ namespace CoffeeLoyalty.WPF.Tests.ViewModels;
 
 public sealed class AuditLogPresentationTests
 {
+    [Theory]
+    [InlineData(12, UserRole.Manager, "12 (Manager)")]
+    [InlineData(45, UserRole.Cashier, "45 (Cashier)")]
+    [InlineData(18, null, "18")]
+    [InlineData(null, null, "—")]
+    public void EmployeeColumnShowsIdAndCurrentRoleWhenAvailable(int? id, UserRole? role, string expected)
+    {
+        var entry = new LogEntry("EMPLOYEES", "LogLogin", "Test", employeeId: id)
+        {
+            CurrentEmployeeRole = role
+        };
+        var actual = new AuditEmployeeDisplayConverter().Convert(entry, typeof(string), null!,
+            System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal(expected, actual);
+    }
+
     [Fact]
     public void EveryKnownActionHasDistinctReadableLabelAndFrozenGeometry()
     {

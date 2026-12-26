@@ -44,6 +44,7 @@ public sealed class CashierViewModel : ViewModelBase
 
     // Display-only lookup results, including rejected cards.
     private Customer? _foundCustomer;
+    private IReadOnlyDictionary<int, string>? _categoryNames;
     private LoyaltyCard? _foundCard;
     private string? _customerLookupError;
 
@@ -514,6 +515,12 @@ public sealed class CashierViewModel : ViewModelBase
 
     // Found customers and cards may be displayed even when
     // they are not eligible for the current purchase.
+
+    public IReadOnlyDictionary<int, string>? CategoryNames
+    {
+        get => _categoryNames;
+        private set => SetProperty(ref _categoryNames, value);
+    }
 
     public Customer? FoundCustomer =>
         _foundCustomer;
@@ -1519,6 +1526,13 @@ public sealed class CashierViewModel : ViewModelBase
             return;
         }
 
+        // A missing label must not reject an otherwise valid card.
+        var lookup = await _customerService.GetCategoryNamesAsync();
+        if (!IsSameEmployee(employeeId))
+            return;
+
+        CategoryNames = lookup.Value;
+
         // Display the actual customer and loyalty card.
         // Display does not imply purchase authorization.
 
@@ -1641,6 +1655,7 @@ public sealed class CashierViewModel : ViewModelBase
         // Remove display-only lookup information.
 
         SetFoundCustomer(null, null);
+        CategoryNames = null;
 
         CustomerLookupError = null;
 

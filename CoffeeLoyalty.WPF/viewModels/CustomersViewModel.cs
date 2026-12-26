@@ -22,6 +22,7 @@ public sealed class CustomersViewModel : ViewModelBase
     private readonly ICustomerDialogService _dialogs;
     private string _searchQuery = string.Empty;
     private Customer? _selectedCustomer;
+    private IReadOnlyDictionary<int, string>? _categoryNames;
     private LoyaltyCard? _selectedCard;
     private string? _statusMessage;
     private string? _errorMessage;
@@ -111,6 +112,12 @@ public sealed class CustomersViewModel : ViewModelBase
                 SearchCommand.RaiseCanExecuteChanged();
             }
         }
+    }
+
+    public IReadOnlyDictionary<int, string>? CategoryNames
+    {
+        get => _categoryNames;
+        private set => SetProperty(ref _categoryNames, value);
     }
 
     public Customer? SelectedCustomer
@@ -248,6 +255,7 @@ public sealed class CustomersViewModel : ViewModelBase
             return;
 
         _isViewActive = true;
+        CategoryNames = null;
         _cardsPaused = false;
 
         // Refresh on every section activation, including the first one.
@@ -336,6 +344,7 @@ public sealed class CustomersViewModel : ViewModelBase
         {
             CancelPendingSearch();
             _isViewActive = false;
+            CategoryNames = null;
             SetProperty(ref _searchQuery, string.Empty, nameof(SearchQuery));
             ClearCustomers();
             StatusMessage = null;
@@ -418,9 +427,11 @@ public sealed class CustomersViewModel : ViewModelBase
             ? await _customers.GetAllCustomersAsync()
             : await _customers.SearchCustomersAsync(query);
 
-        // Discard data from a previous query or an ended employee session.
-        if (!IsSameEmployee(employeeId) ||
-            !string.Equals(query, SearchQuery.Trim(), StringComparison.Ordinal))
+        // Both the customer read and the name lookup can finish after a new query or logout.
+        bool IsCurrent() => IsSameEmployee(employeeId) &&
+            string.Equals(query, SearchQuery.Trim(), StringComparison.Ordinal);
+
+        if (!IsCurrent())
             return;
 
         if (!Succeeded(result))
@@ -429,13 +440,26 @@ public sealed class CustomersViewModel : ViewModelBase
             return;
         }
 
+        // Reuse the current lookup while filtering. Refresh on a full load or a new category.
+        var rows = result.Value!;
+        var names = CategoryNames;
+        if (rows.Count > 0 && (query.Length == 0 || names is null ||
+            rows.Any(row => !names.ContainsKey(row.CategoryId))))
+        {
+            var lookup = await _customers.GetCategoryNamesAsync();
+            if (!IsCurrent())
+                return;
+
+            CategoryNames = lookup.Value;
+        }
+
         // The enclosing search or save already holds the operation gate. Restore the
         // selected row without scheduling a second operation, then load its cards once.
         _restoringCustomerSelection = true;
         try
         {
             ClearCustomers();
-            foreach (var customer in result.Value!)
+            foreach (var customer in rows)
                 Customers.Add(customer);
 
             SelectedCustomer = Customers.FirstOrDefault(customer => customer.Id == preferredId);

@@ -55,6 +55,7 @@ public class LogRepositoryTests(ITestOutputHelper output)
             Assert.Equal(id, saved.Id);
             Assert.Null(saved.ObjectId);
             Assert.Null(saved.EmployeeId);
+            Assert.Null(saved.CurrentEmployeeRole);
             Assert.Equal("System", saved.ObjectType);
             Assert.Equal("LogStartup", saved.ActionType);
             Assert.Equal("Application started.", saved.Description);
@@ -384,6 +385,10 @@ public class LogRepositoryTests(ITestOutputHelper output)
             Assert.Equal(employee.Id, saved.EmployeeId);
             Assert.Equal(objectId, saved.ObjectId);
             Assert.Equal(employee.Id, filtered.EmployeeId);
+            Assert.Equal(UserRole.Manager, saved.CurrentEmployeeRole);
+            Assert.Equal(UserRole.Manager, filtered.CurrentEmployeeRole);
+            var dated = Assert.Single(await repository.GetByDateRangeAsync(TestTime, TestTime));
+            Assert.Equal(UserRole.Manager, dated.CurrentEmployeeRole);
             Assert.Equal(objectId, filtered.ObjectId);
 
             _output.WriteLine(TestReportTableBuilder.Build("Distinct Log References Check",

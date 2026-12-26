@@ -63,6 +63,11 @@ public class LogEntry : BaseEntity
     // Identifies the employee who performed the action; null is allowed for system and legacy events.
     public int? EmployeeId { get; set; }
 
+    // Current role for display only. Historical events store the actor ID.
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    [System.Text.Json.Serialization.JsonIgnore]
+    public UserRole? CurrentEmployeeRole { get; set; }
+
     // Describes the type of object involved in the event.
     // Examples: CUSTOMERS, PURCHASES, EMPLOYEES, or System.
     // System-wide events still need an object type for SQLite.
