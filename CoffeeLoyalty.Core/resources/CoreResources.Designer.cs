@@ -187,6 +187,24 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Activate card.
+        /// </summary>
+        public static string BtnActivateCard {
+            get {
+                return ResourceManager.GetString("BtnActivateCard", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Activate customer.
+        /// </summary>
+        public static string BtnActivateCustomer {
+            get {
+                return ResourceManager.GetString("BtnActivateCustomer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Add.
         /// </summary>
         public static string BtnAdd {
@@ -214,11 +232,38 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Apply.
+        /// </summary>
+        public static string BtnApplyFilters {
+            get {
+                return ResourceManager.GetString("BtnApplyFilters", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Block card.
+        /// </summary>
+        public static string BtnBlockCard {
+            get {
+                return ResourceManager.GetString("BtnBlockCard", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Browse image.
         /// </summary>
         public static string BtnBrowseImage {
             get {
                 return ResourceManager.GetString("BtnBrowseImage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Browse....
+        /// </summary>
+        public static string BtnBrowseJson {
+            get {
+                return ResourceManager.GetString("BtnBrowseJson", resourceCulture);
             }
         }
         
@@ -259,11 +304,29 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Clear filters.
+        /// </summary>
+        public static string BtnClearFilters {
+            get {
+                return ResourceManager.GetString("BtnClearFilters", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Deactivate.
         /// </summary>
         public static string BtnDeactivate {
             get {
                 return ResourceManager.GetString("BtnDeactivate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Deactivate customer.
+        /// </summary>
+        public static string BtnDeactivateCustomer {
+            get {
+                return ResourceManager.GetString("BtnDeactivateCustomer", resourceCulture);
             }
         }
         
@@ -282,6 +345,15 @@ namespace CoffeeLoyalty.Core.resources {
         public static string BtnEdit {
             get {
                 return ResourceManager.GetString("BtnEdit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit customer.
+        /// </summary>
+        public static string BtnEditCustomer {
+            get {
+                return ResourceManager.GetString("BtnEditCustomer", resourceCulture);
             }
         }
         
@@ -309,6 +381,15 @@ namespace CoffeeLoyalty.Core.resources {
         public static string BtnIncreaseQuantity {
             get {
                 return ResourceManager.GetString("BtnIncreaseQuantity", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Issue card.
+        /// </summary>
+        public static string BtnIssueCard {
+            get {
+                return ResourceManager.GetString("BtnIssueCard", resourceCulture);
             }
         }
         
@@ -345,6 +426,15 @@ namespace CoffeeLoyalty.Core.resources {
         public static string BtnOk {
             get {
                 return ResourceManager.GetString("BtnOk", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Refresh.
+        /// </summary>
+        public static string BtnRefreshLogs {
+            get {
+                return ResourceManager.GetString("BtnRefreshLogs", resourceCulture);
             }
         }
         
@@ -421,6 +511,15 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Validate file.
+        /// </summary>
+        public static string BtnValidateJson {
+            get {
+                return ResourceManager.GetString("BtnValidateJson", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Card is already assigned to another customer..
         /// </summary>
         public static string CardAlreadyAssigned {
@@ -493,6 +592,24 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Are you sure you want to activate the selected loyalty card?.
+        /// </summary>
+        public static string DlgConfirmActivateCard {
+            get {
+                return ResourceManager.GetString("DlgConfirmActivateCard", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Are you sure you want to activate this customer account?.
+        /// </summary>
+        public static string DlgConfirmActivateCustomer {
+            get {
+                return ResourceManager.GetString("DlgConfirmActivateCustomer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Are you sure you want to activate this drink?.
         /// </summary>
         public static string DlgConfirmActivateDrink {
@@ -502,11 +619,38 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Are you sure you want to block the selected loyalty card? The customer account and other cards will not change..
+        /// </summary>
+        public static string DlgConfirmBlockCard {
+            get {
+                return ResourceManager.GetString("DlgConfirmBlockCard", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Are you sure you want to deactivate this item?.
         /// </summary>
         public static string DlgConfirmDeactivate {
             get {
                 return ResourceManager.GetString("DlgConfirmDeactivate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Are you sure you want to deactivate this customer account? Its individual card statuses will not change..
+        /// </summary>
+        public static string DlgConfirmDeactivateCustomer {
+            get {
+                return ResourceManager.GetString("DlgConfirmDeactivateCustomer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Issue an additional loyalty card for this customer?.
+        /// </summary>
+        public static string DlgConfirmIssueCard {
+            get {
+                return ResourceManager.GetString("DlgConfirmIssueCard", resourceCulture);
             }
         }
         
@@ -952,6 +1096,15 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The export destination folder does not exist..
+        /// </summary>
+        public static string ErrorJsonExportDirectoryNotFound {
+            get {
+                return ResourceManager.GetString("ErrorJsonExportDirectoryNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The JSON export could not be completed. Check the destination and permissions..
         /// </summary>
         public static string ErrorJsonExportFailed {
@@ -1006,6 +1159,15 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Customers[{0}]: BirthDate cannot be in the future..
+        /// </summary>
+        public static string ErrorJsonImportBirthDateFuture {
+            get {
+                return ResourceManager.GetString("ErrorJsonImportBirthDateFuture", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Customers[{0}]: BonusBalance cannot be negative..
         /// </summary>
         public static string ErrorJsonImportBonusBalance {
@@ -1029,6 +1191,15 @@ namespace CoffeeLoyalty.Core.resources {
         public static string ErrorJsonImportCategoryId {
             get {
                 return ResourceManager.GetString("ErrorJsonImportCategoryId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Customers[{0}]: CategoryId {1} does not exist in the destination database..
+        /// </summary>
+        public static string ErrorJsonImportCategoryNotFound {
+            get {
+                return ResourceManager.GetString("ErrorJsonImportCategoryNotFound", resourceCulture);
             }
         }
         
@@ -1285,6 +1456,15 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to JSON files (*.json)|*.json|All files (*.*)|*.*.
+        /// </summary>
+        public static string FilterJsonFiles {
+            get {
+                return ResourceManager.GetString("FilterJsonFiles", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to All activities.
         /// </summary>
         public static string HintAllActivities {
@@ -1312,6 +1492,24 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Export drinks, customers, loyalty cards, purchase headers and audit logs to a JSON file. An existing destination file will be replaced..
+        /// </summary>
+        public static string HintJsonExportContents {
+            get {
+                return ResourceManager.GetString("HintJsonExportContents", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import drinks, customers and loyalty cards. Conflicting records are rejected. Purchase and audit history are not restored..
+        /// </summary>
+        public static string HintJsonImportContents {
+            get {
+                return ResourceManager.GetString("HintJsonImportContents", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Search customer....
         /// </summary>
         public static string HintSearchCustomer {
@@ -1326,6 +1524,15 @@ namespace CoffeeLoyalty.Core.resources {
         public static string HintSearchDrinks {
             get {
                 return ResourceManager.GetString("HintSearchDrinks", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to These rules are defined in the current application version and are not editable here..
+        /// </summary>
+        public static string HintSettingsReadOnly {
+            get {
+                return ResourceManager.GetString("HintSettingsReadOnly", resourceCulture);
             }
         }
         
@@ -1353,6 +1560,24 @@ namespace CoffeeLoyalty.Core.resources {
         public static string LblAllDrinkTypes {
             get {
                 return ResourceManager.GetString("LblAllDrinkTypes", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All actions.
+        /// </summary>
+        public static string LblAllLogActions {
+            get {
+                return ResourceManager.GetString("LblAllLogActions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Date &amp; time (local).
+        /// </summary>
+        public static string LblAuditLocalDateTime {
+            get {
+                return ResourceManager.GetString("LblAuditLocalDateTime", resourceCulture);
             }
         }
         
@@ -1582,6 +1807,15 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Employee ID.
+        /// </summary>
+        public static string LblEmployeeId {
+            get {
+                return ResourceManager.GetString("LblEmployeeId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Export data (JSON file).
         /// </summary>
         public static string LblExportJson {
@@ -1614,6 +1848,24 @@ namespace CoffeeLoyalty.Core.resources {
         public static string LblImportJson {
             get {
                 return ResourceManager.GetString("LblImportJson", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Destination file.
+        /// </summary>
+        public static string LblJsonExportDestination {
+            get {
+                return ResourceManager.GetString("LblJsonExportDestination", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Source file.
+        /// </summary>
+        public static string LblJsonImportSource {
+            get {
+                return ResourceManager.GetString("LblJsonImportSource", resourceCulture);
             }
         }
         
@@ -1731,6 +1983,69 @@ namespace CoffeeLoyalty.Core.resources {
         public static string LblRole {
             get {
                 return ResourceManager.GetString("LblRole", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Earn bonuses.
+        /// </summary>
+        public static string LblSettingsAccrual {
+            get {
+                return ResourceManager.GetString("LblSettingsAccrual", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Application.
+        /// </summary>
+        public static string LblSettingsApplication {
+            get {
+                return ResourceManager.GetString("LblSettingsApplication", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loyalty categories.
+        /// </summary>
+        public static string LblSettingsCategories {
+            get {
+                return ResourceManager.GetString("LblSettingsCategories", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Eligibility.
+        /// </summary>
+        public static string LblSettingsEligibility {
+            get {
+                return ResourceManager.GetString("LblSettingsEligibility", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Redeem bonuses.
+        /// </summary>
+        public static string LblSettingsRedemption {
+            get {
+                return ResourceManager.GetString("LblSettingsRedemption", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Data storage.
+        /// </summary>
+        public static string LblSettingsStorage {
+            get {
+                return ResourceManager.GetString("LblSettingsStorage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Version.
+        /// </summary>
+        public static string LblSettingsVersion {
+            get {
+                return ResourceManager.GetString("LblSettingsVersion", resourceCulture);
             }
         }
         
@@ -2140,6 +2455,24 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Audit entries: {0}.
+        /// </summary>
+        public static string MsgAuditEntriesLoaded {
+            get {
+                return ResourceManager.GetString("MsgAuditEntriesLoaded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The customer data changed. Review the updated bonus redemption before checkout..
+        /// </summary>
+        public static string MsgCustomerBonusSelectionUpdated {
+            get {
+                return ResourceManager.GetString("MsgCustomerBonusSelectionUpdated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The initial loyalty category and first card are assigned automatically..
         /// </summary>
         public static string MsgCustomerRegistrationDefaults {
@@ -2163,6 +2496,69 @@ namespace CoffeeLoyalty.Core.resources {
         public static string MsgDataImported {
             get {
                 return ResourceManager.GetString("MsgDataImported", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Exporting JSON data....
+        /// </summary>
+        public static string MsgJsonExportInProgress {
+            get {
+                return ResourceManager.GetString("MsgJsonExportInProgress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Importing JSON data....
+        /// </summary>
+        public static string MsgJsonImportInProgress {
+            get {
+                return ResourceManager.GetString("MsgJsonImportInProgress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Records exported: {0}.
+        /// </summary>
+        public static string MsgJsonRecordsExported {
+            get {
+                return ResourceManager.GetString("MsgJsonRecordsExported", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Records imported: {0}.
+        /// </summary>
+        public static string MsgJsonRecordsImported {
+            get {
+                return ResourceManager.GetString("MsgJsonRecordsImported", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Validating JSON file....
+        /// </summary>
+        public static string MsgJsonValidationInProgress {
+            get {
+                return ResourceManager.GetString("MsgJsonValidationInProgress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Validation passed..
+        /// </summary>
+        public static string MsgJsonValidationSucceeded {
+            get {
+                return ResourceManager.GetString("MsgJsonValidationSucceeded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loading audit entries....
+        /// </summary>
+        public static string MsgLoadingAuditLogs {
+            get {
+                return ResourceManager.GetString("MsgLoadingAuditLogs", resourceCulture);
             }
         }
         
@@ -2217,6 +2613,15 @@ namespace CoffeeLoyalty.Core.resources {
         public static string MsgSavedSuccessfully {
             get {
                 return ResourceManager.GetString("MsgSavedSuccessfully", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select a card to change its status..
+        /// </summary>
+        public static string MsgSelectCardToManage {
+            get {
+                return ResourceManager.GetString("MsgSelectCardToManage", resourceCulture);
             }
         }
         
@@ -2545,6 +2950,51 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0:0.##} points per €1 paid, rounded down to whole points..
+        /// </summary>
+        public static string SettingsAccrualValue {
+            get {
+                return ResourceManager.GetString("SettingsAccrualValue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All categories use the same rate. Automatic upgrades are not enabled..
+        /// </summary>
+        public static string SettingsCategoriesValue {
+            get {
+                return ResourceManager.GetString("SettingsCategoriesValue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only active customers with an active loyalty card. Walk-in purchases do not earn or redeem bonuses..
+        /// </summary>
+        public static string SettingsEligibilityValue {
+            get {
+                return ResourceManager.GetString("SettingsEligibilityValue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to €{0:0.00} discount per point, limited by the available balance and purchase amount..
+        /// </summary>
+        public static string SettingsRedemptionValue {
+            get {
+                return ResourceManager.GetString("SettingsRedemptionValue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Local SQLite / EF Core.
+        /// </summary>
+        public static string SettingsStorageValue {
+            get {
+                return ResourceManager.GetString("SettingsStorageValue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Action.
         /// </summary>
         public static string StatusAction {
@@ -2689,6 +3139,15 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Export JSON.
+        /// </summary>
+        public static string TitleExportJson {
+            get {
+                return ResourceManager.GetString("TitleExportJson", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Import / Export.
         /// </summary>
         public static string TitleImportExport {
@@ -2698,11 +3157,38 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Import JSON.
+        /// </summary>
+        public static string TitleImportJson {
+            get {
+                return ResourceManager.GetString("TitleImportJson", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Information.
         /// </summary>
         public static string TitleInformation {
             get {
                 return ResourceManager.GetString("TitleInformation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Export CoffeeLoyalty data.
+        /// </summary>
+        public static string TitleJsonExportDialog {
+            get {
+                return ResourceManager.GetString("TitleJsonExportDialog", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose a JSON import file.
+        /// </summary>
+        public static string TitleJsonImportDialog {
+            get {
+                return ResourceManager.GetString("TitleJsonImportDialog", resourceCulture);
             }
         }
         
@@ -2793,6 +3279,33 @@ namespace CoffeeLoyalty.Core.resources {
         public static string TitleSettings {
             get {
                 return ResourceManager.GetString("TitleSettings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Application information.
+        /// </summary>
+        public static string TitleSettingsApplication {
+            get {
+                return ResourceManager.GetString("TitleSettingsApplication", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loyalty rules.
+        /// </summary>
+        public static string TitleSettingsLoyalty {
+            get {
+                return ResourceManager.GetString("TitleSettingsLoyalty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Current session.
+        /// </summary>
+        public static string TitleSettingsSession {
+            get {
+                return ResourceManager.GetString("TitleSettingsSession", resourceCulture);
             }
         }
         
@@ -3004,6 +3517,15 @@ namespace CoffeeLoyalty.Core.resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to An explicitly imported loyalty card ID must be positive..
+        /// </summary>
+        public static string ValImportedCardIdPositive {
+            get {
+                return ResourceManager.GetString("ValImportedCardIdPositive", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Invalid password..
         /// </summary>
         public static string ValInvalidPassword {
@@ -3018,6 +3540,15 @@ namespace CoffeeLoyalty.Core.resources {
         public static string ValLogActionTypeRequired {
             get {
                 return ResourceManager.GetString("ValLogActionTypeRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The start date must be on or before the end date..
+        /// </summary>
+        public static string ValLogDateRangeInvalid {
+            get {
+                return ResourceManager.GetString("ValLogDateRangeInvalid", resourceCulture);
             }
         }
         
@@ -3081,167 +3612,6 @@ namespace CoffeeLoyalty.Core.resources {
         public static string WarningJsonImportIgnoredHistory {
             get {
                 return ResourceManager.GetString("WarningJsonImportIgnoredHistory", resourceCulture);
-            }
-        }
-        public static string BtnEditCustomer {
-            get {
-                return ResourceManager.GetString("BtnEditCustomer", resourceCulture);
-            }
-        }
-
-        public static string BtnActivateCustomer {
-            get {
-                return ResourceManager.GetString("BtnActivateCustomer", resourceCulture);
-            }
-        }
-
-        public static string BtnDeactivateCustomer {
-            get {
-                return ResourceManager.GetString("BtnDeactivateCustomer", resourceCulture);
-            }
-        }
-
-        public static string BtnIssueCard {
-            get {
-                return ResourceManager.GetString("BtnIssueCard", resourceCulture);
-            }
-        }
-
-        public static string BtnActivateCard {
-            get {
-                return ResourceManager.GetString("BtnActivateCard", resourceCulture);
-            }
-        }
-
-        public static string BtnBlockCard {
-            get {
-                return ResourceManager.GetString("BtnBlockCard", resourceCulture);
-            }
-        }
-
-        public static string DlgConfirmActivateCustomer {
-            get {
-                return ResourceManager.GetString("DlgConfirmActivateCustomer", resourceCulture);
-            }
-        }
-
-        public static string DlgConfirmDeactivateCustomer {
-            get {
-                return ResourceManager.GetString("DlgConfirmDeactivateCustomer", resourceCulture);
-            }
-        }
-
-        public static string DlgConfirmIssueCard {
-            get {
-                return ResourceManager.GetString("DlgConfirmIssueCard", resourceCulture);
-            }
-        }
-
-        public static string DlgConfirmActivateCard {
-            get {
-                return ResourceManager.GetString("DlgConfirmActivateCard", resourceCulture);
-            }
-        }
-
-        public static string DlgConfirmBlockCard {
-            get {
-                return ResourceManager.GetString("DlgConfirmBlockCard", resourceCulture);
-            }
-        }
-
-        public static string MsgSelectCardToManage {
-            get {
-                return ResourceManager.GetString("MsgSelectCardToManage", resourceCulture);
-            }
-        }
-
-        public static string MsgCustomerBonusSelectionUpdated {
-            get {
-                return ResourceManager.GetString("MsgCustomerBonusSelectionUpdated", resourceCulture);
-            }
-        }
-
-        public static string LblAllLogActions {
-            get {
-                return ResourceManager.GetString("LblAllLogActions", resourceCulture);
-            }
-        }
-
-        public static string ValLogDateRangeInvalid {
-            get {
-                return ResourceManager.GetString("ValLogDateRangeInvalid", resourceCulture);
-            }
-        }
-
-        public static string MsgAuditEntriesLoaded {
-            get {
-                return ResourceManager.GetString("MsgAuditEntriesLoaded", resourceCulture);
-            }
-        }
-
-        public static string BtnApplyFilters {
-            get {
-                return ResourceManager.GetString("BtnApplyFilters", resourceCulture);
-            }
-        }
-
-        public static string BtnRefreshLogs {
-            get {
-                return ResourceManager.GetString("BtnRefreshLogs", resourceCulture);
-            }
-        }
-
-        public static string BtnClearFilters {
-            get {
-                return ResourceManager.GetString("BtnClearFilters", resourceCulture);
-            }
-        }
-
-        public static string LblAuditLocalDateTime {
-            get {
-                return ResourceManager.GetString("LblAuditLocalDateTime", resourceCulture);
-            }
-        }
-
-        public static string LblEmployeeId {
-            get {
-                return ResourceManager.GetString("LblEmployeeId", resourceCulture);
-            }
-        }
-
-        public static string MsgLoadingAuditLogs {
-            get {
-                return ResourceManager.GetString("MsgLoadingAuditLogs", resourceCulture);
-            }
-        }
-
-        public static string ValImportedCardIdPositive {
-            get {
-                return ResourceManager.GetString("ValImportedCardIdPositive", resourceCulture);
-            }
-        }
-
-        public static string ErrorJsonImportCategoryNotFound {
-            get {
-                return ResourceManager.GetString("ErrorJsonImportCategoryNotFound", resourceCulture);
-            }
-        }
-
-        public static string ErrorJsonImportBirthDateFuture {
-            get {
-                return ResourceManager.GetString("ErrorJsonImportBirthDateFuture", resourceCulture);
-            }
-        }
-
-        public static string MsgJsonExportInProgress {
-            get {
-                return ResourceManager.GetString("MsgJsonExportInProgress", resourceCulture);
-            }
-        }
-
-        public static string MsgJsonValidationInProgress {
-            get {
-                return ResourceManager.GetString("MsgJsonValidationInProgress", resourceCulture);
             }
         }
 
