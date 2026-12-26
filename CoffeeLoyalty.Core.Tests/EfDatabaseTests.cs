@@ -13,6 +13,8 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 using Xunit.Abstractions;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace CoffeeLoyalty.Core.Tests;
 
@@ -37,7 +39,10 @@ public sealed class EfDatabaseTests(ITestOutputHelper output)
 
         await using var context = database.Factory.CreateDbContext();
 
-        int migrations = (await context.Database.GetAppliedMigrationsAsync()).Count();
+        string[] appliedMigrations =
+                (await context.Database.GetAppliedMigrationsAsync()).ToArray();
+
+        int migrations = appliedMigrations.Length;
         int entities = context.Model.GetEntityTypes().Count();
         int categories = await context.Categories.CountAsync();
         int customers = await context.Customers.CountAsync();
@@ -49,7 +54,14 @@ public sealed class EfDatabaseTests(ITestOutputHelper output)
         int userDrinks = await context.UserDrinks.CountAsync();
         int logs = await context.Logs.CountAsync();
 
-        Assert.Equal(1, migrations);
+        Assert.Equal(2, migrations);
+        Assert.Contains(
+            "20261221090723_InitialCreate",
+            appliedMigrations);
+
+        Assert.Contains(
+            "20261226202614_NormalizeDrinkCatalog",
+            appliedMigrations);
         Assert.Equal(9, entities);
         Assert.Equal(3, categories);
         Assert.Equal(3, customers);
@@ -65,7 +77,7 @@ public sealed class EfDatabaseTests(ITestOutputHelper output)
         _output.WriteLine(TestReportTableBuilder.Build(
             "EF Core Initial Migration and Seed Data",
             [
-                ("Applied migrations", migrations.ToString(), "1 expected"),
+                ("Applied migrations", migrations.ToString(), "2 expected"),
                 ("Mapped entities", entities.ToString(), "9 expected"),
                 ("CATEGORIES", categories.ToString(), "3 expected"),
                 ("CUSTOMERS", customers.ToString(), "3 expected"),
@@ -94,6 +106,29 @@ public sealed class EfDatabaseTests(ITestOutputHelper output)
         Assert.Equal(1, walkInPurchases);
         Assert.Equal(3.80m, cappuccino.DrinkPrice);
 
+        // Verifies English drink names and categories.
+        Assert.Equal("Coffee", cappuccino.DrinkType);
+
+        Drink tea = await context.Drinks
+            .SingleAsync(x => x.DrinkName == "Tea");
+
+        Assert.Equal("Tea", tea.DrinkType);
+        Assert.Equal(2.80m, tea.DrinkPrice);
+
+        Assert.Equal(
+            4,
+            await context.Drinks.CountAsync(x => x.DrinkType == "Coffee"));
+
+        Assert.Equal(
+            1,
+            await context.Drinks.CountAsync(x => x.DrinkType == "Tea"));
+
+        Assert.False(
+            await context.Drinks.AnyAsync(
+                x => x.DrinkType == "Kohv" ||
+                     x.DrinkType == "Tee" ||
+                     x.DrinkName == "Tee"));
+
         _output.WriteLine(TestReportTableBuilder.Build(
             "EF Core Entity Value Round Trip",
             [
@@ -105,6 +140,121 @@ public sealed class EfDatabaseTests(ITestOutputHelper output)
                 ("Walk-in purchases", walkInPurchases.ToString(), "1 expected"),
                 ("Cappuccino price", cappuccino.DrinkPrice.ToString("0.00", CultureInfo.InvariantCulture), "3.80 expected")
             ]));
+    }
+
+    // ==========================================
+    // DATA MIGRATION (Legacy drink normalization)
+    // ==========================================
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task NormalizeDrinkCatalogPreservesExistingDrinkRecords(
+        bool includeDuplicate)
+    {
+        using var database = new EfTestDatabase();
+
+        int coffeeId;
+        int teaId;
+        int? duplicateId = null;
+
+        // Creates a database using only the original migration.
+        await using (var context = database.Factory.CreateDbContext())
+        {
+            var migrator = context.GetService<IMigrator>();
+
+            await migrator.MigrateAsync(
+                "20261221090723_InitialCreate");
+
+            Drink coffee = new(
+                "Cappuccino",
+                4.50m,
+                "Kohv");
+
+            Drink tea = new(
+                "Tee",
+                2.80m,
+                "Tee",
+                drinkImageLink: "assets/images/drinks/tea.png");
+
+            context.Drinks.AddRange(coffee, tea);
+
+            await context.SaveChangesAsync();
+
+            coffeeId = coffee.Id;
+            teaId = tea.Id;
+
+            // Simulates a duplicate created by updated seed data.
+            if (includeDuplicate)
+            {
+                Drink duplicate = new(
+                    "Tea",
+                    2.80m,
+                    "Tea",
+                    drinkImageLink: "assets/images/drinks/tea.png");
+
+                context.Drinks.Add(duplicate);
+
+                await context.SaveChangesAsync();
+
+                duplicateId = duplicate.Id;
+            }
+        }
+
+        // Applies the new data migration.
+        await using (var context = database.Factory.CreateDbContext())
+        {
+            await context.Database.MigrateAsync();
+        }
+
+        // Verifies the migrated data using a new context.
+        await using var verify = database.Factory.CreateDbContext();
+
+        Drink savedCoffee = await verify.Drinks
+            .SingleAsync(x => x.Id == coffeeId);
+
+        Drink savedTea = await verify.Drinks
+            .SingleAsync(x => x.Id == teaId);
+
+        Assert.Equal("Cappuccino", savedCoffee.DrinkName);
+        Assert.Equal("Coffee", savedCoffee.DrinkType);
+
+        // Existing prices must not be overwritten.
+        Assert.Equal(4.50m, savedCoffee.DrinkPrice);
+
+        Assert.Equal("Tea", savedTea.DrinkName);
+        Assert.Equal("Tea", savedTea.DrinkType);
+        Assert.Equal(2.80m, savedTea.DrinkPrice);
+        Assert.True(savedTea.IsActive);
+
+        if (duplicateId.HasValue)
+        {
+            Drink savedDuplicate = await verify.Drinks
+                .SingleAsync(x => x.Id == duplicateId.Value);
+
+            Assert.False(savedDuplicate.IsActive);
+
+            Assert.Equal(
+                $"Tea (duplicate #{duplicateId.Value})",
+                savedDuplicate.DrinkName);
+
+            Assert.Equal("Tea", savedDuplicate.DrinkType);
+        }
+
+        Assert.Equal(
+            includeDuplicate ? 3 : 2,
+            await verify.Drinks.CountAsync());
+
+        Assert.Equal(
+            1,
+            await verify.Drinks.CountAsync(
+                x => x.DrinkName == "Tea" && x.IsActive));
+
+        Assert.False(
+            await verify.Drinks.AnyAsync(
+                x => x.DrinkType == "Kohv" ||
+                     x.DrinkType == "Tee" ||
+                     x.DrinkName == "Tee"));
     }
 
     // ==========================================
