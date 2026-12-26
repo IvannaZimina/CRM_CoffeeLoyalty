@@ -20,8 +20,8 @@
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource CoffeeBeanBackgroundBrush}"
         Foreground="{DynamicResource EspressoBrush}"
-        FontFamily="Segoe UI"
-        FontSize="14"
+        FontFamily="{DynamicResource CoffeeFontFamily}"
+        FontSize="{DynamicResource CoffeeBodyFontSize}"
         Language="en-IE"
         FocusManager.FocusedElement="{Binding ElementName=NameBox}"
         UseLayoutRounding="True"
@@ -30,56 +30,43 @@
     <Window.Resources>
 
         <!-- Shared converters -->
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibility" />
 
-        <BooleanToVisibilityConverter
-            x:Key="BooleanToVisibility" />
-
-        <conv:DrinkImageConverter
-            x:Key="DrinkImageConverter" />
+        <conv:DrinkImageConverter x:Key="DrinkImageConverter" />
 
         <!-- Field labels -->
-
         <Style x:Key="FieldLabelStyle"
-               TargetType="TextBlock">
+               TargetType="TextBlock"
+               BasedOn="{StaticResource CoffeeBodyTextStyle}">
 
-            <Setter Property="FontWeight"
-                    Value="SemiBold" />
-
-            <Setter Property="Margin"
-                    Value="0,0,0,5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,0,0,5" />
 
         </Style>
 
         <!-- Rounded input field container -->
-
-        <Style x:Key="FieldBorderStyle" TargetType="Border"
+        <Style x:Key="FieldBorderStyle"
+               TargetType="Border"
                BasedOn="{StaticResource CoffeeInputFrameStyle}" />
 
         <!-- Standard text input -->
-
-        <Style x:Key="FieldInputStyle" TargetType="TextBox"
+        <Style x:Key="FieldInputStyle"
+               TargetType="TextBox"
                BasedOn="{StaticResource CoffeeEmbeddedTextBoxStyle}">
+
             <Setter Property="Padding" Value="10,7" />
-            <Setter Property="Height" Value="36" />
+            <Setter Property="Height" Value="40" />
+
         </Style>
 
         <!-- Compact image action buttons -->
-
         <Style x:Key="ImageActionButtonStyle"
                TargetType="Button"
                BasedOn="{StaticResource SecondaryButtonStyle}">
 
-            <Setter Property="MinHeight"
-                    Value="0" />
-
-            <Setter Property="Height"
-                    Value="32" />
-
-            <Setter Property="Padding"
-                    Value="8,4" />
-
-            <Setter Property="FontSize"
-                    Value="12" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Height" Value="38" />
+            <Setter Property="Padding" Value="8,4" />
 
             <Setter Property="HorizontalContentAlignment"
                     Value="Center" />
@@ -98,10 +85,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- ============================================== -->
-        <!-- DIALOG HEADER                                  -->
-        <!-- ============================================== -->
-
+        <!-- Dialog header -->
         <StackPanel Grid.Row="0"
                     Orientation="Horizontal"
                     Margin="0,0,0,15">
@@ -121,15 +105,14 @@
 
             </Border>
 
-            <views:AccentTitle Title="{Binding Title}" Style="{StaticResource CoffeeHeadingStyle}"
-                               FontSize="26" VerticalAlignment="Center" />
+            <views:AccentTitle Title="{Binding Title}"
+                               Style="{StaticResource CoffeeHeadingStyle}"
+                               FontSize="26"
+                               VerticalAlignment="Center" />
 
         </StackPanel>
 
-        <!-- ============================================== -->
-        <!-- DRINK IMAGE PREVIEW                            -->
-        <!-- ============================================== -->
-
+        <!-- Drink image preview -->
         <Border Grid.Row="1"
                 Background="{DynamicResource MilkBrush}"
                 BorderBrush="{DynamicResource LatteBrush}"
@@ -146,7 +129,6 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- Image preview -->
-
                 <Border Grid.Column="0"
                         Width="108"
                         Height="108"
@@ -163,22 +145,21 @@
                            Height="92"
                            Stretch="Uniform"
                            VerticalAlignment="Center"
-                           HorizontalAlignment="Center" />
+                           HorizontalAlignment="Center"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
 
                 </Border>
 
                 <!-- Image management -->
-
                 <StackPanel Grid.Column="1"
                             VerticalAlignment="Center"
                             Margin="12,0,0,0">
 
                     <TextBlock Text="{x:Static res:CoreResources.LblDrinkImage}"
-                               FontWeight="SemiBold"
+                               Style="{StaticResource CoffeeSubheadingStyle}"
                                Margin="0,0,0,7" />
 
                     <!-- Browse image -->
-
                     <Button Style="{StaticResource ImageActionButtonStyle}"
                             Click="BrowseImage_Click"
                             AutomationProperties.Name="{x:Static res:CoreResources.BtnBrowseImage}"
@@ -190,7 +171,8 @@
                                                Size="16"
                                                StrokeThickness="1.8"
                                                Stroke="{DynamicResource CoffeePrimaryBrush}"
-                                               Margin="0,0,6,0" />
+                                               Margin="0,0,6,0"
+                                               VerticalAlignment="Center" />
 
                             <TextBlock Text="{x:Static res:CoreResources.BtnBrowseImage}"
                                        VerticalAlignment="Center" />
@@ -200,15 +182,13 @@
                     </Button>
 
                     <!-- Selected image filename -->
-
                     <TextBlock x:Name="ImageNameText"
-                               FontSize="11"
+                               Style="{StaticResource CoffeeBodyTextStyle}"
                                Foreground="{DynamicResource MutedTextBrush}"
                                TextTrimming="CharacterEllipsis"
                                Margin="1,0,0,5" />
 
                     <!-- Remove optional image -->
-
                     <Button Style="{StaticResource ImageActionButtonStyle}"
                             Background="Transparent"
                             BorderBrush="Transparent"
@@ -223,7 +203,8 @@
                                                Size="15"
                                                StrokeThickness="1.8"
                                                Stroke="{DynamicResource ErrorBrush}"
-                                               Margin="0,0,6,0" />
+                                               Margin="0,0,6,0"
+                                               VerticalAlignment="Center" />
 
                             <TextBlock Text="{x:Static res:CoreResources.BtnRemoveImage}"
                                        VerticalAlignment="Center" />
@@ -238,14 +219,10 @@
 
         </Border>
 
-        <!-- ============================================== -->
-        <!-- DRINK FORM                                     -->
-        <!-- ============================================== -->
-
+        <!-- Drink form -->
         <StackPanel Grid.Row="2">
 
             <!-- Drink name -->
-
             <TextBlock Text="{x:Static res:CoreResources.LblDrinkName}"
                        Style="{StaticResource FieldLabelStyle}" />
 
@@ -262,7 +239,6 @@
             </Border>
 
             <!-- Drink type -->
-
             <TextBlock Text="{x:Static res:CoreResources.LblDrinkType}"
                        Style="{StaticResource FieldLabelStyle}" />
 
@@ -274,9 +250,8 @@
                       IsEditable="True"
                       IsTextSearchEnabled="False"
                       IsReadOnly="False"
-                      Height="38"
+                      Height="40"
                       Padding="8,5"
-                      FontSize="14"
                       Background="{DynamicResource MilkBrush}"
                       BorderBrush="{DynamicResource LatteBrush}"
                       Foreground="{DynamicResource EspressoBrush}"
@@ -285,7 +260,6 @@
                       Margin="0,0,0,12" />
 
             <!-- Drink price -->
-
             <TextBlock Text="{x:Static res:CoreResources.LblPriceEuro}"
                        Style="{StaticResource FieldLabelStyle}" />
 
@@ -301,7 +275,6 @@
             </Border>
 
             <!-- Availability -->
-
             <Border Background="{DynamicResource MilkBrush}"
                     BorderBrush="{DynamicResource LatteBrush}"
                     BorderThickness="1"
@@ -312,18 +285,16 @@
                           IsChecked="{Binding IsActive,
                                               Mode=TwoWay,
                                               UpdateSourceTrigger=PropertyChanged}"
+                          FontFamily="{DynamicResource CoffeeFontFamily}"
+                          FontSize="{DynamicResource CoffeeBodyFontSize}"
                           VerticalContentAlignment="Center"
-                          FontSize="14"
                           Foreground="{DynamicResource EspressoBrush}" />
 
             </Border>
 
         </StackPanel>
 
-        <!-- ============================================== -->
-        <!-- VALIDATION ERROR                               -->
-        <!-- ============================================== -->
-
+        <!-- Validation error -->
         <Border Grid.Row="3"
                 Background="{DynamicResource DialogErrorBrush}"
                 BorderBrush="{DynamicResource ErrorBrush}"
@@ -350,7 +321,7 @@
 
                 <TextBlock Grid.Column="1"
                            Text="{Binding ErrorMessage}"
-                           FontSize="12"
+                           Style="{StaticResource CoffeeBodyTextStyle}"
                            Foreground="{DynamicResource ErrorBrush}"
                            TextWrapping="Wrap" />
 
@@ -358,15 +329,11 @@
 
         </Border>
 
-        <!-- ============================================== -->
-        <!-- DIALOG ACTIONS                                 -->
-        <!-- ============================================== -->
-
+        <!-- Dialog actions -->
         <StackPanel Grid.Row="4"
                     Margin="0,15,0,0">
 
             <!-- Separator -->
-
             <Border Height="1"
                     Background="{DynamicResource LatteBrush}"
                     Margin="0,0,0,12" />
@@ -380,7 +347,6 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- Cancel -->
-
                 <Button Grid.Column="0"
                         Style="{StaticResource SecondaryButtonStyle}"
                         Content="{x:Static res:CoreResources.BtnCancel}"
@@ -388,7 +354,6 @@
                         Height="40" />
 
                 <!-- Save -->
-
                 <Button Grid.Column="2"
                         Style="{StaticResource PrimaryButtonStyle}"
                         Content="{Binding SaveCaption}"

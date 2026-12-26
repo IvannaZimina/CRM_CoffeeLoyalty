@@ -6,19 +6,26 @@
         xmlns:enums="clr-namespace:CoffeeLoyalty.Core.Enums;assembly=CoffeeLoyalty.Core"
         Style="{StaticResource CoffeeWindowStyle}"
         Title="{x:Static res:CoreResources.TitleLogin}"
-        Width="800" Height="520"
-        MinWidth="680" MinHeight="460"
+        Width="800"
+        Height="520"
+        MinWidth="680"
+        MinHeight="460"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource CoffeeBeanBackgroundBrush}"
         Foreground="{DynamicResource EspressoBrush}"
-        FontFamily="Segoe UI" FontSize="14"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True">
 
     <Window.Resources>
+
         <BooleanToVisibilityConverter x:Key="BooleanToVisibility" />
 
+        <!-- Employee role selection. -->
+
         <Style x:Key="LoginRoleItemStyle" TargetType="ListBoxItem">
+
+            <Setter Property="FontFamily" Value="{DynamicResource CoffeeFontFamily}" />
+            <Setter Property="FontSize" Value="{DynamicResource CoffeeBodyFontSize}" />
             <Setter Property="Background" Value="{DynamicResource MilkBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource EspressoBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource LatteBrush}" />
@@ -27,206 +34,373 @@
             <Setter Property="Padding" Value="14,11" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Cursor" Value="Hand" />
+
             <Setter Property="Template">
                 <Setter.Value>
+
                     <ControlTemplate TargetType="ListBoxItem">
+
                         <Border x:Name="RoleBorder"
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
                                 CornerRadius="8"
                                 Padding="{TemplateBinding Padding}">
+
                             <Grid>
+
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
+
                                 <ContentPresenter VerticalAlignment="Center"
                                                   HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
-                                <Grid Grid.Column="1" Width="18" Height="18"
-                                      Margin="12,0,0,0" VerticalAlignment="Center">
+
+                                <Grid Grid.Column="1"
+                                      Width="18"
+                                      Height="18"
+                                      Margin="12,0,0,0"
+                                      VerticalAlignment="Center">
+
                                     <Ellipse x:Name="RoleIndicator"
                                              Stroke="{DynamicResource MutedTextBrush}"
                                              StrokeThickness="1.5" />
+
                                     <Ellipse x:Name="RoleSelection"
-                                             Width="8" Height="8"
+                                             Width="8"
+                                             Height="8"
                                              Fill="{DynamicResource CoffeePrimaryBrush}"
                                              Visibility="Collapsed" />
+
                                 </Grid>
+
                             </Grid>
+
                         </Border>
+
                         <ControlTemplate.Triggers>
+
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="RoleBorder" Property="Background"
+
+                                <Setter TargetName="RoleBorder"
+                                        Property="Background"
                                         Value="{DynamicResource LatteBrush}" />
+
                             </Trigger>
+
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="RoleBorder" Property="Background"
+
+                                <Setter TargetName="RoleBorder"
+                                        Property="Background"
                                         Value="{DynamicResource LatteHoverBrush}" />
-                                <Setter TargetName="RoleBorder" Property="BorderBrush"
+
+                                <Setter TargetName="RoleBorder"
+                                        Property="BorderBrush"
                                         Value="{DynamicResource CoffeePrimaryBrush}" />
-                                <Setter TargetName="RoleIndicator" Property="Stroke"
+
+                                <Setter TargetName="RoleIndicator"
+                                        Property="Stroke"
                                         Value="{DynamicResource CoffeePrimaryBrush}" />
-                                <Setter TargetName="RoleSelection" Property="Visibility"
+
+                                <Setter TargetName="RoleSelection"
+                                        Property="Visibility"
                                         Value="Visible" />
+
                             </Trigger>
+
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="RoleBorder" Property="BorderBrush"
+
+                                <Setter TargetName="RoleBorder"
+                                        Property="BorderBrush"
                                         Value="{DynamicResource FocusBrush}" />
-                                <Setter TargetName="RoleBorder" Property="BorderThickness" Value="2" />
+
+                                <Setter TargetName="RoleBorder"
+                                        Property="BorderThickness"
+                                        Value="2" />
+
                             </Trigger>
+
                         </ControlTemplate.Triggers>
+
                     </ControlTemplate>
+
                 </Setter.Value>
             </Setter>
+
         </Style>
 
-        <Style x:Key="SignInButtonStyle" TargetType="Button"
+        <!-- Sign-in button inherits the shared button typography. -->
+
+        <Style x:Key="SignInButtonStyle"
+               TargetType="Button"
                BasedOn="{StaticResource PrimaryButtonStyle}">
+
             <Style.Triggers>
+
                 <Trigger Property="Command" Value="{x:Null}">
+
                     <Setter Property="IsEnabled" Value="False" />
+
                 </Trigger>
+
             </Style.Triggers>
+
         </Style>
+
     </Window.Resources>
 
     <Grid>
+
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="1.45*" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto"
+        <!-- Authentication form. -->
+
+        <ScrollViewer Grid.Column="0"
+                      VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
+
             <Grid Margin="40,26">
-                <StackPanel MaxWidth="390" HorizontalAlignment="Stretch"
+
+                <StackPanel MaxWidth="390"
+                            HorizontalAlignment="Stretch"
                             VerticalAlignment="Center">
+
+                    <!-- Preserve the existing branded heading. -->
+
                     <views:AccentTitle Title="{x:Static res:CoreResources.TitleWelcomeBack}"
                                        Style="{StaticResource CoffeeHeadingStyle}"
-                                       FontSize="30" Margin="0,0,0,24" />
+                                       FontSize="30"
+                                       Margin="0,0,0,24" />
 
                     <StackPanel>
+
                         <StackPanel.Style>
+
                             <Style TargetType="StackPanel">
+
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsBusy}" Value="True">
+
+                                    <DataTrigger Binding="{Binding IsBusy}"
+                                                 Value="True">
+
                                         <Setter Property="IsEnabled" Value="False" />
+
                                     </DataTrigger>
+
                                 </Style.Triggers>
+
                             </Style>
+
                         </StackPanel.Style>
 
+                        <!-- Role selection subheading. -->
+
                         <TextBlock Text="{x:Static res:CoreResources.TitleSelectRole}"
-                                   FontWeight="SemiBold" Margin="0,0,0,9" />
+                                   Style="{StaticResource CoffeeSubheadingStyle}"
+                                   Margin="0,0,0,9" />
+
+                        <!-- Available employee roles. -->
+
                         <ListBox x:Name="RoleSelector"
                                  SelectedValuePath="Tag"
                                  SelectedValue="{Binding SelectedRole, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                  SelectionMode="Single"
                                  AutomationProperties.Name="{x:Static res:CoreResources.TitleSelectRole}"
-                                 Background="Transparent" BorderThickness="0" Padding="0"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 Padding="0"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  ScrollViewer.VerticalScrollBarVisibility="Disabled"
                                  ItemContainerStyle="{StaticResource LoginRoleItemStyle}">
+
                             <ListBoxItem Content="{x:Static res:CoreResources.EmployeeRoleCashier}"
                                          Tag="{x:Static enums:UserRole.Cashier}" />
+
                             <ListBoxItem Content="{x:Static res:CoreResources.EmployeeRoleManager}"
                                          Tag="{x:Static enums:UserRole.Manager}" />
+
                         </ListBox>
 
                         <!-- The role selection controls the credential layout. -->
-                        <StackPanel x:Name="ManagerCredentials" Margin="0,7,0,12">
+
+                        <StackPanel x:Name="ManagerCredentials"
+                                    Margin="0,7,0,12">
+
                             <StackPanel.Style>
+
                                 <Style TargetType="StackPanel">
+
                                     <Setter Property="Visibility" Value="Collapsed" />
+
                                     <Style.Triggers>
+
                                         <DataTrigger Binding="{Binding SelectedValue, ElementName=RoleSelector}"
                                                      Value="{x:Static enums:UserRole.Manager}">
+
                                             <Setter Property="Visibility" Value="Visible" />
+
                                         </DataTrigger>
+
                                     </Style.Triggers>
+
                                 </Style>
+
                             </StackPanel.Style>
 
+                            <!-- Password field label. -->
+
                             <Grid Margin="0,0,0,7">
+
                                 <TextBlock Text="{x:Static res:CoreResources.LblPassword}"
-                                           FontWeight="SemiBold" VerticalAlignment="Center" />
+                                           Style="{StaticResource CoffeeBodyTextStyle}"
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center" />
+
                             </Grid>
 
                             <!-- PasswordBox is synchronized with the ViewModel in code-behind. -->
+
                             <Grid>
+
                                 <PasswordBox x:Name="ManagerPasswordBox"
-                                             MinHeight="40" Padding="11,8,42,8"
+                                             MinHeight="40"
+                                             Padding="11,8,42,8"
                                              Background="{DynamicResource MilkBrush}"
                                              Foreground="{DynamicResource EspressoBrush}"
                                              BorderBrush="{DynamicResource LatteBrush}"
                                              AutomationProperties.Name="{x:Static res:CoreResources.LblPassword}">
+
                                     <PasswordBox.Style>
-                                        <Style TargetType="PasswordBox" BasedOn="{StaticResource CoffeePasswordBoxStyle}">
+
+                                        <Style TargetType="PasswordBox"
+                                               BasedOn="{StaticResource CoffeePasswordBoxStyle}">
+
                                             <Setter Property="Visibility" Value="Visible" />
+
                                             <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsPasswordVisible}" Value="True">
+
+                                                <DataTrigger Binding="{Binding IsPasswordVisible}"
+                                                             Value="True">
+
                                                     <Setter Property="Visibility" Value="Collapsed" />
+
                                                 </DataTrigger>
+
                                             </Style.Triggers>
+
                                         </Style>
+
                                     </PasswordBox.Style>
+
                                 </PasswordBox>
+
+                                <!-- Visible password field. -->
+
                                 <TextBox x:Name="VisiblePasswordBox"
                                          Text="{Binding Password, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                         MinHeight="40" Padding="11,8,42,8"
+                                         MinHeight="40"
+                                         Padding="11,8,42,8"
                                          Background="{DynamicResource MilkBrush}"
                                          Foreground="{DynamicResource EspressoBrush}"
                                          BorderBrush="{DynamicResource LatteBrush}"
                                          AutomationProperties.Name="{x:Static res:CoreResources.LblPassword}">
+
                                     <TextBox.Style>
-                                        <Style TargetType="TextBox" BasedOn="{StaticResource CoffeeTextBoxStyle}">
+
+                                        <Style TargetType="TextBox"
+                                               BasedOn="{StaticResource CoffeeTextBoxStyle}">
+
                                             <Setter Property="Visibility" Value="Collapsed" />
+
                                             <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsPasswordVisible}" Value="True">
+
+                                                <DataTrigger Binding="{Binding IsPasswordVisible}"
+                                                             Value="True">
+
                                                     <Setter Property="Visibility" Value="Visible" />
+
                                                 </DataTrigger>
+
                                             </Style.Triggers>
+
                                         </Style>
+
                                     </TextBox.Style>
+
                                 </TextBox>
+
+                                <!-- Password visibility control. -->
+
                                 <ToggleButton x:Name="PasswordVisibilityToggle"
                                               Style="{StaticResource CoffeePasswordVisibilityButtonStyle}"
-                                              HorizontalAlignment="Right" VerticalAlignment="Center"
+                                              HorizontalAlignment="Right"
+                                              VerticalAlignment="Center"
                                               Margin="0,0,5,0"
                                               IsChecked="{Binding IsPasswordVisible, Mode=OneWay}"
                                               Command="{Binding TogglePasswordVisibilityCommand}" />
+
                             </Grid>
+
                         </StackPanel>
 
-                        <TextBlock x:Name="AuthenticationError" Text="{Binding ErrorMessage}"
+                        <!-- Authentication error feedback. -->
+
+                        <TextBlock x:Name="AuthenticationError"
+                                   Text="{Binding ErrorMessage}"
+                                   Style="{StaticResource CoffeeBodyTextStyle}"
                                    Visibility="{Binding HasError, Converter={StaticResource BooleanToVisibility}, FallbackValue=Collapsed}"
                                    Foreground="{DynamicResource ErrorBrush}"
-                                   TextWrapping="Wrap" Margin="0,5,0,10" />
+                                   TextWrapping="Wrap"
+                                   Margin="0,5,0,10" />
 
-                        <Button x:Name="SignInButton" Content="{x:Static res:CoreResources.BtnLogin}"
+                        <!-- Sign-in action. -->
+
+                        <Button x:Name="SignInButton"
+                                Content="{x:Static res:CoreResources.BtnLogin}"
                                 Command="{Binding SignInCommand}"
                                 Style="{StaticResource SignInButtonStyle}"
-                                IsDefault="True" Margin="0,7,0,0" />
+                                IsDefault="True"
+                                Margin="0,7,0,0" />
+
                     </StackPanel>
 
-                    <ProgressBar Height="4" Margin="0,10,0,0"
+                    <!-- Authentication progress. -->
+
+                    <ProgressBar Height="4"
+                                 Margin="0,10,0,0"
                                  IsIndeterminate="True"
                                  Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibility}, FallbackValue=Collapsed}"
                                  Foreground="{DynamicResource CoffeePrimaryBrush}" />
+
                 </StackPanel>
+
             </Grid>
+
         </ScrollViewer>
 
-        <!-- Replace the provisional branding panel with the approved visual assets later. -->
-        <Border Grid.Column="1" Background="{DynamicResource LatteBrush}">
+        <!-- CoffeeLoyalty branding panel. -->
+
+        <Border Grid.Column="1"
+                Background="{DynamicResource LatteBrush}">
+
             <Grid Margin="30">
+
                 <Image Source="pack://application:,,,/CoffeeLoyalty.WPF;component/assets/images/branding/logo_coffee_cup.png"
-                       MaxWidth="230" MaxHeight="230"
+                       MaxWidth="230"
+                       MaxHeight="230"
                        Stretch="Uniform"
-                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
                        AutomationProperties.Name="{x:Static res:CoreResources.TitleApplication}" />
+
             </Grid>
+
         </Border>
+
     </Grid>
+
 </Window>

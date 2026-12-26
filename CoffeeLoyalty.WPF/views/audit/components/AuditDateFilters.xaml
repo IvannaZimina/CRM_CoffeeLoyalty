@@ -14,10 +14,10 @@
         <Style x:Key="DateLabelStyle" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource MilkBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource LatteBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderThickness" Value="0" />
             <Setter Property="CornerRadius" Value="5" />
             <Setter Property="Padding" Value="5,0" />
-            <Setter Property="Margin" Value="9,-10,0,0" />
+            <Setter Property="Margin" Value="9,-8,0,0" />
             <Setter Property="HorizontalAlignment" Value="Left" />
             <Setter Property="VerticalAlignment" Value="Top" />
             <Setter Property="IsHitTestVisible" Value="False" />
