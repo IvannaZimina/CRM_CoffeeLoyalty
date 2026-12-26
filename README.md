@@ -485,7 +485,15 @@ At startup, the application:
 - Inserts missing reference data and employee accounts.
 - Adds demonstration business records only to an empty database.
 - Preserves existing business data during subsequent application starts.
-The original EF Core migration, `20261221090723_InitialCreate`, was preserved when persistence was extracted into Infrastructure.
+
+| Migration | Purpose |
+|---|---|
+| `20261221090723_InitialCreate` | Creates the initial database schema. |
+| `20261226202614_NormalizeDrinkCatalog` | Normalizes legacy Estonian drink names and categories to English. |
+
+The drink catalog migration preserves existing record identifiers, prices, purchase history, and related data.
+Matching duplicate seed records are deactivated rather than physically deleted.
+New databases are initialized with English drink names and categories.
 
 ### Local Database Storage
 
@@ -730,6 +738,7 @@ The solution contains automated unit, integration, and presentation-layer tests.
 - Purchase processing and transaction rollback.
 - Repository operations and database constraints.
 - EF Core mappings, migrations, and initialization.
+- Drink catalog data migration, duplicate handling, and existing record preservation.
 - Audit logging.
 - CSV import and export.
 - JSON data transfer.
@@ -756,11 +765,12 @@ Integration tests use isolated SQLite databases and EF Core migrations.
 
 | Test Project | Passed | Failed | Skipped |
 |---|---:|---:|---:|
-| CoffeeLoyalty.Core.Tests | 244 | 0 | 0 |
+| CoffeeLoyalty.Core.Tests | 246 | 0 | 0 |
 | CoffeeLoyalty.WPF.Tests | 438 | 0 | 0 |
-| **Total** | **682** | **0** | **0** |
+| **Total** | **684** | **0** | **0** |
 
-**Result: All 682 automated tests passed successfully.**
+**Result: All 684 automated tests passed successfully.**
+
 Verification command:
 
 ```powershell
